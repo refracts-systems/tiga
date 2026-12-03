@@ -1,0 +1,52 @@
+// The demo app: one canvas, a demo picker, and each demo's DOM panel. Switching
+// demos unmounts one Tiga subtree and mounts another, so the counters under the
+// canvas also show disposal between demos.
+import { createSignal, For, Show } from "solid-js"
+import { render } from "@solidjs/web"
+import * as error from "./demos/error.jsx"
+import * as list from "./demos/list.jsx"
+import * as mixed from "./demos/mixed.jsx"
+import * as props from "./demos/props.jsx"
+import * as texture from "./demos/texture.jsx"
+import { Viewport } from "./viewport.jsx"
+
+const demos = [props, list, texture, mixed, error]
+const fromHash = () => demos.find((demo) => `#${demo.id}` === location.hash) ?? demos[0]
+
+const [current, setCurrent] = createSignal(fromHash())
+globalThis.addEventListener("hashchange", () => setCurrent(fromHash()))
+
+function App() {
+  return (
+    <main class="app">
+      <header>
+        <h1>Tiga demos</h1>
+        <nav>
+          <For each={demos}>
+            {(demo) => (
+              <a href={`#${demo.id}`} aria-current={current() === demo ? "page" : undefined}>
+                {demo.title}
+              </a>
+            )}
+          </For>
+        </nav>
+      </header>
+      <section class="stage">
+        <Viewport label={current().title}>
+          <Show when={current()} keyed>
+            {(demo) => <demo.Scene />}
+          </Show>
+        </Viewport>
+        <aside>
+          <h2>{current().title}</h2>
+          <p>{current().summary}</p>
+          <Show when={current()} keyed>
+            {(demo) => <demo.Panel />}
+          </Show>
+        </aside>
+      </section>
+    </main>
+  )
+}
+
+render(() => <App />, document.getElementById("app"))

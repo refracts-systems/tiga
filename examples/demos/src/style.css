@@ -1,0 +1,144 @@
+:root {
+  color-scheme: dark;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  background: #0e1014;
+  color: #e6e8ee;
+}
+body {
+  margin: 0;
+}
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+}
+h1 {
+  font-size: 20px;
+  margin: 0;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+nav a {
+  color: #aab1c2;
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+nav a[aria-current="page"] {
+  background: #262a35;
+  color: #fff;
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 24px;
+}
+@media (max-width: 800px) {
+  .stage {
+    grid-template-columns: 1fr;
+  }
+}
+.viewport {
+  margin: 0;
+}
+.viewport canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  background: #14161c;
+}
+figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
+  color: #aab1c2;
+  font-variant-numeric: tabular-nums;
+}
+figcaption b {
+  color: #fff;
+}
+.failure,
+.error-report code {
+  color: #ff8a80;
+}
+aside h2 {
+  font-size: 17px;
+  margin: 0 0 4px;
+}
+aside > p {
+  color: #aab1c2;
+  margin-top: 0;
+}
+.controls {
+  display: grid;
+  gap: 12px;
+}
+.controls label {
+  display: grid;
+  grid-template-columns: 90px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: #262a35;
+  border: 1px solid #363b49;
+  border-radius: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button[aria-checked="true"],
+button[aria-pressed="true"] {
+  background: #3a4256;
+  border-color: #7d8bb0;
+}
+.bodies {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.bodies button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.error-report {
+  border: 1px solid #5c2b2b;
+  background: #1f1416;
+  border-radius: 8px;
+  padding: 12px;
+}
+.error-report p {
+  margin: 6px 0;
+  word-break: break-word;
+}
+.error-report a {
+  color: #9ad0ff;
+}
