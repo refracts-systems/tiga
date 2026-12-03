@@ -170,7 +170,10 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
     } else current.set(value)
     // A short array or a string leaves an axis undefined or NaN, and three
     // draws nothing without saying why. Say why.
-    if (typeof current.toArray === "function" && !isFinitePart(current.toArray())) {
+    if (
+      typeof current.toArray === "function" &&
+      !isFinitePart(current.toArray(), current.isEuler === true)
+    ) {
       throw new TigaError("TIGA_E008", describeProp(instance, name, value))
     }
   } else {
@@ -178,10 +181,10 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
   }
 }
 
-/** Every number in a toArray() result is finite. Euler's rotation order is a string and is skipped. */
-function isFinitePart(parts: unknown[]): boolean {
+/** Every part of a toArray() result is a finite number, except an Euler's rotation order. */
+function isFinitePart(parts: unknown[], isEuler: boolean): boolean {
   return parts.every((part, index) =>
-    typeof part === "number" ? Number.isFinite(part) : index === 3,
+    typeof part === "number" ? Number.isFinite(part) : isEuler && index === 3,
   )
 }
 

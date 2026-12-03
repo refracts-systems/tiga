@@ -132,6 +132,13 @@ describe("renderer", () => {
     // @ts-expect-error: a Vector3 does not parse strings.
     const text = catchError(() => void render(() => <mesh position="1 2 3" />, rootOf(scene)))
     expect(text.code).toBe("TIGA_E008")
+    // Only an Euler may have a non-number fourth part (its order); a quaternion's w may not.
+    const quaternion = catchError(
+      // @ts-expect-error: a Quaternion takes four numbers.
+      () => void render(() => <mesh quaternion={[0, 0, 0]} />, rootOf(scene)),
+    )
+    expect(quaternion.code).toBe("TIGA_E008")
+    expect(() => render(() => <mesh rotation={[0, 1, 0, "YXZ"]} />, rootOf(scene))()).not.toThrow()
   })
 
   it("throws TIGA_E008 for a color name three does not know", () => {
