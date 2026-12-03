@@ -3,7 +3,7 @@ import { TigaError, type PlatformAdapter, type TigaPointerInput } from "solid-ti
 // The headless adapter: a fixed clock, frames that run only when a test
 // advances them, and scripted pointers. It is also the check that `solid-tiga`
 // needs nothing from a platform: the core runs in plain Node through it.
-// renderTest(), snapshot() and pixel probes are planned for Phase 1.
+// renderTest() (./render.ts) draws a scene on Dawn and reads it back.
 
 export interface TestAdapter extends PlatformAdapter {
   /** Run the pending frame callbacks `frames` times, `step` ms apart. */
@@ -29,7 +29,7 @@ export function createTestAdapter(): TestAdapter {
     },
 
     async createSurface() {
-      throw new TigaError("TIGA_E005", "a GPU surface (headless rendering is planned, Phase 1)")
+      throw new TigaError("TIGA_E005", "a GPU surface (draw headless with renderTest() instead)")
     },
 
     onResize(callback) {
@@ -72,3 +72,11 @@ export function createTestAdapter(): TestAdapter {
     },
   }
 }
+
+export {
+  renderTest,
+  type GpuCounts,
+  type RenderTest,
+  type RenderTestOptions,
+  type Rgba,
+} from "./render.ts"

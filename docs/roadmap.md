@@ -29,8 +29,8 @@ not on Tiga.
 - [x] `PlatformAdapter` and frame phase types; `@solid-tiga/web` and `@solid-tiga/test` adapters
 - [x] Coded errors `TIGA_E001`–`TIGA_E005`
 - [x] Lint rule: no platform imports in `solid-tiga`
-- [ ] WebGPU renderer setup and headless rendering
-- [ ] `snapshot()`, `renderTest()`, pixel probes, GPU counters
+- [x] Headless rendering: three's `WebGPURenderer` on Dawn in Node, lavapipe in CI
+- [x] `renderTest()` with `snapshot()`, `pixel()` probes and `gpu()` counters
 - [ ] Ownership-tree disposal for resources (the loader cache)
 - [ ] The five demos
 - [x] A published JSX compile plugin for apps: `@solid-tiga/vite`, DOM and Tiga JSX in one file

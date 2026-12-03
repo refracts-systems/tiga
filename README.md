@@ -38,7 +38,7 @@ close to an existing package. Every other package lives under `@solid-tiga/`.
 | -------------------------- | -------------------------------------------- |
 | `solid-tiga`               | the renderer; platform-free                  |
 | `@solid-tiga/web`          | browsers                                     |
-| `@solid-tiga/test`         | headless tests                               |
+| `@solid-tiga/test`         | headless tests: `renderTest()` on Dawn       |
 | `@solid-tiga/vite`         | Vite plugin: DOM and Tiga JSX in one file    |
 | `@solid-tiga/nativescript` | iOS and Android through NativeScript (later) |
 

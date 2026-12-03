@@ -1,7 +1,7 @@
 {
   "name": "@solid-tiga/test",
   "version": "0.0.0",
-  "description": "Headless platform adapter and test helpers for Tiga.",
+  "description": "Headless platform adapter and renderTest() for Tiga: render on Dawn in Node, read pixels and GPU counters.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -24,9 +24,21 @@
     "build": "tsdown"
   },
   "devDependencies": {
-    "solid-tiga": "workspace:*"
+    "@types/three": "catalog:",
+    "solid-js": "catalog:",
+    "solid-tiga": "workspace:*",
+    "three": "catalog:",
+    "webgpu": "catalog:"
   },
   "peerDependencies": {
-    "solid-tiga": "workspace:*"
+    "solid-js": "catalog:peer",
+    "solid-tiga": "workspace:*",
+    "three": "catalog:peer",
+    "webgpu": "catalog:peer"
+  },
+  "peerDependenciesMeta": {
+    "webgpu": {
+      "optional": true
+    }
   }
 }

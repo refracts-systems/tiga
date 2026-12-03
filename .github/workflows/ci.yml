@@ -18,6 +18,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      # renderTest() draws on Dawn; with no GPU on the runner it needs a software
+      # Vulkan driver, Mesa's lavapipe.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
       - run: pnpm install --frozen-lockfile
       - run: pnpm fmt:check
       - run: pnpm lint

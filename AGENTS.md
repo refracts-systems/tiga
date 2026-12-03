@@ -41,7 +41,7 @@ The core package is `solid-tiga` (npm rejects `tiga` as too close to `ti-ga`). I
 | -------------------------- | ----------------------- | --------------------------------------------------------------- | ------------------------------- |
 | `solid-tiga`               | `packages/tiga`         | renderer, catalogue, JSX types, errors, adapter and frame types | Phase 1, in progress            |
 | `@solid-tiga/web`          | `packages/web`          | browser `PlatformAdapter`; `<Canvas>` later                     | adapter written, untested in CI |
-| `@solid-tiga/test`         | `packages/test`         | headless `PlatformAdapter`: fixed clock, scripted pointers      | adapter done                    |
+| `@solid-tiga/test`         | `packages/test`         | headless adapter; `renderTest()` draws on Dawn, reads pixels    | done                            |
 | `@solid-tiga/nativescript` | `packages/nativescript` | NativeScript adapter                                            | private placeholder, Phase 4    |
 | `@solid-tiga/vite`         | `packages/vite`         | Vite plugin: DOM and Tiga JSX in one file (`tiga()`)            | done, client builds only        |
 
@@ -74,24 +74,27 @@ The core package is `solid-tiga` (npm rejects `tiga` as too close to `ti-ga`). I
 
 Do not call these; they are in the spec, not in the code. Each lands in the phase named.
 
-| API                                                      | Phase |
-| -------------------------------------------------------- | ----- |
-| `snapshot()`, `renderTest()`, pixel probes, GPU counters | 1     |
-| WebGPU renderer setup, headless rendering in CI          | 1     |
-| `llms.txt`, docs site                                    | 1     |
-| `<Canvas>`, `extend()`, `primitive`, attach paths        | 2     |
-| frame loop, `useFrame`, `useThree`, events, loaders      | 2     |
-| NativeScript adapter                                     | 4     |
-| devtools, `tiga-mcp`                                     | 5     |
-| node materials (`solid-tiga/tsl`), `solid-tiga/gpu`      | 6     |
-| `@solid-tiga/tanstack`, helpers, physics, post           | 7     |
+| API                                                 | Phase |
+| --------------------------------------------------- | ----- |
+| WebGPU renderer setup for the browser (`<Canvas>`)  | 2     |
+| `llms.txt`, docs site                               | 1     |
+| `<Canvas>`, `extend()`, `primitive`, attach paths   | 2     |
+| frame loop, `useFrame`, `useThree`, events, loaders | 2     |
+| NativeScript adapter                                | 4     |
+| devtools, `tiga-mcp`                                | 5     |
+| node materials (`solid-tiga/tsl`), `solid-tiga/gpu` | 6     |
+| `@solid-tiga/tanstack`, helpers, physics, post      | 7     |
 
 ## Tests
 
-- Tests live in `packages/*/test/*.test.{ts,tsx}` and run in Node with no GPU.
+- Tests live in `packages/*/test/*.test.{ts,tsx}` and run in Node, no browser.
 - A behaviour change comes with a test that fails without it.
 - Render into `rootOf(new Scene())` and assert on the three objects. After a signal write, call
   `flush()` before asserting. After a removal, await one microtask before asserting disposal.
+- To check what is drawn, use `renderTest()` from `@solid-tiga/test`: `await t.render()`, then
+  `t.pixel(x, y)` (0–1, top left is 0, 0), `t.gpu()` and `t.snapshot()`. Always `await t.dispose()`.
+  It renders on Dawn (`webgpu` package): the GPU locally, Mesa's lavapipe on Linux CI
+  (`apt install mesa-vulkan-drivers`). No adapter is `TIGA_E007`.
 
 ## Commits
 
