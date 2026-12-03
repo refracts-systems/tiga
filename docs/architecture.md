@@ -25,12 +25,13 @@ first release. Tiga matches R3F's API where it can, not its runtime.
 The split copies Solid 2: `solid-js` holds the core and has no platform subpath, and
 `@solidjs/web` and `@solidjs/universal` are separate packages with `solid-js` as a peer.
 
-| Package              | Holds                                                                 | Peers                                                | Solid 2 counterpart |
-| -------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- | ------------------- |
-| `tiga`               | renderer, catalogue, JSX types, errors, frame loop, events, resources | `solid-js`, `@solidjs/universal`, `three`            | `solid-js`          |
-| `@tiga/web`          | browser adapter and its `<Canvas>`                                    | `tiga`                                               | `@solidjs/web`      |
-| `@tiga/nativescript` | NativeScript adapter and its `<Canvas>`                               | `tiga`, `@nativescript/core`, `@nativescript/canvas` | none                |
-| `@tiga/test`         | headless adapter, `renderTest`                                        | `tiga`                                               | none                |
+| Package              | Holds                                                                 | Peers                                                  | Solid 2 counterpart    |
+| -------------------- | --------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------- |
+| `tiga`               | renderer, catalogue, JSX types, errors, frame loop, events, resources | `solid-js`, `@solidjs/universal`, `three`              | `solid-js`             |
+| `@tiga/web`          | browser adapter and its `<Canvas>`                                    | `tiga`                                                 | `@solidjs/web`         |
+| `@tiga/nativescript` | NativeScript adapter and its `<Canvas>`                               | `tiga`, `@nativescript/core`, `@nativescript/canvas`   | none                   |
+| `@tiga/test`         | headless adapter, `renderTest`                                        | `tiga`                                                 | none                   |
+| `@tiga/vite`         | Vite plugin: DOM and Tiga JSX in one file                             | `tiga`, `@solidjs/vite-plugin`, `@solidjs/web`, `vite` | `@solidjs/vite-plugin` |
 
 Rules: `tiga` imports nothing from a platform (oxlint checks it). An app installs `tiga` plus one
 platform package. All packages release at one version.
@@ -100,10 +101,22 @@ an exact Solid version and checked at startup.
 ## Compiler
 
 `@solidjs/compiler` is Solid's native Oxc JSX compiler. With `generate: "universal"` and
-`moduleName: "tiga"`, JSX becomes calls on Tiga's renderer. Its `renderers` option
-(`{ name, moduleName, elements }[]`) may route NativeScript tags and Tiga tags in one file to
-different renderers. That is a lead for the open question below, not an answer, until a test runs
-it.
+`moduleName: "tiga"`, JSX becomes calls on Tiga's renderer.
+
+`@tiga/vite` wraps `@solidjs/vite-plugin` and compiles with `generate: "dynamic"`: tags in the
+`dom` renderer's `elements` list (Solid's `DOMElements`, `SVGElements` and `MathMLElements`)
+compile to `@solidjs/web`, and every other tag compiles to `tiga`. A component such as `<Canvas>`
+bridges the two; a DOM tag directly inside a Tiga tag is a compile error.
+
+- **Clashes.** `audio`, `line`, `path` and `source` are DOM or SVG tags and three class names.
+  They compile for the DOM unless the app lists them in `tigaTags`.
+- **Custom elements** (`my-widget`) are not in Solid's lists and go in `domTags`.
+- **No DOM.** `dom: false` compiles everything with `generate: "universal"` (NativeScript).
+- **Client only.** The compiler accepts only the `dom` override in dynamic mode and has no server
+  output for it, so `ssr` and `start` throw `TIGA_E006`.
+
+Whether NativeScript tags and Tiga tags can share a file is still open: dynamic mode rejects any
+override other than `dom`.
 
 ## Non-goals
 

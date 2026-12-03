@@ -19,10 +19,12 @@
     "jsxImportSource": "tiga",
     "paths": {
       "tiga": ["./packages/tiga/src/index.ts"],
+      "tiga/errors": ["./packages/tiga/src/errors.ts"],
       "tiga/jsx-runtime": ["./packages/tiga/src/jsx-runtime.ts"],
       "tiga/jsx-dev-runtime": ["./packages/tiga/src/jsx-runtime.ts"],
       "@tiga/web": ["./packages/web/src/index.ts"],
       "@tiga/test": ["./packages/test/src/index.ts"],
+      "@tiga/vite": ["./packages/vite/src/index.ts"],
       "@tiga/nativescript": ["./packages/nativescript/src/index.ts"]
     }
   },

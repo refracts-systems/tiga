@@ -27,7 +27,8 @@ Everything compiles through Oxc. No Babel, no esbuild.
   writes the `.d.ts` files; `tsc` only type-checks.
 - **JSX:** `scripts/solid-universal.ts` strips types with `oxc-transform`, then compiles JSX with
   `@solidjs/compiler` (`generate: "universal"`, `moduleName: "tiga"`). The same plugin works in Vite
-  (Vitest) and Rolldown.
+  (Vitest) and Rolldown. Apps use `@tiga/vite` instead, which compiles with `generate: "dynamic"`
+  so DOM tags go to `@solidjs/web` and the rest to `tiga`. See `docs/architecture.md#compiler`.
 - **Lint and format:** oxlint (`.oxlintrc.json`), oxfmt (`.oxfmtrc.json`).
 
 ## Packages
@@ -38,6 +39,7 @@ Everything compiles through Oxc. No Babel, no esbuild.
 | `@tiga/web`          | `packages/web`          | browser `PlatformAdapter`; `<Canvas>` later                     | adapter written, untested in CI |
 | `@tiga/test`         | `packages/test`         | headless `PlatformAdapter`: fixed clock, scripted pointers      | adapter done                    |
 | `@tiga/nativescript` | `packages/nativescript` | NativeScript adapter                                            | private placeholder, Phase 4    |
+| `@tiga/vite`         | `packages/vite`         | Vite plugin: DOM and Tiga JSX in one file (`tiga()`)            | done, client builds only        |
 
 `solid-js`, `@solidjs/universal` and `three` are peer dependencies of `tiga`. Platform packages take
 `tiga` as a peer.
@@ -116,7 +118,7 @@ Pull request titles use the same format, because a squash merge turns the title 
 | `revert`   | reverting an earlier commit (`revert: <its subject>`)     |
 
 **Scope** (optional): the package or area touched. `tiga`, `web`, `test`, `nativescript`,
-`tanstack`, `devtools`, `deps`, `agents`. Leave it out when a change spans several.
+`tanstack`, `vite`, `devtools`, `deps`, `agents`. Leave it out when a change spans several.
 
 **Subject:** imperative mood, lower case, no full stop, at most 72 characters including the prefix.
 "add", "fix", "remove", "rename", not "added" or "adds".

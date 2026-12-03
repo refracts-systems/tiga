@@ -40,3 +40,12 @@ yet, and a browser without WebGPU has no WebGPU context.
 
 Fix: use an adapter that provides it, such as `@tiga/web` in a WebGPU browser, or stub the feature
 in the test.
+
+## TIGA_E006
+
+**`@tiga/vite` was given `ssr` or `start`.** The plugin compiles one file for two renderers
+(`generate: "dynamic"`), and Solid's compiler has no server output for that mode. A server build
+would import the client-only `template` and `insert` from `@solidjs/web`.
+
+Fix: remove the option and render the Tiga scene on the client. If the app needs server rendering
+for its DOM pages, build those pages with `@solidjs/vite-plugin` directly.

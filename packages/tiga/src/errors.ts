@@ -9,7 +9,13 @@ export interface ErrorInfo {
   fix: string
 }
 
-export type ErrorCode = "TIGA_E001" | "TIGA_E002" | "TIGA_E003" | "TIGA_E004" | "TIGA_E005"
+export type ErrorCode =
+  | "TIGA_E001"
+  | "TIGA_E002"
+  | "TIGA_E003"
+  | "TIGA_E004"
+  | "TIGA_E005"
+  | "TIGA_E006"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -31,6 +37,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E005: (feature) => ({
     message: `this platform adapter does not provide ${feature}`,
     fix: "Use an adapter that provides it, such as @tiga/web in a browser.",
+  }),
+  TIGA_E006: (option) => ({
+    message: `@tiga/vite does not support the ${option} option yet`,
+    fix: "Remove it. Tiga compiles for the client only until server rendering lands; build server-rendered pages with @solidjs/vite-plugin directly.",
   }),
 }
 
