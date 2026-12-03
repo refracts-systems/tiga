@@ -1,0 +1,24 @@
+{
+  "name": "@solid-tiga/demos",
+  "private": true,
+  "description": "The five Phase 1 demos: a Solid 2 app built with @solid-tiga/vite.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@solid-tiga/web": "workspace:*",
+    "@solidjs/universal": "catalog:",
+    "@solidjs/web": "catalog:",
+    "solid-js": "catalog:",
+    "solid-tiga": "workspace:*",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@solid-tiga/vite": "workspace:*",
+    "@solidjs/vite-plugin": "catalog:",
+    "vite": "catalog:"
+  }
+}

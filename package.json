@@ -10,7 +10,8 @@
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test"
+    "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm build && pnpm build:examples && pnpm test",
+    "build:examples": "pnpm --filter \"./examples/*\" run build"
   },
   "devDependencies": {
     "@solidjs/compiler": "catalog:",

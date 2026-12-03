@@ -33,6 +33,6 @@ not on Tiga.
 - [x] `renderTest()` with `snapshot()`, `pixel()` probes and `gpu()` counters
 - [x] Ownership-tree disposal for resources: `solid-tiga/resource`, a ref-counted cache that
       `useResource()` releases when its owner goes (real loaders land in Phase 2)
-- [ ] The five demos
+- [x] The five demos in `examples/demos`, built with `@solid-tiga/vite` and run in Chrome
 - [x] A published JSX compile plugin for apps: `@solid-tiga/vite`, DOM and Tiga JSX in one file
 - [ ] `llms.txt`

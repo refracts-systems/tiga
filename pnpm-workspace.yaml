@@ -1,5 +1,6 @@
 packages:
   - packages/*
+  - examples/*
 
 # One version per dependency across the repo. Solid's packages and three move
 # together, so they are pinned exactly and bumped in one commit.

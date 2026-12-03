@@ -47,6 +47,8 @@ close to an existing package. Every other package lives under `@solid-tiga/`.
 - [Architecture](docs/architecture.md): layers, packages, adapters, frame phases, non-goals
 - [Roadmap](docs/roadmap.md): phases and exit checks
 - [Errors](docs/errors.md): every `TIGA_E###` code and its fix
+- [Troubleshooting](docs/troubleshooting.md): WebGPU that does not start or loses its device
+- [Demos](examples/demos): the five Phase 1 demos, one Vite app
 - [AGENTS.md](AGENTS.md): commands and rules for contributors, human or not
 
 ## License

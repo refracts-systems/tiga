@@ -266,6 +266,37 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4))
 
+  examples/demos:
+    dependencies:
+      '@solid-tiga/web':
+        specifier: workspace:*
+        version: link:../../packages/web
+      '@solidjs/universal':
+        specifier: 'catalog:'
+        version: 2.0.4(solid-js@2.0.4)
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.4(solid-js@2.0.4)
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.4
+      solid-tiga:
+        specifier: workspace:*
+        version: link:../../packages/tiga
+      three:
+        specifier: 'catalog:'
+        version: 0.187.0
+    devDependencies:
+      '@solid-tiga/vite':
+        specifier: workspace:*
+        version: link:../../packages/vite
+      '@solidjs/vite-plugin':
+        specifier: 'catalog:'
+        version: 3.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(vite@8.4.0(@types/node@24.19.4))
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.0(@types/node@24.19.4)
+
   packages/nativescript:
     devDependencies:
       solid-tiga:
