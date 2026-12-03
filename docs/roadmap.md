@@ -27,7 +27,8 @@ not on Tiga.
       oxfmt, Vitest, CI
 - [x] Renderer ported from the experiment to TypeScript, tested in Node through the real JSX compile
 - [x] `PlatformAdapter` and frame phase types; `@solid-tiga/web` and `@solid-tiga/test` adapters
-- [x] Coded errors `TIGA_E001`–`TIGA_E005`
+- [x] Coded errors `TIGA_E001`–`TIGA_E008`; `TIGA_E001` names the nearest tag, and `TIGA_E008`
+      turns a prop value three would silently draw wrong into an error
 - [x] Lint rule: no platform imports in `solid-tiga`
 - [x] Headless rendering: three's `WebGPURenderer` on Dawn in Node, lavapipe in CI
 - [x] `renderTest()` with `snapshot()`, `pixel()` probes and `gpu()` counters
@@ -36,3 +37,15 @@ not on Tiga.
 - [x] The five demos in `examples/demos`, built with `@solid-tiga/vite` and run in Chrome
 - [x] A published JSX compile plugin for apps: `@solid-tiga/vite`, DOM and Tiga JSX in one file
 - [ ] `llms.txt`
+- [ ] Exit check: an agent fixes the planted error in `examples/demos` from its message alone
+
+## Phase 2 notes
+
+Lessons from running the demos in a browser, for `<Canvas>`:
+
+- Call `requestAdapter()` before creating the renderer and throw a coded error when it returns
+  `null`. Otherwise three falls back to WebGL without saying so, and fails later.
+- Check `renderer.backend.isWebGPUBackend` after `init()`.
+- Set `renderer.onDeviceLost`, stop the frame loop, and report `info.message`. A driver reset on a
+  laptop with two GPUs otherwise leaves a blank canvas. See [troubleshooting](troubleshooting.md).
+- Create the Solid root for the scene in the component body. `onSettled` may not create roots.
