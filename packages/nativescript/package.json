@@ -1,5 +1,5 @@
 {
-  "name": "@tiga/nativescript",
+  "name": "@solid-tiga/nativescript",
   "version": "0.0.0",
   "private": true,
   "description": "NativeScript platform adapter for Tiga. Placeholder until Phase 4.",
@@ -9,9 +9,9 @@
     ".": "./src/index.ts"
   },
   "devDependencies": {
-    "tiga": "workspace:*"
+    "solid-tiga": "workspace:*"
   },
   "peerDependencies": {
-    "tiga": "workspace:*"
+    "solid-tiga": "workspace:*"
   }
 }

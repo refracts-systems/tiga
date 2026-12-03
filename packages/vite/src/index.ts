@@ -1,4 +1,4 @@
-// @tiga/vite: compile Solid JSX so one file can hold both DOM and Tiga elements.
+// @solid-tiga/vite: compile Solid JSX so one file can hold both DOM and Tiga elements.
 //
 // Solid's compiler routes each tag at compile time. With generate: "dynamic",
 // tags listed in the "dom" renderer compile to @solidjs/web (template, insert)
@@ -8,7 +8,7 @@
 
 import solid, { type Options as SolidPluginOptions, type SolidOptions } from "@solidjs/vite-plugin"
 import { DOMElements, MathMLElements, SVGElements } from "@solidjs/web"
-import { TigaError } from "tiga/errors"
+import { TigaError } from "solid-tiga/errors"
 import type { Plugin } from "vite"
 
 /**
@@ -48,11 +48,11 @@ export function domTagsFor(options: TigaPluginOptions = {}): string[] {
  */
 export function tigaSolidOptions(options: TigaPluginOptions = {}): SolidOptions {
   if (options.dom === false) {
-    return { generate: "universal", moduleName: "tiga", ...options.solid }
+    return { generate: "universal", moduleName: "solid-tiga", ...options.solid }
   }
   return {
     generate: "dynamic",
-    moduleName: "tiga",
+    moduleName: "solid-tiga",
     renderers: [{ name: "dom", moduleName: "@solidjs/web", elements: domTagsFor(options) }],
     ...options.solid,
   }

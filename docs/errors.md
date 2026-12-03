@@ -35,15 +35,15 @@ Fix: `render(() => <mesh />, rootOf(scene))`, where `scene` is a `THREE.Scene` o
 
 ## TIGA_E005
 
-**This platform adapter does not provide a feature.** For example `@tiga/test` has no GPU surface
+**This platform adapter does not provide a feature.** For example `@solid-tiga/test` has no GPU surface
 yet, and a browser without WebGPU has no WebGPU context.
 
-Fix: use an adapter that provides it, such as `@tiga/web` in a WebGPU browser, or stub the feature
+Fix: use an adapter that provides it, such as `@solid-tiga/web` in a WebGPU browser, or stub the feature
 in the test.
 
 ## TIGA_E006
 
-**`@tiga/vite` was given `ssr` or `start`.** The plugin compiles one file for two renderers
+**`@solid-tiga/vite` was given `ssr` or `start`.** The plugin compiles one file for two renderers
 (`generate: "dynamic"`), and Solid's compiler has no server output for that mode. A server build
 would import the client-only `template` and `insert` from `@solidjs/web`.
 

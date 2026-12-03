@@ -1,5 +1,5 @@
 {
-  "name": "@tiga/web",
+  "name": "@solid-tiga/web",
   "version": "0.0.0",
   "description": "Browser platform adapter for Tiga.",
   "license": "MIT",
@@ -24,9 +24,9 @@
     "build": "tsdown"
   },
   "devDependencies": {
-    "tiga": "workspace:*"
+    "solid-tiga": "workspace:*"
   },
   "peerDependencies": {
-    "tiga": "workspace:*"
+    "solid-tiga": "workspace:*"
   }
 }

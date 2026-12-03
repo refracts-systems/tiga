@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { createTestAdapter } from "@tiga/test"
-import { TigaError } from "tiga"
+import { createTestAdapter } from "@solid-tiga/test"
+import { TigaError } from "solid-tiga"
 
 describe("test adapter", () => {
   it("runs frames only when advanced, on a fixed clock", () => {

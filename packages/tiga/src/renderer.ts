@@ -261,7 +261,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
   },
 })
 
-// The names compiled JSX imports from "tiga". @solidjs/compiler decides which
+// The names compiled JSX imports from "solid-tiga". @solidjs/compiler decides which
 // of these a file uses, so all of them stay exported.
 /**
  * Render JSX into a root made with rootOf(). Returns a function that unmounts

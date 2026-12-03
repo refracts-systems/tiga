@@ -265,13 +265,13 @@ importers:
 
   packages/nativescript:
     devDependencies:
-      tiga:
+      solid-tiga:
         specifier: workspace:*
         version: link:../tiga
 
   packages/test:
     devDependencies:
-      tiga:
+      solid-tiga:
         specifier: workspace:*
         version: link:../tiga
 
@@ -301,7 +301,7 @@ importers:
       solid-js:
         specifier: 'catalog:'
         version: 2.0.4
-      tiga:
+      solid-tiga:
         specifier: workspace:*
         version: link:../tiga
       vite:
@@ -310,7 +310,7 @@ importers:
 
   packages/web:
     devDependencies:
-      tiga:
+      solid-tiga:
         specifier: workspace:*
         version: link:../tiga
 

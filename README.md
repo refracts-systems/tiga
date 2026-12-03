@@ -9,7 +9,7 @@ WebGPU first. "Tiga" is Indonesian for "three".
 ```tsx
 import { createSignal } from "solid-js"
 import { Scene } from "three"
-import { render, rootOf } from "tiga"
+import { render, rootOf } from "solid-tiga"
 
 const scene = new Scene()
 const [x, setX] = createSignal(0)
@@ -31,12 +31,16 @@ property that read it. Vectors, eulers and colors take `set()` arguments (`posit
 
 ## Packages
 
-| Package              | For                                          |
-| -------------------- | -------------------------------------------- |
-| `tiga`               | the renderer; platform-free                  |
-| `@tiga/web`          | browsers                                     |
-| `@tiga/test`         | headless tests                               |
-| `@tiga/nativescript` | iOS and Android through NativeScript (later) |
+The project is Tiga; the core package is `solid-tiga` on npm, because npm treats `tiga` as too
+close to an existing package. Every other package lives under `@solid-tiga/`.
+
+| Package                    | For                                          |
+| -------------------------- | -------------------------------------------- |
+| `solid-tiga`               | the renderer; platform-free                  |
+| `@solid-tiga/web`          | browsers                                     |
+| `@solid-tiga/test`         | headless tests                               |
+| `@solid-tiga/vite`         | Vite plugin: DOM and Tiga JSX in one file    |
+| `@solid-tiga/nativescript` | iOS and Android through NativeScript (later) |
 
 ## Docs
 

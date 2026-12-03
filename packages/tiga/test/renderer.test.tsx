@@ -1,7 +1,7 @@
 import { createSignal, flush } from "solid-js"
 import { BoxGeometry, Mesh, MeshBasicMaterial, Scene } from "three"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { render, resetStats, rootOf, stats, TigaError } from "tiga"
+import { render, resetStats, rootOf, stats, TigaError } from "solid-tiga"
 
 // These tests run in plain Node with no GPU. They prove the whole path:
 // .tsx -> oxc-transform -> @solidjs/compiler (universal) -> tiga renderer -> three.

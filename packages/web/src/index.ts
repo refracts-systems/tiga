@@ -1,4 +1,4 @@
-import { TigaError, type PlatformAdapter, type Surface, type TigaPointerInput } from "tiga"
+import { TigaError, type PlatformAdapter, type Surface, type TigaPointerInput } from "solid-tiga"
 
 // The browser adapter: a <canvas> with a WebGPU context, ResizeObserver,
 // DOM pointer events, requestAnimationFrame and fetch. <Canvas> (planned,

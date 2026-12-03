@@ -26,28 +26,32 @@ Everything compiles through Oxc. No Babel, no esbuild.
 - **Declarations:** `isolatedDeclarations` is on, so every export needs an explicit type. Oxc
   writes the `.d.ts` files; `tsc` only type-checks.
 - **JSX:** `scripts/solid-universal.ts` strips types with `oxc-transform`, then compiles JSX with
-  `@solidjs/compiler` (`generate: "universal"`, `moduleName: "tiga"`). The same plugin works in Vite
-  (Vitest) and Rolldown. Apps use `@tiga/vite` instead, which compiles with `generate: "dynamic"`
-  so DOM tags go to `@solidjs/web` and the rest to `tiga`. See `docs/architecture.md#compiler`.
+  `@solidjs/compiler` (`generate: "universal"`, `moduleName: "solid-tiga"`). The same plugin works in Vite
+  (Vitest) and Rolldown. Apps use `@solid-tiga/vite` instead, which compiles with `generate: "dynamic"`
+  so DOM tags go to `@solidjs/web` and the rest to `solid-tiga`. See `docs/architecture.md#compiler`.
 - **Lint and format:** oxlint (`.oxlintrc.json`), oxfmt (`.oxfmtrc.json`).
 
 ## Packages
 
-| Package              | Path                    | Holds                                                           | Status                          |
-| -------------------- | ----------------------- | --------------------------------------------------------------- | ------------------------------- |
-| `tiga`               | `packages/tiga`         | renderer, catalogue, JSX types, errors, adapter and frame types | Phase 1, in progress            |
-| `@tiga/web`          | `packages/web`          | browser `PlatformAdapter`; `<Canvas>` later                     | adapter written, untested in CI |
-| `@tiga/test`         | `packages/test`         | headless `PlatformAdapter`: fixed clock, scripted pointers      | adapter done                    |
-| `@tiga/nativescript` | `packages/nativescript` | NativeScript adapter                                            | private placeholder, Phase 4    |
-| `@tiga/vite`         | `packages/vite`         | Vite plugin: DOM and Tiga JSX in one file (`tiga()`)            | done, client builds only        |
+The core package is `solid-tiga` (npm rejects `tiga` as too close to `ti-ga`). Import from
+`solid-tiga`, never `tiga`. Platform packages live under `@solid-tiga/`. The folder is still
+`packages/tiga`.
 
-`solid-js`, `@solidjs/universal` and `three` are peer dependencies of `tiga`. Platform packages take
-`tiga` as a peer.
+| Package                    | Path                    | Holds                                                           | Status                          |
+| -------------------------- | ----------------------- | --------------------------------------------------------------- | ------------------------------- |
+| `solid-tiga`               | `packages/tiga`         | renderer, catalogue, JSX types, errors, adapter and frame types | Phase 1, in progress            |
+| `@solid-tiga/web`          | `packages/web`          | browser `PlatformAdapter`; `<Canvas>` later                     | adapter written, untested in CI |
+| `@solid-tiga/test`         | `packages/test`         | headless `PlatformAdapter`: fixed clock, scripted pointers      | adapter done                    |
+| `@solid-tiga/nativescript` | `packages/nativescript` | NativeScript adapter                                            | private placeholder, Phase 4    |
+| `@solid-tiga/vite`         | `packages/vite`         | Vite plugin: DOM and Tiga JSX in one file (`tiga()`)            | done, client builds only        |
+
+`solid-js`, `@solidjs/universal` and `three` are peer dependencies of `solid-tiga`. Platform packages take
+`solid-tiga` as a peer.
 
 ## Hard rules
 
-1. **`tiga` imports nothing from a platform.** No `@solidjs/web`, no `@nativescript/*`, no
-   `@tiga/*`, no `window`, `document`, `navigator`, `requestAnimationFrame` or `fetch` in
+1. **`solid-tiga` imports nothing from a platform.** No `@solidjs/web`, no `@nativescript/*`, no
+   `@solid-tiga/*`, no `window`, `document`, `navigator`, `requestAnimationFrame` or `fetch` in
    `packages/tiga/src`. Go through `PlatformAdapter`. oxlint enforces this.
 2. **Solid's client build only.** In Node, `solid-js` resolves to its server build, where signals do
    not update the renderer. Vitest sets the `browser` condition; any other Node entry point needs
@@ -60,7 +64,7 @@ Everything compiles through Oxc. No Babel, no esbuild.
 5. **Every thrown error is a `TigaError`** with a code `TIGA_E###`, a message, a fix, and a section
    in `docs/errors.md`. Add the code to `packages/tiga/src/errors.ts` and the docs in the same
    change. Never reuse a code.
-6. **Lockstep versions.** Every package releases at the same version; platform packages pin `tiga`
+6. **Lockstep versions.** Every package releases at the same version; platform packages pin `solid-tiga`
    to it. Third-party versions live only in the catalog.
 7. **`any` only inside `packages/tiga/src/renderer.ts`**, where three objects are duck-typed, and
    only with the oxlint disable comment.
@@ -79,8 +83,8 @@ Do not call these; they are in the spec, not in the code. Each lands in the phas
 | frame loop, `useFrame`, `useThree`, events, loaders      | 2     |
 | NativeScript adapter                                     | 4     |
 | devtools, `tiga-mcp`                                     | 5     |
-| node materials (`tiga/tsl`), `tiga/gpu`                  | 6     |
-| `@tiga/tanstack`, helpers, physics, post                 | 7     |
+| node materials (`solid-tiga/tsl`), `solid-tiga/gpu`      | 6     |
+| `@solid-tiga/tanstack`, helpers, physics, post           | 7     |
 
 ## Tests
 
@@ -117,7 +121,7 @@ Pull request titles use the same format, because a squash merge turns the title 
 | `chore`    | anything else: formatting, lint config, repo housekeeping |
 | `revert`   | reverting an earlier commit (`revert: <its subject>`)     |
 
-**Scope** (optional): the package or area touched. `tiga`, `web`, `test`, `nativescript`,
+**Scope** (optional): the package or area touched. `tiga` (the core package), `web`, `test`, `nativescript`,
 `tanstack`, `vite`, `devtools`, `deps`, `agents`. Leave it out when a change spans several.
 
 **Subject:** imperative mood, lower case, no full stop, at most 72 characters including the prefix.

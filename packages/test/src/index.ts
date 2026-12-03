@@ -1,7 +1,7 @@
-import { TigaError, type PlatformAdapter, type TigaPointerInput } from "tiga"
+import { TigaError, type PlatformAdapter, type TigaPointerInput } from "solid-tiga"
 
 // The headless adapter: a fixed clock, frames that run only when a test
-// advances them, and scripted pointers. It is also the check that `tiga`
+// advances them, and scripted pointers. It is also the check that `solid-tiga`
 // needs nothing from a platform: the core runs in plain Node through it.
 // renderTest(), snapshot() and pixel probes are planned for Phase 1.
 

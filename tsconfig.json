@@ -16,16 +16,16 @@
     "skipLibCheck": true,
     "noEmit": true,
     "jsx": "preserve",
-    "jsxImportSource": "tiga",
+    "jsxImportSource": "solid-tiga",
     "paths": {
-      "tiga": ["./packages/tiga/src/index.ts"],
-      "tiga/errors": ["./packages/tiga/src/errors.ts"],
-      "tiga/jsx-runtime": ["./packages/tiga/src/jsx-runtime.ts"],
-      "tiga/jsx-dev-runtime": ["./packages/tiga/src/jsx-runtime.ts"],
-      "@tiga/web": ["./packages/web/src/index.ts"],
-      "@tiga/test": ["./packages/test/src/index.ts"],
-      "@tiga/vite": ["./packages/vite/src/index.ts"],
-      "@tiga/nativescript": ["./packages/nativescript/src/index.ts"]
+      "solid-tiga": ["./packages/tiga/src/index.ts"],
+      "solid-tiga/errors": ["./packages/tiga/src/errors.ts"],
+      "solid-tiga/jsx-runtime": ["./packages/tiga/src/jsx-runtime.ts"],
+      "solid-tiga/jsx-dev-runtime": ["./packages/tiga/src/jsx-runtime.ts"],
+      "@solid-tiga/web": ["./packages/web/src/index.ts"],
+      "@solid-tiga/test": ["./packages/test/src/index.ts"],
+      "@solid-tiga/vite": ["./packages/vite/src/index.ts"],
+      "@solid-tiga/nativescript": ["./packages/nativescript/src/index.ts"]
     }
   },
   "include": ["packages/*/src", "packages/*/test", "scripts", "vitest.config.ts"]

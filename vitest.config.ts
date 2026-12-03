@@ -10,11 +10,11 @@ const config: ViteUserConfig = defineConfig({
   resolve: {
     conditions: ["browser", "development"],
     alias: [
-      { find: /^tiga$/, replacement: src("./packages/tiga/src/index.ts") },
-      { find: /^@tiga\/web$/, replacement: src("./packages/web/src/index.ts") },
-      { find: /^@tiga\/test$/, replacement: src("./packages/test/src/index.ts") },
-      { find: /^@tiga\/vite$/, replacement: src("./packages/vite/src/index.ts") },
-      { find: /^tiga\/errors$/, replacement: src("./packages/tiga/src/errors.ts") },
+      { find: /^solid-tiga$/, replacement: src("./packages/tiga/src/index.ts") },
+      { find: /^@solid-tiga\/web$/, replacement: src("./packages/web/src/index.ts") },
+      { find: /^@solid-tiga\/test$/, replacement: src("./packages/test/src/index.ts") },
+      { find: /^@solid-tiga\/vite$/, replacement: src("./packages/vite/src/index.ts") },
+      { find: /^solid-tiga\/errors$/, replacement: src("./packages/tiga/src/errors.ts") },
     ],
   },
   test: {
