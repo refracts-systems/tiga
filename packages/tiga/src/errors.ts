@@ -17,6 +17,7 @@ export type ErrorCode =
   | "TIGA_E005"
   | "TIGA_E006"
   | "TIGA_E007"
+  | "TIGA_E008"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -47,17 +48,27 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
     message: `renderTest() found no WebGPU adapter: ${reason}`,
     fix: "Install the webgpu package next to @solid-tiga/test. On Linux without a GPU, install a Vulkan driver: apt install mesa-vulkan-drivers.",
   }),
+  TIGA_E008: (prop) => ({
+    message: `${prop} is not a value its set() can use`,
+    fix: "Pass one number per set() argument (position={[x, y, z]}), one number for every axis (scale={2}), or a color three knows: a CSS name, a hex string or number, or rgb()/hsl().",
+  }),
 }
 
 export class TigaError extends Error {
   readonly code: ErrorCode
   readonly fix: string
+  /** A guess at the intended value, such as the nearest catalogue tag. */
+  readonly hint?: string
 
-  constructor(code: ErrorCode, detail: string) {
+  constructor(code: ErrorCode, detail: string, hint?: string) {
     const info = errors[code](detail)
-    super(`${code}: ${info.message}. Fix: ${info.fix} See docs/errors.md#${code.toLowerCase()}`)
+    const guess = hint ? ` ${hint}` : ""
+    super(
+      `${code}: ${info.message}.${guess} Fix: ${info.fix} See docs/errors.md#${code.toLowerCase()}`,
+    )
     this.name = "TigaError"
     this.code = code
     this.fix = info.fix
+    if (hint) this.hint = hint
   }
 }

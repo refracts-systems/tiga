@@ -1,8 +1,8 @@
 # Errors
 
 Every error Tiga throws is a `TigaError` with a stable `code`. The message has the form
-`TIGA_E###: what went wrong. Fix: what to change. See docs/errors.md#tiga_e###`. Codes are never
-reused. The source of truth is `packages/tiga/src/errors.ts`; keep this page in step with it.
+`TIGA_E###: what went wrong. [Hint.] Fix: what to change. See docs/errors.md#tiga_e###`. The hint,
+when there is one, is also on `error.hint`. Codes are never reused. The source of truth is `packages/tiga/src/errors.ts`; keep this page in step with it.
 
 ## TIGA_E001
 
@@ -10,7 +10,8 @@ reused. The source of truth is `packages/tiga/src/errors.ts`; keep this page in 
 
 Fix: use a tag from the catalogue (`packages/tiga/src/catalogue.ts`), or register the class with
 `extend()` (planned, Phase 2). The JSX types reject unknown tags, so this usually means a cast or a
-`// @ts-expect-error` hid it.
+`// @ts-expect-error` hid it, or the file is plain `.jsx`. When a catalogue tag is close to the
+misspelt one, the message says so: `Did you mean <boxGeometry>?`.
 
 ## TIGA_E002
 
@@ -58,3 +59,14 @@ GPU driver. Dawn on npm does not bundle a software renderer, so a Linux machine 
 CI runners) needs Mesa's software Vulkan driver, lavapipe. Windows falls back to WARP on its own.
 
 Fix: `pnpm add -D webgpu`. On Linux: `sudo apt-get install -y mesa-vulkan-drivers`.
+
+## TIGA_E008
+
+**A prop value is not one its `set()` can use.** Vectors, eulers and colors are mutated with
+`set()`, and three does not check what it is given: `scale={[2]}` leaves y undefined, a string
+position leaves NaN, and an unknown color name is ignored with a console warning. The object then
+draws wrong or not at all, with no error. Tiga checks the result and throws instead.
+
+Fix: pass one number per `set()` argument (`position={[x, y, z]}`), one number for every axis
+(`scale={2}`), or a color three knows: a CSS name (`"orange"`), a hex string (`"#f2994a"`) or
+number (`0xf2994a`), or `rgb()` / `hsl()`.

@@ -1,5 +1,5 @@
 import { createRenderer, type Renderer } from "@solidjs/universal"
-import { Object3D } from "three"
+import { Color, Object3D } from "three"
 import { catalogue } from "./catalogue.ts"
 import { TigaError } from "./errors.ts"
 import type { TigaElement } from "./jsx.ts"
@@ -61,7 +61,10 @@ function construct(tag: string, args: unknown): ThreeObject {
   const Constructor = (catalogue as Record<string, (new (...a: unknown[]) => unknown) | undefined>)[
     tag
   ]
-  if (!Constructor) throw new TigaError("TIGA_E001", tag)
+  if (!Constructor) {
+    const near = nearestTag(tag)
+    throw new TigaError("TIGA_E001", tag, near ? `Did you mean <${near}>?` : undefined)
+  }
   stats.created++
   return new Constructor(...(Array.isArray(args) ? args : []))
 }
@@ -154,6 +157,9 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
     // Vector3, Euler, Color and friends: mutate in place, never replace.
     // A single number sets every axis (scale={2}), as in R3F. A Color takes a
     // number as hex, so it keeps set().
+    if (current.isColor && typeof value === "string" && !isColorString(value)) {
+      throw new TigaError("TIGA_E008", describeProp(instance, name, value))
+    }
     if (Array.isArray(value)) current.set(...value)
     else if (
       typeof value === "number" &&
@@ -162,9 +168,62 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
     ) {
       current.setScalar(value)
     } else current.set(value)
+    // A short array or a string leaves an axis undefined or NaN, and three
+    // draws nothing without saying why. Say why.
+    if (typeof current.toArray === "function" && !isFinitePart(current.toArray())) {
+      throw new TigaError("TIGA_E008", describeProp(instance, name, value))
+    }
   } else {
     target[name] = value
   }
+}
+
+/** Every number in a toArray() result is finite. Euler's rotation order is a string and is skipped. */
+function isFinitePart(parts: unknown[]): boolean {
+  return parts.every((part, index) =>
+    typeof part === "number" ? Number.isFinite(part) : index === 3,
+  )
+}
+
+/** A string three's Color.set() accepts: a CSS name, #rgb or #rrggbb, rgb() or hsl(). */
+function isColorString(value: string): boolean {
+  const text = value.trim().toLowerCase()
+  if (/^#([\da-f]{3}|[\da-f]{6})$/.test(text)) return true
+  if (/^(rgba?|hsla?)\(/.test(text)) return true
+  return text in Color.NAMES
+}
+
+function describeProp(instance: Instance, name: string, value: unknown): string {
+  return `<${instance.tag}> ${name}=${typeof value === "string" ? JSON.stringify(value) : `{${JSON.stringify(value)}}`}`
+}
+
+/** The catalogue tag closest to a misspelt one, if any is close enough to be a typo. */
+function nearestTag(tag: string): string | undefined {
+  const lower = tag.toLowerCase()
+  let best: string | undefined
+  let bestDistance = Math.max(2, Math.floor(tag.length / 4)) + 1
+  for (const candidate of Object.keys(catalogue)) {
+    if (candidate.toLowerCase() === lower) return candidate
+    const distance = editDistance(lower, candidate.toLowerCase())
+    if (distance < bestDistance) {
+      best = candidate
+      bestDistance = distance
+    }
+  }
+  return best
+}
+
+function editDistance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      next[j] = Math.min((row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1, (row[j - 1] ?? 0) + cost)
+    }
+    row = next
+  }
+  return row[b.length] ?? 0
 }
 
 /** `args` changed after construction: build a new object and move everything over. */
