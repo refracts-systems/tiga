@@ -16,6 +16,7 @@ export type ErrorCode =
   | "TIGA_E004"
   | "TIGA_E005"
   | "TIGA_E006"
+  | "TIGA_E007"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -41,6 +42,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E006: (option) => ({
     message: `@solid-tiga/vite does not support the ${option} option yet`,
     fix: "Remove it. Tiga compiles for the client only until server rendering lands; build server-rendered pages with @solidjs/vite-plugin directly.",
+  }),
+  TIGA_E007: (reason) => ({
+    message: `renderTest() found no WebGPU adapter: ${reason}`,
+    fix: "Install the webgpu package next to @solid-tiga/test. On Linux without a GPU, install a Vulkan driver: apt install mesa-vulkan-drivers.",
   }),
 }
 

@@ -49,3 +49,12 @@ would import the client-only `template` and `insert` from `@solidjs/web`.
 
 Fix: remove the option and render the Tiga scene on the client. If the app needs server rendering
 for its DOM pages, build those pages with `@solidjs/vite-plugin` directly.
+
+## TIGA_E007
+
+**`renderTest()` found no WebGPU adapter.** `@solid-tiga/test` renders through Dawn, Chrome's
+WebGPU engine, from the `webgpu` npm package. Either that package is not installed, or Dawn found no
+GPU driver. Dawn on npm does not bundle a software renderer, so a Linux machine without a GPU (most
+CI runners) needs Mesa's software Vulkan driver, lavapipe. Windows falls back to WARP on its own.
+
+Fix: `pnpm add -D webgpu`. On Linux: `sudo apt-get install -y mesa-vulkan-drivers`.
