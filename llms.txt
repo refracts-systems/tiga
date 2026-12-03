@@ -1,6 +1,6 @@
 # Tiga
 
-> Tiga is a three.js renderer for Solid 2, built on `@solidjs/universal`, WebGPU first. You write three.js scenes as Solid JSX (`<mesh>`, `<boxGeometry>`, `<meshStandardMaterial>`); signals update single three properties with no diffing, and Tiga disposes what it created when it leaves the tree. Phase 1, pre-release: nothing usable is on npm yet.
+> Tiga is a three.js renderer for Solid 2, built on `@solidjs/universal`, WebGPU first. You write three.js scenes as Solid JSX (`<mesh>`, `<boxGeometry>`, `<meshStandardMaterial>`); signals update single three properties with no diffing, and Tiga disposes what it created when it leaves the tree. Alpha: Phase 1 is done and 0.0.1-alpha.0 is on npm under the `next` tag, so install with `@next` (`npm install solid-tiga@next`); `solid-tiga@latest` is an empty 0.0.0 placeholder.
 
 Facts an agent gets wrong without being told:
 
