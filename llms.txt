@@ -1,0 +1,39 @@
+# Tiga
+
+> Tiga is a three.js renderer for Solid 2, built on `@solidjs/universal`, WebGPU first. You write three.js scenes as Solid JSX (`<mesh>`, `<boxGeometry>`, `<meshStandardMaterial>`); signals update single three properties with no diffing, and Tiga disposes what it created when it leaves the tree. Phase 1, pre-release: nothing usable is on npm yet.
+
+Facts an agent gets wrong without being told:
+
+- Import from `solid-tiga`, never `tiga` (npm rejects that name). Platform packages are `@solid-tiga/web`, `@solid-tiga/test`, `@solid-tiga/vite`, `@solid-tiga/nativescript`.
+- This is Solid 2, not Solid 1 or React: `Loading` not `Suspense`, `Errored` not `ErrorBoundary`, `onSettled` not `onMount`, `createEffect(compute, apply)` takes two functions, and writing a signal in a component body throws.
+- Render into a three object you own: `render(() => <mesh />, rootOf(scene))`. `<Canvas>`, `useFrame`, `useThree`, `extend()`, events and loaders are planned for Phase 2 and do not exist; do not call them.
+- Props: vectors, eulers and colors take `set()` arguments (`position={[1, 2, 3]}`, `scale={2}`, `color="orange"`); `args` are constructor arguments; `attach` names the parent property.
+- Shared resources (one texture on many meshes) go through `solid-tiga/resource`: `createResourceCache` and `useResource`.
+- Every error is a `TigaError` with a code `TIGA_E###`, a fix, and often a hint such as "Did you mean <boxGeometry>?". Look the code up in the errors page before changing code.
+- DOM and Tiga JSX can share a `.jsx` file only when compiled by `@solid-tiga/vite`; a DOM tag directly inside a Tiga tag is a compile error.
+- Tests run in Node: `renderTest()` from `@solid-tiga/test` draws on Dawn (the `webgpu` package) and reads pixels back.
+
+## Docs
+
+- [AGENTS.md](https://raw.githubusercontent.com/refracts-systems/tiga/main/AGENTS.md): commands, hard rules, what is not built, Solid 2 rules for Tiga apps, tests, commit format
+- [Errors](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/errors.md): every `TIGA_E###` code, its cause and its fix
+- [Architecture](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/architecture.md): layers, packages, renderer rules, resources, platform adapters, frame phases, the compiler
+- [Troubleshooting](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/troubleshooting.md): WebGPU that does not start, falls back to WebGL, or loses its device
+
+## Examples
+
+- [Demos](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/README.md): five demos in one Vite app: reactive props, keyed list and disposal, shared texture, DOM and Tiga in one file, a planted error
+- [Viewport](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/viewport.jsx): a WebGPU canvas, scene and frame loop set up by hand until `<Canvas>` exists
+- [Shared texture demo](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/demos/texture.jsx): `useResource` with `<Loading>`, `isPending` and `latest`
+
+## Source
+
+- [Catalogue](https://raw.githubusercontent.com/refracts-systems/tiga/main/packages/tiga/src/catalogue.ts): the tags Tiga can build; JSX types are derived from it
+- [Errors source](https://raw.githubusercontent.com/refracts-systems/tiga/main/packages/tiga/src/errors.ts): error codes, messages and fixes
+- [Resource cache](https://raw.githubusercontent.com/refracts-systems/tiga/main/packages/tiga/src/resource/cache.ts): the ref-counted cache and its disposal rules
+- [renderTest](https://raw.githubusercontent.com/refracts-systems/tiga/main/packages/test/src/render.ts): headless WebGPU frames in Node
+
+## Optional
+
+- [Roadmap](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/roadmap.md): phases, exit checks, progress
+- [README](https://raw.githubusercontent.com/refracts-systems/tiga/main/README.md): the project in one page
