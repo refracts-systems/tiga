@@ -3,9 +3,31 @@
 A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on `@solidjs/universal`,
 WebGPU first. "Tiga" is Indonesian for "three".
 
-> **Status: Phase 1 done, pre-release.** The renderer core, resources, headless tests and the Vite
-> plugin work and are tested; Phase 2 (`<Canvas>`, frame loop, events, loaders) is next. Nothing
-> usable is on npm yet. See [docs/roadmap.md](docs/roadmap.md). Agents: start at [llms.txt](llms.txt).
+> **Status: alpha, 0.0.1-alpha.0.** Phase 1 is done: the renderer core, resources, headless tests
+> and the Vite plugin work and are tested. Phase 2 (`<Canvas>`, frame loop, events, loaders) is
+> next. Expect breaking changes. See [docs/roadmap.md](docs/roadmap.md) and
+> [CHANGELOG.md](CHANGELOG.md). Agents: start at [llms.txt](llms.txt).
+
+## Install
+
+Every package is published under the `next` tag. Install with `@next`: `solid-tiga@latest` is
+still an empty 0.0.0 placeholder.
+
+```sh
+npm install solid-tiga@next solid-js @solidjs/universal three
+```
+
+Add the packages you need:
+
+```sh
+npm install @solid-tiga/web@next            # browsers: WebGPU canvas, resize, pointer input
+npm install -D @solid-tiga/vite@next        # DOM and Tiga JSX in one file
+npm install -D @solid-tiga/test@next webgpu # headless tests on Dawn
+```
+
+Tiga needs Solid 2 (`solid-js` ^2.0.4) and three r187 (`three` 0.187.x).
+
+## Example
 
 ```tsx
 import { createSignal } from "solid-js"
