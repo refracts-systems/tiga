@@ -89,5 +89,51 @@ Do not call these; they are in the spec, not in the code. Each lands in the phas
 
 ## Commits
 
-Small and focused, imperative subject. Do not commit `dist/`. Do not push or publish without the
+Commit messages follow [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/).
+Pull request titles use the same format, because a squash merge turns the title into the commit.
+
+```
+<type>(<scope>): <subject>
+
+<body: what changed and why, wrapped at 72>
+
+<footer: BREAKING CHANGE: ..., Refs #12, Co-Authored-By: ...>
+```
+
+**Type** (required):
+
+| Type       | Use for                                                   |
+| ---------- | --------------------------------------------------------- |
+| `feat`     | a new public API or behaviour                             |
+| `fix`      | a bug fix                                                 |
+| `perf`     | a change that only makes something faster or smaller      |
+| `refactor` | a code change with no behaviour change                    |
+| `test`     | tests only                                                |
+| `docs`     | docs, AGENTS.md, comments only                            |
+| `build`    | tsdown, tsconfig, package.json, the pnpm catalog          |
+| `ci`       | `.github/workflows`                                       |
+| `chore`    | anything else: formatting, lint config, repo housekeeping |
+| `revert`   | reverting an earlier commit (`revert: <its subject>`)     |
+
+**Scope** (optional): the package or area touched. `tiga`, `web`, `test`, `nativescript`,
+`tanstack`, `devtools`, `deps`, `agents`. Leave it out when a change spans several.
+
+**Subject:** imperative mood, lower case, no full stop, at most 72 characters including the prefix.
+"add", "fix", "remove", "rename", not "added" or "adds".
+
+**Breaking changes:** `!` after the type or scope (`feat(tiga)!: rename rootOf to createRoot`) and
+a `BREAKING CHANGE:` footer that says what to change. Before 1.0 a breaking change bumps the minor
+version.
+
+Examples:
+
+```
+feat(tiga): add extend() for registering three classes
+fix(web): read devicePixelRatio on every resize
+ci: bump actions to their Node 24 majors
+docs(agents): standardize commit messages on Conventional Commits
+build(deps): bump three to 0.188.0
+```
+
+Keep each commit to one change. Do not commit `dist/`. Do not push or publish without the
 maintainer asking.
