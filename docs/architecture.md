@@ -98,11 +98,13 @@ an exact Solid version and checked at startup.
 
 ## Agent-friendly by design
 
-- Every error has a code, a fix and a docs section (`docs/errors.md`).
+- Every error has a code, a fix and a docs section (`docs/errors.md`). A misspelt tag names the
+  nearest one, and a prop value three would silently draw wrong throws `TIGA_E008`.
 - JSX types come from the runtime catalogue, so an agent gets a type error, not a runtime surprise.
-- `@solid-tiga/test` runs scenes headless with a fixed clock (planned: `renderTest`, `snapshot()`, pixel
-  probes), so an agent can check its own change.
-- `llms.txt` and `tiga-mcp` are planned (Phases 1 and 5).
+- `renderTest()` from `@solid-tiga/test` draws a scene headless on Dawn and reads pixels, GPU
+  counters and a scene snapshot back, so an agent can check its own change.
+- `llms.txt` at the repo root lists what an agent must know and where to read more; `tiga-mcp`
+  is planned (Phase 5).
 
 ## Compiler
 

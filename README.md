@@ -3,8 +3,9 @@
 A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on `@solidjs/universal`,
 WebGPU first. "Tiga" is Indonesian for "three".
 
-> **Status: Phase 1, pre-release.** The renderer core works and is tested in Node. Nothing is
-> published to npm yet. See [docs/roadmap.md](docs/roadmap.md).
+> **Status: Phase 1 done, pre-release.** The renderer core, resources, headless tests and the Vite
+> plugin work and are tested; Phase 2 (`<Canvas>`, frame loop, events, loaders) is next. Nothing
+> usable is on npm yet. See [docs/roadmap.md](docs/roadmap.md). Agents: start at [llms.txt](llms.txt).
 
 ```tsx
 import { createSignal } from "solid-js"
