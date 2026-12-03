@@ -23,8 +23,9 @@ export interface RendererNode<T = unknown> {
 
 type SetArgs<V> = V extends { set: (...args: infer A) => unknown } ? A : never
 type SingleArg<A> = A extends [infer One] ? One : never
-/** What the renderer accepts for a property whose value has set(). */
-export type Settable<V> = SetArgs<V> | SingleArg<SetArgs<V>>
+type Scalar<V> = V extends { setScalar: (scalar: number) => unknown } ? number : never
+/** What the renderer accepts for a property whose value has set(); a number sets every axis. */
+export type Settable<V> = SetArgs<V> | SingleArg<SetArgs<V>> | Scalar<V>
 type PropValue<V> = V extends { set: Fn } ? (V extends { isTexture: true } ? V : Settable<V>) : V
 
 type DataKeys<T> = { [K in keyof T]-?: T[K] extends Fn ? never : K }[keyof T] & string

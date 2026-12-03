@@ -152,8 +152,16 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
   const current = target[name]
   if (current && typeof current.set === "function" && !current.isTexture) {
     // Vector3, Euler, Color and friends: mutate in place, never replace.
+    // A single number sets every axis (scale={2}), as in R3F. A Color takes a
+    // number as hex, so it keeps set().
     if (Array.isArray(value)) current.set(...value)
-    else current.set(value)
+    else if (
+      typeof value === "number" &&
+      typeof current.setScalar === "function" &&
+      !current.isColor
+    ) {
+      current.setScalar(value)
+    } else current.set(value)
   } else {
     target[name] = value
   }
