@@ -1,6 +1,8 @@
-import { createSignal } from "solid-js"
+import { createSignal, Loading } from "solid-js"
+import { DataTexture, RGBAFormat, type Texture } from "three"
 import { describe, expect, it } from "vitest"
 import { renderTest } from "@solid-tiga/test"
+import { createResourceCache, useResource } from "solid-tiga/resource"
 
 // These tests draw real frames on Dawn (the `webgpu` package): on the GPU when
 // there is one, on Mesa's lavapipe in CI. Pixels are read from an offscreen
@@ -8,6 +10,12 @@ import { renderTest } from "@solid-tiga/test"
 
 const red = [255, 0, 0, 255]
 const blue = [0, 0, 255, 255]
+
+function solidTexture(r: number, g: number, b: number): Texture {
+  const texture = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1, RGBAFormat)
+  texture.needsUpdate = true
+  return texture
+}
 
 describe("renderTest", () => {
   it("draws a JSX scene and reads its pixels back", async () => {
@@ -95,6 +103,37 @@ describe("renderTest", () => {
         "  mesh geometry=SphereGeometry material=MeshStandardMaterial scale=[2, 2, 2]",
       ].join("\n"),
     )
+    await t.dispose()
+  })
+
+  it("draws a cached texture and frees it on the GPU when the last user leaves", async () => {
+    const cache = createResourceCache<Texture>({ load: async () => solidTexture(255, 0, 0) })
+    const [show, setShow] = createSignal(true)
+    function Box() {
+      const map = useResource(cache, () => "red")
+      return (
+        <mesh>
+          <boxGeometry args={[2, 2, 2]} />
+          <meshBasicMaterial map={map()} />
+        </mesh>
+      )
+    }
+    const t = await renderTest(() => (
+      <group>
+        <Loading fallback={null}>{show() ? <Box /> : null}</Loading>
+      </group>
+    ))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await t.render()
+    expect(t.pixel(0.5, 0.5)).toEqual(red)
+    const withTexture = t.gpu().textures
+
+    setShow(false)
+    await t.render()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await t.render()
+    expect(cache.keys()).toEqual([])
+    expect(t.gpu().textures).toBe(withTexture - 1)
     await t.dispose()
   })
 })

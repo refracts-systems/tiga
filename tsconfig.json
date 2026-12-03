@@ -19,6 +19,7 @@
     "jsxImportSource": "solid-tiga",
     "paths": {
       "solid-tiga": ["./packages/tiga/src/index.ts"],
+      "solid-tiga/resource": ["./packages/tiga/src/resource/index.ts"],
       "solid-tiga/errors": ["./packages/tiga/src/errors.ts"],
       "solid-tiga/jsx-runtime": ["./packages/tiga/src/jsx-runtime.ts"],
       "solid-tiga/jsx-dev-runtime": ["./packages/tiga/src/jsx-runtime.ts"],
