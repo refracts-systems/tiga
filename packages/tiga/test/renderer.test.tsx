@@ -103,4 +103,57 @@ describe("renderer", () => {
     expect((error as TigaError).code).toBe("TIGA_E001")
     expect((error as TigaError).message).toContain("docs/errors.md#tiga_e001")
   })
+
+  it("names the nearest catalogue tag when a tag is misspelt", () => {
+    const scene = new Scene()
+    // @ts-expect-error: the typo the planted-error demo uses.
+    const attempt = (): void => void render(() => <boxGeometri />, rootOf(scene))
+    expect(attempt).toThrow("Did you mean <boxGeometry>?")
+    const error = catchError(attempt)
+    expect(error.code).toBe("TIGA_E001")
+    expect(error.hint).toBe("Did you mean <boxGeometry>?")
+  })
+
+  it("gives no suggestion when no tag is close", () => {
+    const scene = new Scene()
+    // @ts-expect-error: not a catalogue tag.
+    const error = catchError(() => void render(() => <teapot />, rootOf(scene)))
+    expect(error.hint).toBeUndefined()
+  })
+
+  it("throws TIGA_E008 for a prop value set() cannot use", () => {
+    const scene = new Scene()
+    // One value in an array leaves y undefined. (three keeps z when only z is
+    // missing, so [1, 2] is fine.)
+    // @ts-expect-error: a Vector3 takes three numbers.
+    const short = catchError(() => void render(() => <mesh scale={[2]} />, rootOf(scene)))
+    expect(short.code).toBe("TIGA_E008")
+    expect(short.message).toContain("<mesh> scale={[2]}")
+    // @ts-expect-error: a Vector3 does not parse strings.
+    const text = catchError(() => void render(() => <mesh position="1 2 3" />, rootOf(scene)))
+    expect(text.code).toBe("TIGA_E008")
+  })
+
+  it("throws TIGA_E008 for a color name three does not know", () => {
+    const scene = new Scene()
+    const error = catchError(
+      () => void render(() => <meshBasicMaterial color="oranje" />, rootOf(scene)),
+    )
+    expect(error.code).toBe("TIGA_E008")
+    expect(error.message).toContain('<meshBasicMaterial> color="oranje"')
+    // Names, hex strings and CSS functions still work.
+    for (const color of ["orange", "#f2994a", "rgb(255, 0, 0)", "hsl(0, 100%, 50%)"]) {
+      expect(() => render(() => <meshBasicMaterial color={color} />, rootOf(scene))()).not.toThrow()
+    }
+  })
 })
+
+function catchError(attempt: () => void): TigaError {
+  try {
+    attempt()
+  } catch (error) {
+    if (error instanceof TigaError) return error
+    throw error
+  }
+  throw new Error("expected a TigaError, nothing was thrown")
+}
