@@ -51,6 +51,12 @@ platform package. All packages release at one version.
   order.
 - **Disposal:** one microtask after `removeNode`, if nothing inserted the node again, Tiga disposes
   everything in that subtree that it constructed.
+- **Resources:** `solid-tiga/resource` holds values that many nodes share. `createResourceCache`
+  counts references per key and disposes a value one microtask after the count reaches zero, so a
+  same-tick remount keeps it; a value that arrives after every user left is disposed on arrival.
+  `useResource(cache, key)` takes a reference inside the current owner and releases it when the
+  owner goes or the key changes, after the new value has landed. The cache imports neither Solid
+  nor three.
 
 ## Platform adapters (L1)
 
@@ -129,7 +135,6 @@ override other than `dom`.
 ## Open questions
 
 - Should `ref` receive the three object instead of the node?
-- How do renderer tests run on WebGPU in CI: Chromium flags, or Dawn in Node?
 - Which NativeScript Solid 2 package and version does the mobile adapter build against?
 - Does `@solidjs/compiler`'s `renderers` option route NativeScript and Tiga tags in one file?
 - With TanStack Query, does Query's `gcTime` or Tiga's ref count own an asset's lifetime?

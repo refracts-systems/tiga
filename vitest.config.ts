@@ -14,6 +14,7 @@ const config: ViteUserConfig = defineConfig({
       { find: /^@solid-tiga\/web$/, replacement: src("./packages/web/src/index.ts") },
       { find: /^@solid-tiga\/test$/, replacement: src("./packages/test/src/index.ts") },
       { find: /^@solid-tiga\/vite$/, replacement: src("./packages/vite/src/index.ts") },
+      { find: /^solid-tiga\/resource$/, replacement: src("./packages/tiga/src/resource/index.ts") },
       { find: /^solid-tiga\/errors$/, replacement: src("./packages/tiga/src/errors.ts") },
     ],
   },

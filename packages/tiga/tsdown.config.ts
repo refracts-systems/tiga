@@ -1,7 +1,7 @@
 import { defineConfig } from "tsdown"
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/errors.ts", "src/jsx-runtime.ts"],
+  entry: ["src/index.ts", "src/errors.ts", "src/resource/index.ts", "src/jsx-runtime.ts"],
   format: "esm",
   platform: "neutral",
   fixedExtension: false,
