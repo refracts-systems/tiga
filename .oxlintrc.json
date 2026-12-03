@@ -22,23 +22,35 @@
             "paths": [
               {
                 "name": "@solidjs/web",
-                "message": "tiga is platform-free. DOM code goes in @tiga/web."
+                "message": "solid-tiga is platform-free. DOM code goes in @solid-tiga/web."
               }
             ],
             "patterns": [
               {
                 "group": ["@nativescript/*"],
-                "message": "tiga is platform-free. NativeScript code goes in @tiga/nativescript."
+                "message": "solid-tiga is platform-free. NativeScript code goes in @solid-tiga/nativescript."
               },
-              { "group": ["@tiga/*"], "message": "tiga must not depend on its platform packages." }
+              {
+                "group": ["@solid-tiga/*"],
+                "message": "solid-tiga must not depend on its platform packages."
+              }
             ]
           }
         ],
         "no-restricted-globals": [
           "error",
-          { "name": "window", "message": "tiga is platform-free. Go through PlatformAdapter." },
-          { "name": "document", "message": "tiga is platform-free. Go through PlatformAdapter." },
-          { "name": "navigator", "message": "tiga is platform-free. Go through PlatformAdapter." },
+          {
+            "name": "window",
+            "message": "solid-tiga is platform-free. Go through PlatformAdapter."
+          },
+          {
+            "name": "document",
+            "message": "solid-tiga is platform-free. Go through PlatformAdapter."
+          },
+          {
+            "name": "navigator",
+            "message": "solid-tiga is platform-free. Go through PlatformAdapter."
+          },
           { "name": "requestAnimationFrame", "message": "Use PlatformAdapter.requestFrame." },
           { "name": "fetch", "message": "Use PlatformAdapter.loadAsset." }
         ]

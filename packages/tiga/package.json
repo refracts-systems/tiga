@@ -1,5 +1,5 @@
 {
-  "name": "tiga",
+  "name": "solid-tiga",
   "version": "0.0.0",
   "description": "A three.js renderer for Solid 2, WebGPU first.",
   "license": "MIT",

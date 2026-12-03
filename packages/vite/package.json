@@ -1,5 +1,5 @@
 {
-  "name": "@tiga/vite",
+  "name": "@solid-tiga/vite",
   "version": "0.0.0",
   "description": "Vite plugin that compiles Solid JSX for Tiga and the DOM in the same file.",
   "license": "MIT",
@@ -27,13 +27,13 @@
     "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:",
-    "tiga": "workspace:*",
+    "solid-tiga": "workspace:*",
     "vite": "catalog:"
   },
   "peerDependencies": {
     "@solidjs/vite-plugin": "catalog:peer",
     "@solidjs/web": "catalog:peer",
-    "tiga": "workspace:*",
+    "solid-tiga": "workspace:*",
     "vite": "catalog:peer"
   }
 }

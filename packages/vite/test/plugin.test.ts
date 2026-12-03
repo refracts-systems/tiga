@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url"
 import { transform } from "@solidjs/compiler"
-import { tiga, tigaSolidOptions, domTagsFor, clashingTags } from "@tiga/vite"
+import { tiga, tigaSolidOptions, domTagsFor, clashingTags } from "@solid-tiga/vite"
 import { build, createServer, type Rollup } from "vite"
 import { describe, expect, test } from "vitest"
 
@@ -10,8 +10,8 @@ const compile = (code: string, options = {}): string =>
 const fixture = fileURLToPath(new URL("./fixture", import.meta.url))
 const src = (path: string): string => fileURLToPath(new URL(path, import.meta.url))
 const alias = [
-  { find: /^tiga$/, replacement: src("../../tiga/src/index.ts") },
-  { find: /^tiga\/errors$/, replacement: src("../../tiga/src/errors.ts") },
+  { find: /^solid-tiga$/, replacement: src("../../tiga/src/index.ts") },
+  { find: /^solid-tiga\/errors$/, replacement: src("../../tiga/src/errors.ts") },
 ]
 
 describe("tigaSolidOptions", () => {
@@ -21,7 +21,7 @@ describe("tigaSolidOptions", () => {
       const B = () => <mesh><boxGeometry /></mesh>
     `)
     expect(out).toMatch(/import \{ template as [\w$]+ \} from "@solidjs\/web"/)
-    expect(out).toMatch(/import \{ createElement as [\w$]+ \} from "tiga"/)
+    expect(out).toMatch(/import \{ createElement as [\w$]+ \} from "solid-tiga"/)
     expect(out).toContain('("mesh")')
     expect(out).not.toMatch(/createElement\w*\("div"\)/)
   })
@@ -29,12 +29,12 @@ describe("tigaSolidOptions", () => {
   test("a DOM-only file compiles as plain Solid DOM output", () => {
     const out = compile(`const A = () => <div><span>hi</span></div>`)
     expect(out).toContain('from "@solidjs/web"')
-    expect(out).not.toContain('from "tiga"')
+    expect(out).not.toContain('from "solid-tiga"')
   })
 
   test("a Tiga-only file imports nothing from @solidjs/web", () => {
     const out = compile(`const B = () => <group><mesh /></group>`)
-    expect(out).toContain('from "tiga"')
+    expect(out).toContain('from "solid-tiga"')
     expect(out).not.toContain("@solidjs/web")
   })
 
@@ -64,14 +64,17 @@ describe("tigaSolidOptions", () => {
     )
     expect(domTagsFor({ domTags: ["my-el"] })).toContain("my-el")
     expect(compile(`const A = () => <div><my-el /></div>`, { domTags: ["my-el"] })).not.toContain(
-      'from "tiga"',
+      'from "solid-tiga"',
     )
   })
 
   test("dom: false compiles every tag for tiga, for platforms with no DOM", () => {
-    expect(tigaSolidOptions({ dom: false })).toEqual({ generate: "universal", moduleName: "tiga" })
+    expect(tigaSolidOptions({ dom: false })).toEqual({
+      generate: "universal",
+      moduleName: "solid-tiga",
+    })
     const out = compile(`const A = () => <div />`, { dom: false })
-    expect(out).toContain('from "tiga"')
+    expect(out).toContain('from "solid-tiga"')
     expect(out).not.toContain("@solidjs/web")
   })
 

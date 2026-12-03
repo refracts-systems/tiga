@@ -36,10 +36,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   }),
   TIGA_E005: (feature) => ({
     message: `this platform adapter does not provide ${feature}`,
-    fix: "Use an adapter that provides it, such as @tiga/web in a browser.",
+    fix: "Use an adapter that provides it, such as @solid-tiga/web in a browser.",
   }),
   TIGA_E006: (option) => ({
-    message: `@tiga/vite does not support the ${option} option yet`,
+    message: `@solid-tiga/vite does not support the ${option} option yet`,
     fix: "Remove it. Tiga compiles for the client only until server rendering lands; build server-rendered pages with @solidjs/vite-plugin directly.",
   }),
 }

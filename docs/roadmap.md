@@ -6,18 +6,18 @@ durations are not estimated.
 
 | Phase | Scope                                                                                                                             | Exit check                                                                                   |
 | ----- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 1     | WebGPU core, web adapter, ownership-tree disposal, error codes, `snapshot()`, headless `@tiga/test`                               | a fresh Solid 2 app runs the five demos, and an agent fixes a planted error from its message |
+| 1     | WebGPU core, web adapter, ownership-tree disposal, error codes, `snapshot()`, headless `@solid-tiga/test`                         | a fresh Solid 2 app runs the five demos, and an agent fixes a planted error from its message |
 | 2     | `<Canvas>`, `extend()`, `primitive`, attach paths, frame phases with boundary flush, graph-driven demand mode, loaders with retry | a glTF model with orbit controls and click-to-select, using only Tiga's API                  |
 | 3     | measure: raycast cost, thousands of objects, real GPUs, touch, instancing, R3F on the same scenes                                 | a published benchmark table                                                                  |
 | 0.1   | release: docs site with live demos, `llms.txt`, changelog, releases from CI                                                       |                                                                                              |
-| 4     | `@tiga/nativescript` on `@nativescript/canvas` WebGPU                                                                             | the three.js helmet demo, rewritten in Tiga, runs on an Android and an iOS device            |
+| 4     | `@solid-tiga/nativescript` on `@nativescript/canvas` WebGPU                                                                       | the three.js helmet demo, rewritten in Tiga, runs on an Android and an iOS device            |
 | 5     | devtools: scene tree, inspector, profiler, why-it-rendered, leak check, gizmos, `tiga-mcp`                                        | devtools catch the demand-mode loop and a planted leak in the demo scenes                    |
 | 0.2   | release                                                                                                                           |                                                                                              |
 | 6     | node materials and GPU layer: TSL and TypeGPU as reactive JSX, typed buffers, compute                                             | a Blender-style material (mix, noise, texture) edited live in the inspector                  |
 | 0.3   | release                                                                                                                           |                                                                                              |
-| 7     | ecosystem: `@tiga/tanstack`, helpers, physics, post, glTF CLI; then the editor                                                    | each package ships with its own tests and docs page                                          |
+| 7     | ecosystem: `@solid-tiga/tanstack`, helpers, physics, post, glTF CLI; then the editor                                              | each package ships with its own tests and docs page                                          |
 
-`@tiga/tanstack` needs only the 0.1 resource API. It waits on TanStack's Solid 2 lines going stable
+`@solid-tiga/tanstack` needs only the 0.1 resource API. It waits on TanStack's Solid 2 lines going stable
 (`@tanstack/solid-query` 6 and `@tanstack/solid-router` 2 were release candidates on 2026-11-29),
 not on Tiga.
 
@@ -26,12 +26,12 @@ not on Tiga.
 - [x] Repo: pnpm workspace with a version catalog, tsdown on Rolldown, Oxc declarations, oxlint,
       oxfmt, Vitest, CI
 - [x] Renderer ported from the experiment to TypeScript, tested in Node through the real JSX compile
-- [x] `PlatformAdapter` and frame phase types; `@tiga/web` and `@tiga/test` adapters
+- [x] `PlatformAdapter` and frame phase types; `@solid-tiga/web` and `@solid-tiga/test` adapters
 - [x] Coded errors `TIGA_E001`–`TIGA_E005`
-- [x] Lint rule: no platform imports in `tiga`
+- [x] Lint rule: no platform imports in `solid-tiga`
 - [ ] WebGPU renderer setup and headless rendering
 - [ ] `snapshot()`, `renderTest()`, pixel probes, GPU counters
 - [ ] Ownership-tree disposal for resources (the loader cache)
 - [ ] The five demos
-- [x] A published JSX compile plugin for apps: `@tiga/vite`, DOM and Tiga JSX in one file
+- [x] A published JSX compile plugin for apps: `@solid-tiga/vite`, DOM and Tiga JSX in one file
 - [ ] `llms.txt`

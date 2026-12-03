@@ -3,7 +3,7 @@
 // against Tiga's JSX namespace.
 import { createSignal } from "solid-js"
 import { render as renderDom } from "@solidjs/web"
-import { render, rootOf } from "tiga"
+import { render, rootOf } from "solid-tiga"
 import { Scene } from "three"
 
 const [size, setSize] = createSignal(1)

@@ -1,5 +1,5 @@
 {
-  "name": "@tiga/test",
+  "name": "@solid-tiga/test",
   "version": "0.0.0",
   "description": "Headless platform adapter and test helpers for Tiga.",
   "license": "MIT",
@@ -24,9 +24,9 @@
     "build": "tsdown"
   },
   "devDependencies": {
-    "tiga": "workspace:*"
+    "solid-tiga": "workspace:*"
   },
   "peerDependencies": {
-    "tiga": "workspace:*"
+    "solid-tiga": "workspace:*"
   }
 }

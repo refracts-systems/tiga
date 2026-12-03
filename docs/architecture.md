@@ -11,29 +11,29 @@ first release. Tiga matches R3F's API where it can, not its runtime.
 
 ## Layers
 
-| Layer | Name           | What it is                                                                           | Package                                   |
-| ----- | -------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- |
-| L0    | Renderer       | `@solidjs/universal` renderer over real three objects: props, args, attach, disposal | `tiga`                                    |
-| L1    | Runtime        | `<Canvas>`, frame loop, events, resources, platform adapters                         | `tiga`, `@tiga/web`, `@tiga/nativescript` |
-| L2    | Devtools       | scene tree, inspector, profiler, why-it-rendered, leak check, `tiga-mcp`             | planned                                   |
-| L3    | Node materials | TSL and TypeGPU functions as reactive JSX                                            | planned                                   |
-| L4    | Ecosystem      | helpers, physics, post, `@tiga/tanstack`                                             | planned                                   |
-| L5    | Editor         | a scene editor built from the devtools panels                                        | long term                                 |
+| Layer | Name           | What it is                                                                           | Package                                                     |
+| ----- | -------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| L0    | Renderer       | `@solidjs/universal` renderer over real three objects: props, args, attach, disposal | `solid-tiga`                                                |
+| L1    | Runtime        | `<Canvas>`, frame loop, events, resources, platform adapters                         | `solid-tiga`, `@solid-tiga/web`, `@solid-tiga/nativescript` |
+| L2    | Devtools       | scene tree, inspector, profiler, why-it-rendered, leak check, `tiga-mcp`             | planned                                                     |
+| L3    | Node materials | TSL and TypeGPU functions as reactive JSX                                            | planned                                                     |
+| L4    | Ecosystem      | helpers, physics, post, `@solid-tiga/tanstack`                                       | planned                                                     |
+| L5    | Editor         | a scene editor built from the devtools panels                                        | long term                                                   |
 
 ## Packages
 
 The split copies Solid 2: `solid-js` holds the core and has no platform subpath, and
 `@solidjs/web` and `@solidjs/universal` are separate packages with `solid-js` as a peer.
 
-| Package              | Holds                                                                 | Peers                                                  | Solid 2 counterpart    |
-| -------------------- | --------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------- |
-| `tiga`               | renderer, catalogue, JSX types, errors, frame loop, events, resources | `solid-js`, `@solidjs/universal`, `three`              | `solid-js`             |
-| `@tiga/web`          | browser adapter and its `<Canvas>`                                    | `tiga`                                                 | `@solidjs/web`         |
-| `@tiga/nativescript` | NativeScript adapter and its `<Canvas>`                               | `tiga`, `@nativescript/core`, `@nativescript/canvas`   | none                   |
-| `@tiga/test`         | headless adapter, `renderTest`                                        | `tiga`                                                 | none                   |
-| `@tiga/vite`         | Vite plugin: DOM and Tiga JSX in one file                             | `tiga`, `@solidjs/vite-plugin`, `@solidjs/web`, `vite` | `@solidjs/vite-plugin` |
+| Package                    | Holds                                                                 | Peers                                                        | Solid 2 counterpart    |
+| -------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------- |
+| `solid-tiga`               | renderer, catalogue, JSX types, errors, frame loop, events, resources | `solid-js`, `@solidjs/universal`, `three`                    | `solid-js`             |
+| `@solid-tiga/web`          | browser adapter and its `<Canvas>`                                    | `solid-tiga`                                                 | `@solidjs/web`         |
+| `@solid-tiga/nativescript` | NativeScript adapter and its `<Canvas>`                               | `solid-tiga`, `@nativescript/core`, `@nativescript/canvas`   | none                   |
+| `@solid-tiga/test`         | headless adapter, `renderTest`                                        | `solid-tiga`                                                 | none                   |
+| `@solid-tiga/vite`         | Vite plugin: DOM and Tiga JSX in one file                             | `solid-tiga`, `@solidjs/vite-plugin`, `@solidjs/web`, `vite` | `@solidjs/vite-plugin` |
 
-Rules: `tiga` imports nothing from a platform (oxlint checks it). An app installs `tiga` plus one
+Rules: `solid-tiga` imports nothing from a platform (oxlint checks it). An app installs `solid-tiga` plus one
 platform package. All packages release at one version.
 
 ## Renderer (L0)
@@ -57,7 +57,7 @@ platform package. All packages release at one version.
 `<Canvas>` never touches the DOM. It asks a `PlatformAdapter` (`packages/tiga/src/platform.ts`)
 for five things:
 
-| Adapter provides | `@tiga/web`                          | `@tiga/nativescript`                        | `@tiga/test`         |
+| Adapter provides | `@solid-tiga/web`                    | `@solid-tiga/nativescript`                  | `@solid-tiga/test`   |
 | ---------------- | ------------------------------------ | ------------------------------------------- | -------------------- |
 | surface, context | `<canvas>` + `getContext("webgpu")`  | `@nativescript/canvas` view, WebGPU context | none yet (TIGA_E005) |
 | size and DPR     | `ResizeObserver`, `devicePixelRatio` | layout events, screen scale                 | `resize()`           |
@@ -94,18 +94,18 @@ an exact Solid version and checked at startup.
 
 - Every error has a code, a fix and a docs section (`docs/errors.md`).
 - JSX types come from the runtime catalogue, so an agent gets a type error, not a runtime surprise.
-- `@tiga/test` runs scenes headless with a fixed clock (planned: `renderTest`, `snapshot()`, pixel
+- `@solid-tiga/test` runs scenes headless with a fixed clock (planned: `renderTest`, `snapshot()`, pixel
   probes), so an agent can check its own change.
 - `llms.txt` and `tiga-mcp` are planned (Phases 1 and 5).
 
 ## Compiler
 
 `@solidjs/compiler` is Solid's native Oxc JSX compiler. With `generate: "universal"` and
-`moduleName: "tiga"`, JSX becomes calls on Tiga's renderer.
+`moduleName: "solid-tiga"`, JSX becomes calls on Tiga's renderer.
 
-`@tiga/vite` wraps `@solidjs/vite-plugin` and compiles with `generate: "dynamic"`: tags in the
+`@solid-tiga/vite` wraps `@solidjs/vite-plugin` and compiles with `generate: "dynamic"`: tags in the
 `dom` renderer's `elements` list (Solid's `DOMElements`, `SVGElements` and `MathMLElements`)
-compile to `@solidjs/web`, and every other tag compiles to `tiga`. A component such as `<Canvas>`
+compile to `@solidjs/web`, and every other tag compiles to `solid-tiga`. A component such as `<Canvas>`
 bridges the two; a DOM tag directly inside a Tiga tag is a compile error.
 
 - **Clashes.** `audio`, `line`, `path` and `source` are DOM or SVG tags and three class names.

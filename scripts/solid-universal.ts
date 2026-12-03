@@ -1,12 +1,12 @@
 // Compiles Solid JSX in .tsx files for Tiga's universal renderer, with Oxc only:
 // oxc-transform strips TypeScript and keeps JSX, then @solidjs/compiler (Solid's
-// native Oxc JSX compiler) turns the JSX into calls on the `tiga` renderer.
+// native Oxc JSX compiler) turns the JSX into calls on the `solid-tiga` renderer.
 // The hook shape is shared by Vite (Vitest) and Rolldown (tsdown).
 import { transform as compileSolid } from "@solidjs/compiler"
 import { transformSync as stripTypes } from "oxc-transform"
 
 export interface SolidUniversalOptions {
-  /** Module the compiled JSX imports renderer calls from. Default `"tiga"`. */
+  /** Module the compiled JSX imports renderer calls from. Default `"solid-tiga"`. */
   moduleName?: string
   /** Emit Solid's dev labels (component and binding names). Default `false`. */
   dev?: boolean
@@ -19,7 +19,7 @@ export interface TransformPlugin {
 }
 
 export function solidUniversal(options: SolidUniversalOptions = {}): TransformPlugin {
-  const moduleName = options.moduleName ?? "tiga"
+  const moduleName = options.moduleName ?? "solid-tiga"
   return {
     name: "tiga:solid-universal",
     enforce: "pre",

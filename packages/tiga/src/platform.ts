@@ -1,5 +1,5 @@
 // Everything that differs between a browser, a NativeScript app and a test run
-// goes through this interface. Code in `tiga` never touches the DOM or a
+// goes through this interface. Code in `solid-tiga` never touches the DOM or a
 // native API itself; oxlint enforces that for packages/tiga/src.
 
 /** A pointer event in surface coordinates, the same on every platform. */
