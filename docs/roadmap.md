@@ -33,5 +33,5 @@ not on Tiga.
 - [ ] `snapshot()`, `renderTest()`, pixel probes, GPU counters
 - [ ] Ownership-tree disposal for resources (the loader cache)
 - [ ] The five demos
-- [ ] A published JSX compile plugin for apps (today it lives in `scripts/solid-universal.ts`)
+- [x] A published JSX compile plugin for apps: `@tiga/vite`, DOM and Tiga JSX in one file
 - [ ] `llms.txt`
