@@ -35,6 +35,25 @@ describe("renderer", () => {
     expect((mesh as Mesh).material).toBeInstanceOf(MeshBasicMaterial)
   })
 
+  it("sets every axis from a single number, but keeps a number Color as hex", () => {
+    const scene = new Scene()
+    const [size, setSize] = createSignal(1.5)
+    dispose = render(
+      () => (
+        <mesh scale={size()}>
+          <meshBasicMaterial color={0xff0000} />
+        </mesh>
+      ),
+      rootOf(scene),
+    )
+    const mesh = scene.children[0] as Mesh<BoxGeometry, MeshBasicMaterial>
+    expect(mesh.scale.toArray()).toEqual([1.5, 1.5, 1.5])
+    setSize(2)
+    flush()
+    expect(mesh.scale.toArray()).toEqual([2, 2, 2])
+    expect(mesh.material.color.getHex()).toBe(0xff0000)
+  })
+
   it("updates a prop when its signal changes, after flush()", () => {
     const scene = new Scene()
     const [x, setX] = createSignal(0)
