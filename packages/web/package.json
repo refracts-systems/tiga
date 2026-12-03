@@ -1,0 +1,32 @@
+{
+  "name": "@tiga/web",
+  "version": "0.0.0",
+  "description": "Browser platform adapter for Tiga.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refracts-systems/tiga.git",
+    "directory": "packages/web"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "devDependencies": {
+    "tiga": "workspace:*"
+  },
+  "peerDependencies": {
+    "tiga": "workspace:*"
+  }
+}

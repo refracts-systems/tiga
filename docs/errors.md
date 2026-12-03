@@ -1,0 +1,42 @@
+# Errors
+
+Every error Tiga throws is a `TigaError` with a stable `code`. The message has the form
+`TIGA_E###: what went wrong. Fix: what to change. See docs/errors.md#tiga_e###`. Codes are never
+reused. The source of truth is `packages/tiga/src/errors.ts`; keep this page in step with it.
+
+## TIGA_E001
+
+**`<tag>` is not in the catalogue.** The JSX tag has no three.js class behind it.
+
+Fix: use a tag from the catalogue (`packages/tiga/src/catalogue.ts`), or register the class with
+`extend()` (planned, Phase 2). The JSX types reject unknown tags, so this usually means a cast or a
+`// @ts-expect-error` hid it.
+
+## TIGA_E002
+
+**`<child>` inside `<parent>` cannot be nested without an attach prop.** Only an Object3D goes into
+another Object3D's children. Materials, geometries and textures attach to a property instead, and
+Tiga guesses `material`, `geometry` or `map` when it can.
+
+Fix: add `attach="propertyName"` to the child.
+
+## TIGA_E003
+
+**The renderer was given a node it did not create.** Something other than compiled Tiga JSX reached
+`insertNode`, often a DOM node from a file compiled for `@solidjs/web`.
+
+Fix: pass JSX compiled for Tiga, or wrap a three object with `rootOf()`.
+
+## TIGA_E004
+
+**`render()` needs an Object3D root.**
+
+Fix: `render(() => <mesh />, rootOf(scene))`, where `scene` is a `THREE.Scene` or any `Object3D`.
+
+## TIGA_E005
+
+**This platform adapter does not provide a feature.** For example `@tiga/test` has no GPU surface
+yet, and a browser without WebGPU has no WebGPU context.
+
+Fix: use an adapter that provides it, such as `@tiga/web` in a WebGPU browser, or stub the feature
+in the test.

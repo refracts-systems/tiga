@@ -1,0 +1,93 @@
+# AGENTS.md
+
+Tiga is a three.js renderer for Solid 2, built on `@solidjs/universal`, WebGPU first. This file is
+for coding agents and people. Read it before changing anything; read `docs/architecture.md` before
+changing a public API.
+
+## Commands
+
+Run from the repo root. Node 24+, pnpm 12 (`corepack enable`).
+
+| Command          | What it does                                                          |
+| ---------------- | --------------------------------------------------------------------- |
+| `pnpm install`   | Install. Versions come from the catalog in `pnpm-workspace.yaml`.     |
+| `pnpm test`      | Vitest, in Node. Compiles `.tsx` with Oxc and `@solidjs/compiler`.    |
+| `pnpm typecheck` | `tsc --noEmit` (TypeScript 7) over every package, test and script.    |
+| `pnpm lint`      | oxlint. Warnings fail.                                                |
+| `pnpm fmt`       | oxfmt, writes. `pnpm fmt:check` only checks (CI runs this).           |
+| `pnpm build`     | tsdown (Rolldown) per package, `.d.ts` from Oxc, publint on output.   |
+| `pnpm check`     | All of the above in CI order. Run it before you say a change is done. |
+
+## Toolchain
+
+Everything compiles through Oxc. No Babel, no esbuild.
+
+- **Bundling:** tsdown on Rolldown. Each package has a `tsdown.config.ts`.
+- **Declarations:** `isolatedDeclarations` is on, so every export needs an explicit type. Oxc
+  writes the `.d.ts` files; `tsc` only type-checks.
+- **JSX:** `scripts/solid-universal.ts` strips types with `oxc-transform`, then compiles JSX with
+  `@solidjs/compiler` (`generate: "universal"`, `moduleName: "tiga"`). The same plugin works in Vite
+  (Vitest) and Rolldown.
+- **Lint and format:** oxlint (`.oxlintrc.json`), oxfmt (`.oxfmtrc.json`).
+
+## Packages
+
+| Package              | Path                    | Holds                                                           | Status                          |
+| -------------------- | ----------------------- | --------------------------------------------------------------- | ------------------------------- |
+| `tiga`               | `packages/tiga`         | renderer, catalogue, JSX types, errors, adapter and frame types | Phase 1, in progress            |
+| `@tiga/web`          | `packages/web`          | browser `PlatformAdapter`; `<Canvas>` later                     | adapter written, untested in CI |
+| `@tiga/test`         | `packages/test`         | headless `PlatformAdapter`: fixed clock, scripted pointers      | adapter done                    |
+| `@tiga/nativescript` | `packages/nativescript` | NativeScript adapter                                            | private placeholder, Phase 4    |
+
+`solid-js`, `@solidjs/universal` and `three` are peer dependencies of `tiga`. Platform packages take
+`tiga` as a peer.
+
+## Hard rules
+
+1. **`tiga` imports nothing from a platform.** No `@solidjs/web`, no `@nativescript/*`, no
+   `@tiga/*`, no `window`, `document`, `navigator`, `requestAnimationFrame` or `fetch` in
+   `packages/tiga/src`. Go through `PlatformAdapter`. oxlint enforces this.
+2. **Solid's client build only.** In Node, `solid-js` resolves to its server build, where signals do
+   not update the renderer. Vitest sets the `browser` condition; any other Node entry point needs
+   `node --conditions=browser`.
+3. **Flush at every frame phase boundary** (`input`, `fixed` per step, `update`, `late`, `render`),
+   not only before rendering. See `packages/tiga/src/frame.ts`.
+4. **Disposal follows ownership.** Tiga disposes only what it constructed, one microtask after
+   `removeNode`, so a node moved elsewhere in the same tick survives. User code never calls
+   `dispose()` on Tiga-created objects.
+5. **Every thrown error is a `TigaError`** with a code `TIGA_E###`, a message, a fix, and a section
+   in `docs/errors.md`. Add the code to `packages/tiga/src/errors.ts` and the docs in the same
+   change. Never reuse a code.
+6. **Lockstep versions.** Every package releases at the same version; platform packages pin `tiga`
+   to it. Third-party versions live only in the catalog.
+7. **`any` only inside `packages/tiga/src/renderer.ts`**, where three objects are duck-typed, and
+   only with the oxlint disable comment.
+8. **English** for code, comments, docs, commits and issues.
+
+## Not built yet
+
+Do not call these; they are in the spec, not in the code. Each lands in the phase named.
+
+| API                                                      | Phase |
+| -------------------------------------------------------- | ----- |
+| `snapshot()`, `renderTest()`, pixel probes, GPU counters | 1     |
+| WebGPU renderer setup, headless rendering in CI          | 1     |
+| `llms.txt`, docs site                                    | 1     |
+| `<Canvas>`, `extend()`, `primitive`, attach paths        | 2     |
+| frame loop, `useFrame`, `useThree`, events, loaders      | 2     |
+| NativeScript adapter                                     | 4     |
+| devtools, `tiga-mcp`                                     | 5     |
+| node materials (`tiga/tsl`), `tiga/gpu`                  | 6     |
+| `@tiga/tanstack`, helpers, physics, post                 | 7     |
+
+## Tests
+
+- Tests live in `packages/*/test/*.test.{ts,tsx}` and run in Node with no GPU.
+- A behaviour change comes with a test that fails without it.
+- Render into `rootOf(new Scene())` and assert on the three objects. After a signal write, call
+  `flush()` before asserting. After a removal, await one microtask before asserting disposal.
+
+## Commits
+
+Small and focused, imperative subject. Do not commit `dist/`. Do not push or publish without the
+maintainer asking.
