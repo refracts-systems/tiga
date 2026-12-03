@@ -1,0 +1,54 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "import/no-cycle": "error",
+    "no-console": "error"
+  },
+  "ignorePatterns": ["**/dist/**", "**/node_modules/**"],
+  "overrides": [
+    {
+      "files": ["packages/tiga/src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@solidjs/web",
+                "message": "tiga is platform-free. DOM code goes in @tiga/web."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@nativescript/*"],
+                "message": "tiga is platform-free. NativeScript code goes in @tiga/nativescript."
+              },
+              { "group": ["@tiga/*"], "message": "tiga must not depend on its platform packages." }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "window", "message": "tiga is platform-free. Go through PlatformAdapter." },
+          { "name": "document", "message": "tiga is platform-free. Go through PlatformAdapter." },
+          { "name": "navigator", "message": "tiga is platform-free. Go through PlatformAdapter." },
+          { "name": "requestAnimationFrame", "message": "Use PlatformAdapter.requestFrame." },
+          { "name": "fetch", "message": "Use PlatformAdapter.loadAsset." }
+        ]
+      }
+    },
+    {
+      "files": ["**/test/**", "scripts/**", "*.config.ts"],
+      "rules": {
+        "no-console": "off"
+      }
+    }
+  ]
+}

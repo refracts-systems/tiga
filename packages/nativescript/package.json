@@ -1,0 +1,17 @@
+{
+  "name": "@tiga/nativescript",
+  "version": "0.0.0",
+  "private": true,
+  "description": "NativeScript platform adapter for Tiga. Placeholder until Phase 4.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "tiga": "workspace:*"
+  },
+  "peerDependencies": {
+    "tiga": "workspace:*"
+  }
+}

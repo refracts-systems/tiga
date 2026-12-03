@@ -1,0 +1,291 @@
+import { createRenderer, type Renderer } from "@solidjs/universal"
+import { Object3D } from "three"
+import { catalogue } from "./catalogue.ts"
+import { TigaError } from "./errors.ts"
+import type { TigaElement } from "./jsx.ts"
+
+// A universal renderer for real three.js objects, ported from the
+// solid-cross-renderer-order experiment. @solidjs/universal leaves the
+// catalogue, constructor args, attach, disposal and child order to us.
+
+// three objects are typed per tag at the JSX boundary (jsx.ts). Inside the
+// renderer they are handled by duck typing, as three itself does (isMaterial,
+// isObject3D), so `any` is deliberate here and nowhere else.
+// oxlint-disable-next-line typescript/no-explicit-any
+type ThreeObject = any
+
+/** Counters for tests and the planned leak check. Reset with resetStats(). */
+export const stats: {
+  created: number
+  recreated: number
+  disposed: number
+  cancelledDisposals: number
+} = { created: 0, recreated: 0, disposed: 0, cancelledDisposals: 0 }
+
+export function resetStats(): void {
+  stats.created = 0
+  stats.recreated = 0
+  stats.disposed = 0
+  stats.cancelledDisposals = 0
+}
+
+interface Attachment {
+  target: ThreeObject
+  key: string
+  previous: unknown
+}
+
+/**
+ * The node Solid holds. It wraps the three object and keeps the shadow tree:
+ * a material or geometry never appears in Object3D.children, but Solid still
+ * needs a parent and a next sibling for every node.
+ */
+export class Instance {
+  readonly tag: string
+  object: ThreeObject
+  parent: Instance | undefined = undefined
+  children: Instance[] = []
+  props: Record<string, unknown> = {}
+  attachment: Attachment | undefined = undefined
+  pendingDispose = false
+
+  constructor(tag: string, object: ThreeObject) {
+    this.tag = tag
+    this.object = object
+  }
+}
+
+const TEXT = "#text"
+
+function construct(tag: string, args: unknown): ThreeObject {
+  const Constructor = (catalogue as Record<string, (new (...a: unknown[]) => unknown) | undefined>)[
+    tag
+  ]
+  if (!Constructor) throw new TigaError("TIGA_E001", tag)
+  stats.created++
+  return new Constructor(...(Array.isArray(args) ? args : []))
+}
+
+/** The property a non-Object3D child attaches to when no `attach` prop is set. */
+function defaultAttach(object: ThreeObject): string | undefined {
+  if (object.isMaterial) return "material"
+  if (object.isBufferGeometry) return "geometry"
+  if (object.isTexture) return "map"
+  return undefined
+}
+
+function attachKey(instance: Instance): string | undefined {
+  const explicit = instance.props["attach"]
+  return typeof explicit === "string" ? explicit : defaultAttach(instance.object)
+}
+
+/** Put child.object into parent.object, at the position the shadow tree gives. */
+function link(parent: Instance, child: Instance): void {
+  const key = child.object.isObject3D ? undefined : attachKey(child)
+  if (key) {
+    child.attachment = { target: parent.object, key, previous: parent.object[key] }
+    parent.object[key] = child.object
+    if (parent.object.isMaterial) parent.object.needsUpdate = true
+    return
+  }
+  if (!(child.object.isObject3D && parent.object.isObject3D)) {
+    throw new TigaError("TIGA_E002", `<${child.tag}> inside <${parent.tag}>`)
+  }
+  // Object3D.add() always appends. Find the next Object3D sibling in the
+  // shadow tree, splice before it, then fire the events add() would fire.
+  child.object.removeFromParent()
+  const siblings = parent.children
+  let before: ThreeObject
+  for (let i = siblings.indexOf(child) + 1; i < siblings.length; i++) {
+    const candidate = siblings[i]?.object
+    if (candidate?.isObject3D && candidate.parent === parent.object) {
+      before = candidate
+      break
+    }
+  }
+  const list: ThreeObject[] = parent.object.children
+  const index = before ? list.indexOf(before) : list.length
+  list.splice(index, 0, child.object)
+  child.object.parent = parent.object
+  child.object.dispatchEvent({ type: "added" })
+  parent.object.dispatchEvent({ type: "childadded", child: child.object })
+}
+
+function unlink(child: Instance): void {
+  if (child.attachment) {
+    const { target, key, previous } = child.attachment
+    if (target[key] === child.object) target[key] = previous
+    if (target.isMaterial) target.needsUpdate = true
+    child.attachment = undefined
+  } else if (child.object?.isObject3D) {
+    child.object.removeFromParent()
+  }
+}
+
+/** Release what this subtree created. Objects Tiga did not construct are left alone. */
+function disposeTree(instance: Instance): void {
+  for (const child of instance.children) disposeTree(child)
+  unlink(instance)
+  if (typeof instance.object?.dispose === "function" && !instance.object.isScene) {
+    instance.object.dispose()
+    stats.disposed++
+  }
+  instance.children = []
+  instance.parent = undefined
+}
+
+// removeNode() is not "gone forever": a held JSX node can be inserted again.
+// Wait one microtask; if nothing re-inserted it, dispose it.
+function scheduleDispose(instance: Instance): void {
+  instance.pendingDispose = true
+  queueMicrotask(() => {
+    if (!instance.pendingDispose) return
+    instance.pendingDispose = false
+    disposeTree(instance)
+  })
+}
+
+function applyProp(instance: Instance, name: string, value: unknown): void {
+  instance.props[name] = value
+  if (name === "attach") return
+  const target = instance.object
+  const current = target[name]
+  if (current && typeof current.set === "function" && !current.isTexture) {
+    // Vector3, Euler, Color and friends: mutate in place, never replace.
+    if (Array.isArray(value)) current.set(...value)
+    else current.set(value)
+  } else {
+    target[name] = value
+  }
+}
+
+/** `args` changed after construction: build a new object and move everything over. */
+function recreate(instance: Instance, args: unknown): void {
+  const old = instance.object
+  const parent = instance.parent
+  const wasLinked = parent && (instance.attachment || old.parent === parent.object)
+  if (wasLinked) unlink(instance)
+  instance.object = construct(instance.tag, args)
+  stats.recreated++
+  for (const [name, value] of Object.entries(instance.props)) {
+    if (name !== "args") applyProp(instance, name, value)
+  }
+  for (const child of instance.children) {
+    unlink(child)
+    link(instance, child)
+  }
+  if (old.isObject3D) {
+    instance.object.position.copy(old.position)
+    instance.object.quaternion.copy(old.quaternion)
+    instance.object.scale.copy(old.scale)
+  }
+  if (wasLinked && parent) link(parent, instance)
+  if (typeof old.dispose === "function") {
+    old.dispose()
+    stats.disposed++
+  }
+}
+
+const sameArgs = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+const renderer: Renderer<Instance> = createRenderer<Instance>({
+  createElement(tag, staticProps) {
+    // Only literal props arrive here. `args={[size(), 1, 1]}` arrives later
+    // through setProperty, after the object was built without args.
+    const instance = new Instance(tag, construct(tag, staticProps?.["args"]))
+    for (const [name, value] of Object.entries(staticProps ?? {})) {
+      if (name === "args") instance.props["args"] = value
+      else applyProp(instance, name, value)
+    }
+    return instance
+  },
+  createTextNode(text) {
+    // three has no text nodes, but Solid needs them for whitespace and markers.
+    const instance = new Instance(TEXT, undefined)
+    instance.props["text"] = text
+    return instance
+  },
+  isTextNode: (node) => node.tag === TEXT,
+  replaceText(node, text) {
+    node.props["text"] = text
+  },
+  setProperty(node, name, value, prev) {
+    if (name === "args") {
+      const before = node.props["args"]
+      node.props["args"] = value
+      if (before !== undefined && sameArgs(before, value)) return
+      if (prev === undefined && before === undefined && !(Array.isArray(value) && value.length > 0))
+        return
+      recreate(node, value)
+      return
+    }
+    if (name === "attach" && node.attachment && value !== node.props["attach"]) {
+      const parent = node.parent
+      unlink(node)
+      node.props["attach"] = value
+      if (parent) link(parent, node)
+      return
+    }
+    applyProp(node, name, value)
+  },
+  getParentNode: (node) => node.parent,
+  getFirstChild: (node) => node.children[0],
+  getNextSibling(node) {
+    const siblings = node.parent?.children
+    return siblings?.[siblings.indexOf(node) + 1]
+  },
+  insertNode(parent, node, anchor) {
+    if (!(node instanceof Instance)) throw new TigaError("TIGA_E003", String(node))
+    if (node === anchor) return
+    if (node.pendingDispose) {
+      node.pendingDispose = false
+      stats.cancelledDisposals++
+    }
+    if (node.parent) {
+      const old = node.parent.children
+      old.splice(old.indexOf(node), 1)
+      unlink(node)
+    }
+    const index = anchor == null ? parent.children.length : parent.children.indexOf(anchor)
+    parent.children.splice(index, 0, node)
+    node.parent = parent
+    if (node.tag !== TEXT && parent.tag !== TEXT) link(parent, node)
+  },
+  removeNode(parent, node) {
+    const index = parent.children.indexOf(node)
+    if (index >= 0) parent.children.splice(index, 1)
+    node.parent = undefined
+    if (node.tag === TEXT) return
+    unlink(node)
+    scheduleDispose(node)
+  },
+})
+
+// The names compiled JSX imports from "tiga". @solidjs/compiler decides which
+// of these a file uses, so all of them stay exported.
+/**
+ * Render JSX into a root made with rootOf(). Returns a function that unmounts
+ * and disposes everything the render created.
+ */
+export function render(code: () => TigaElement, root: Instance): () => void {
+  if (!(root instanceof Instance)) throw new TigaError("TIGA_E004", String(root))
+  return renderer.render(code as () => Instance, root)
+}
+export const effect: Renderer<Instance>["effect"] = renderer.effect
+export const memo: Renderer<Instance>["memo"] = renderer.memo
+export const createComponent: Renderer<Instance>["createComponent"] = renderer.createComponent
+export const createElement: Renderer<Instance>["createElement"] = renderer.createElement
+export const createTextNode: Renderer<Instance>["createTextNode"] = renderer.createTextNode
+export const insertNode: Renderer<Instance>["insertNode"] = renderer.insertNode
+export const insert: Renderer<Instance>["insert"] = renderer.insert
+export const spread: Renderer<Instance>["spread"] = renderer.spread
+export const setProp: Renderer<Instance>["setProp"] = renderer.setProp
+export const mergeProps: Renderer<Instance>["mergeProps"] = renderer.mergeProps
+export const applyRef: Renderer<Instance>["applyRef"] = renderer.applyRef
+export const ref: Renderer<Instance>["ref"] = renderer.ref
+
+/** Wrap a three object you already own (usually the Scene) as a render() root. */
+export function rootOf(object: Object3D, tag = "root"): Instance {
+  if (!(object instanceof Object3D)) throw new TigaError("TIGA_E004", String(object))
+  return new Instance(tag, object)
+}

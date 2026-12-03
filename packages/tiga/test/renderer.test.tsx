@@ -1,0 +1,87 @@
+import { createSignal, flush } from "solid-js"
+import { BoxGeometry, Mesh, MeshBasicMaterial, Scene } from "three"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { render, resetStats, rootOf, stats, TigaError } from "tiga"
+
+// These tests run in plain Node with no GPU. They prove the whole path:
+// .tsx -> oxc-transform -> @solidjs/compiler (universal) -> tiga renderer -> three.
+
+const microtask = (): Promise<void> => new Promise((resolve) => queueMicrotask(resolve))
+
+let dispose: (() => void) | undefined
+beforeEach(() => resetStats())
+afterEach(() => {
+  dispose?.()
+  dispose = undefined
+})
+
+describe("renderer", () => {
+  it("creates three objects from JSX and applies props", () => {
+    const scene = new Scene()
+    dispose = render(
+      () => (
+        <mesh position={[1, 2, 3]}>
+          <boxGeometry args={[2, 2, 2]} />
+          <meshBasicMaterial color="orange" />
+        </mesh>
+      ),
+      rootOf(scene),
+    )
+    const mesh = scene.children[0]
+    expect(mesh).toBeInstanceOf(Mesh)
+    expect(mesh?.position.toArray()).toEqual([1, 2, 3])
+    expect((mesh as Mesh).geometry).toBeInstanceOf(BoxGeometry)
+    expect(((mesh as Mesh).geometry as BoxGeometry).parameters.width).toBe(2)
+    expect((mesh as Mesh).material).toBeInstanceOf(MeshBasicMaterial)
+  })
+
+  it("updates a prop when its signal changes, after flush()", () => {
+    const scene = new Scene()
+    const [x, setX] = createSignal(0)
+    dispose = render(() => <mesh position={[x(), 0, 0]} />, rootOf(scene))
+    setX(5)
+    flush()
+    expect(scene.children[0]?.position.x).toBe(5)
+  })
+
+  it("disposes what it created one microtask after removal", async () => {
+    const scene = new Scene()
+    const [show, setShow] = createSignal(true)
+    dispose = render(
+      () => (
+        <group>
+          {show() ? (
+            <mesh>
+              <boxGeometry />
+              <meshBasicMaterial />
+            </mesh>
+          ) : null}
+        </group>
+      ),
+      rootOf(scene),
+    )
+    const group = scene.children[0]
+    expect(group?.children).toHaveLength(1)
+    setShow(false)
+    flush()
+    expect(stats.disposed).toBe(0)
+    await microtask()
+    expect(group?.children).toHaveLength(0)
+    // The mesh, its geometry and its material.
+    expect(stats.disposed).toBe(3)
+  })
+
+  it("throws a coded error for a tag outside the catalogue", () => {
+    const scene = new Scene()
+    let error: unknown
+    try {
+      // @ts-expect-error: <teapot> is not in the catalogue, and the types say so.
+      dispose = render(() => <teapot />, rootOf(scene))
+    } catch (caught) {
+      error = caught
+    }
+    expect(error).toBeInstanceOf(TigaError)
+    expect((error as TigaError).code).toBe("TIGA_E001")
+    expect((error as TigaError).message).toContain("docs/errors.md#tiga_e001")
+  })
+})

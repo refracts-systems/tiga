@@ -1,0 +1,122 @@
+# Architecture
+
+This is the in-repo summary of the Tiga roadmap and spec. Where they disagree, update this file in
+the same change as the code.
+
+## Goal
+
+The abstractions R3F gives React (a JSX scene graph, frame hooks, pointer events, loaders), for
+Solid 2, with an engine's habits (frame phases, an inspector, node materials) and WebGPU from the
+first release. Tiga matches R3F's API where it can, not its runtime.
+
+## Layers
+
+| Layer | Name           | What it is                                                                           | Package                                   |
+| ----- | -------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- |
+| L0    | Renderer       | `@solidjs/universal` renderer over real three objects: props, args, attach, disposal | `tiga`                                    |
+| L1    | Runtime        | `<Canvas>`, frame loop, events, resources, platform adapters                         | `tiga`, `@tiga/web`, `@tiga/nativescript` |
+| L2    | Devtools       | scene tree, inspector, profiler, why-it-rendered, leak check, `tiga-mcp`             | planned                                   |
+| L3    | Node materials | TSL and TypeGPU functions as reactive JSX                                            | planned                                   |
+| L4    | Ecosystem      | helpers, physics, post, `@tiga/tanstack`                                             | planned                                   |
+| L5    | Editor         | a scene editor built from the devtools panels                                        | long term                                 |
+
+## Packages
+
+The split copies Solid 2: `solid-js` holds the core and has no platform subpath, and
+`@solidjs/web` and `@solidjs/universal` are separate packages with `solid-js` as a peer.
+
+| Package              | Holds                                                                 | Peers                                                | Solid 2 counterpart |
+| -------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- | ------------------- |
+| `tiga`               | renderer, catalogue, JSX types, errors, frame loop, events, resources | `solid-js`, `@solidjs/universal`, `three`            | `solid-js`          |
+| `@tiga/web`          | browser adapter and its `<Canvas>`                                    | `tiga`                                               | `@solidjs/web`      |
+| `@tiga/nativescript` | NativeScript adapter and its `<Canvas>`                               | `tiga`, `@nativescript/core`, `@nativescript/canvas` | none                |
+| `@tiga/test`         | headless adapter, `renderTest`                                        | `tiga`                                               | none                |
+
+Rules: `tiga` imports nothing from a platform (oxlint checks it). An app installs `tiga` plus one
+platform package. All packages release at one version.
+
+## Renderer (L0)
+
+- Tags come from a **catalogue** object (`packages/tiga/src/catalogue.ts`). The JSX types are
+  derived from its type, so a tag type-checks exactly when the renderer can build it.
+- Solid holds an `Instance`, not the three object. The instances form a **shadow tree**, because
+  materials and geometries never appear in `Object3D.children` but Solid still needs a parent and a
+  next sibling for every node.
+- **Props:** a property whose value has `set()` (Vector3, Euler, Color) is mutated with
+  `set(...value)`; anything else is assigned. `args` are constructor arguments; a later change to
+  `args` rebuilds the object in place and moves props and children over. `attach` names the parent
+  property; materials, geometries and textures default to `material`, `geometry` and `map`.
+- **Order:** an Object3D child is spliced before its next Object3D sibling, so JSX order is scene
+  order.
+- **Disposal:** one microtask after `removeNode`, if nothing inserted the node again, Tiga disposes
+  everything in that subtree that it constructed.
+
+## Platform adapters (L1)
+
+`<Canvas>` never touches the DOM. It asks a `PlatformAdapter` (`packages/tiga/src/platform.ts`)
+for five things:
+
+| Adapter provides | `@tiga/web`                          | `@tiga/nativescript`                        | `@tiga/test`         |
+| ---------------- | ------------------------------------ | ------------------------------------------- | -------------------- |
+| surface, context | `<canvas>` + `getContext("webgpu")`  | `@nativescript/canvas` view, WebGPU context | none yet (TIGA_E005) |
+| size and DPR     | `ResizeObserver`, `devicePixelRatio` | layout events, screen scale                 | `resize()`           |
+| pointer input    | DOM pointer events                   | touch events, one `pointerId` per finger    | `pointer()`          |
+| frame scheduling | `requestAnimationFrame`              | the canvas view's frame callback            | `advance()`          |
+| asset I/O        | `fetch`, `createImageBitmap`         | NativeScript file and HTTP APIs             | stub in the test     |
+
+## Frame loop (L1, Phase 2)
+
+| Phase    | Runs                                | Use for                                    |
+| -------- | ----------------------------------- | ------------------------------------------ |
+| `input`  | once per frame                      | pointer and keyboard state                 |
+| `fixed`  | 0..n times at a fixed step (1/60 s) | physics                                    |
+| `update` | once per frame                      | game logic, animation (`useFrame` default) |
+| `late`   | once per frame                      | follow cameras, constraints                |
+| `render` | once per frame                      | draw; a subscriber here can take over      |
+
+**Flush at every phase boundary.** The loop calls `flush()` after each phase and after each
+`fixed` step. A signal written in `update` then reaches three before `late` reads it. Flushing only
+before `render` leaves `late` one frame behind, the lag reproduced in solid-three#79.
+
+## What Tiga takes from Solid 2's graph
+
+| Solid 2 structure | What Tiga uses it for                                                                                                | Phase |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- | ----- |
+| ownership tree    | disposal: an owner going away releases the objects and resources it created, children first                          | 1     |
+| dirty tracking    | `frameloop="demand"` with no manual `invalidate()`: only a prop effect that applies a changed value requests a frame | 2     |
+| graph edges       | devtools' why-it-rendered walks from a three prop back to the signal write                                           | 5     |
+
+Runtime code never reads Solid's internals. Only devtools may, through `solid-js/internal`, pinned to
+an exact Solid version and checked at startup.
+
+## Agent-friendly by design
+
+- Every error has a code, a fix and a docs section (`docs/errors.md`).
+- JSX types come from the runtime catalogue, so an agent gets a type error, not a runtime surprise.
+- `@tiga/test` runs scenes headless with a fixed clock (planned: `renderTest`, `snapshot()`, pixel
+  probes), so an agent can check its own change.
+- `llms.txt` and `tiga-mcp` are planned (Phases 1 and 5).
+
+## Compiler
+
+`@solidjs/compiler` is Solid's native Oxc JSX compiler. With `generate: "universal"` and
+`moduleName: "tiga"`, JSX becomes calls on Tiga's renderer. Its `renderers` option
+(`{ name, moduleName, elements }[]`) may route NativeScript tags and Tiga tags in one file to
+different renderers. That is a lead for the open question below, not an answer, until a test runs
+it.
+
+## Non-goals
+
+- Running React code or drei components as is.
+- Solid 1 support (solid-three 0.2 covers Solid 1).
+- Full R3F parity before 0.1.
+- A custom scene file format: JSX stays the source of truth, even for the editor.
+- A framework-agnostic core with React, Vue or Svelte bindings.
+
+## Open questions
+
+- Should `ref` receive the three object instead of the node?
+- How do renderer tests run on WebGPU in CI: Chromium flags, or Dawn in Node?
+- Which NativeScript Solid 2 package and version does the mobile adapter build against?
+- Does `@solidjs/compiler`'s `renderers` option route NativeScript and Tiga tags in one file?
+- With TanStack Query, does Query's `gcTime` or Tiga's ref count own an asset's lifetime?

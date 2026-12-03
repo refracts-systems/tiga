@@ -1,0 +1,48 @@
+// Every error Tiga throws carries a stable code, a message that names the
+// thing that went wrong, and the fix. Agents and people search by the code;
+// docs/errors.md has one section per code. Codes are never reused.
+
+export interface ErrorInfo {
+  /** What went wrong, with the offending value filled in. */
+  message: string
+  /** What to change. One sentence. */
+  fix: string
+}
+
+export type ErrorCode = "TIGA_E001" | "TIGA_E002" | "TIGA_E003" | "TIGA_E004" | "TIGA_E005"
+
+export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
+  TIGA_E001: (tag) => ({
+    message: `<${tag}> is not in the catalogue`,
+    fix: "Use a tag from the catalogue, or register the class with extend() (planned, Phase 2).",
+  }),
+  TIGA_E002: (pair) => ({
+    message: `${pair} cannot be nested without an attach prop`,
+    fix: 'Only Object3D children go into Object3D parents. Add attach="propertyName" to the child.',
+  }),
+  TIGA_E003: (what) => ({
+    message: `the renderer was given ${what}, which it did not create`,
+    fix: "Pass JSX elements compiled for Tiga, or wrap a three object with rootOf().",
+  }),
+  TIGA_E004: (what) => ({
+    message: `render() needs an Object3D root, got ${what}`,
+    fix: "Wrap a THREE.Scene or THREE.Object3D with rootOf() and pass that.",
+  }),
+  TIGA_E005: (feature) => ({
+    message: `this platform adapter does not provide ${feature}`,
+    fix: "Use an adapter that provides it, such as @tiga/web in a browser.",
+  }),
+}
+
+export class TigaError extends Error {
+  readonly code: ErrorCode
+  readonly fix: string
+
+  constructor(code: ErrorCode, detail: string) {
+    const info = errors[code](detail)
+    super(`${code}: ${info.message}. Fix: ${info.fix} See docs/errors.md#${code.toLowerCase()}`)
+    this.name = "TigaError"
+    this.code = code
+    this.fix = info.fix
+  }
+}

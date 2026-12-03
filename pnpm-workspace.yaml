@@ -1,0 +1,32 @@
+packages:
+  - packages/*
+
+# One version per dependency across the repo. Solid's packages and three move
+# together, so they are pinned exactly and bumped in one commit.
+catalog:
+  solid-js: 2.0.4
+  "@solidjs/universal": 2.0.4
+  "@solidjs/web": 2.0.4
+  "@solidjs/compiler": 2.0.3
+  three: 0.187.0
+  "@types/three": 0.187.0
+  "@types/node": ^24.0.0
+  "@webgpu/types": 0.1.74
+  oxc-transform: 0.161.0
+  oxfmt: 0.81.0
+  oxlint: 1.96.0
+  publint: 0.3.25
+  tsdown: 0.23.8
+  typescript: 7.0.2
+  vitest: 5.1.2
+
+# Ranges published in peerDependencies. Apps on a newer patch must not get a peer conflict.
+catalogs:
+  peer:
+    solid-js: ^2.0.4
+    "@solidjs/universal": ^2.0.4
+    three: ">=0.187.0 <0.188.0"
+
+minimumReleaseAgeExclude:
+  - rolldown-plugin-dts@0.30.3
+  - tsdown@0.23.8

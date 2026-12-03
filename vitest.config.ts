@@ -1,0 +1,29 @@
+import { fileURLToPath } from "node:url"
+import { defineConfig, type ViteUserConfig } from "vitest/config"
+import { solidUniversal } from "./scripts/solid-universal.ts"
+
+const src = (path: string): string => fileURLToPath(new URL(path, import.meta.url))
+
+const config: ViteUserConfig = defineConfig({
+  plugins: [solidUniversal()],
+  ssr: { resolve: { conditions: ["browser", "development"] } },
+  resolve: {
+    conditions: ["browser", "development"],
+    alias: [
+      { find: /^tiga$/, replacement: src("./packages/tiga/src/index.ts") },
+      { find: /^@tiga\/web$/, replacement: src("./packages/web/src/index.ts") },
+      { find: /^@tiga\/test$/, replacement: src("./packages/test/src/index.ts") },
+    ],
+  },
+  test: {
+    include: ["packages/*/test/**/*.test.{ts,tsx}"],
+    environment: "node",
+    // Under the "node" condition solid-js resolves to its server (SSR) build,
+    // where signals never update the renderer. Tiga always needs the client
+    // build, so Solid is inlined (resolved by Vite, not by Node) with the
+    // "browser" condition below. Outside Vitest: node --conditions=browser.
+    server: { deps: { inline: [/solid-js/, /@solidjs\//] } },
+  },
+})
+
+export default config

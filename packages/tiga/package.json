@@ -1,0 +1,45 @@
+{
+  "name": "tiga",
+  "version": "0.0.0",
+  "description": "A three.js renderer for Solid 2, WebGPU first.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refracts-systems/tiga.git",
+    "directory": "packages/tiga"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./jsx-runtime": {
+      "types": "./dist/jsx-runtime.d.ts",
+      "default": "./dist/jsx-runtime.js"
+    },
+    "./jsx-dev-runtime": {
+      "types": "./dist/jsx-runtime.d.ts",
+      "default": "./dist/jsx-runtime.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "devDependencies": {
+    "@solidjs/universal": "catalog:",
+    "@types/three": "catalog:",
+    "solid-js": "catalog:",
+    "three": "catalog:"
+  },
+  "peerDependencies": {
+    "@solidjs/universal": "catalog:peer",
+    "solid-js": "catalog:peer",
+    "three": "catalog:peer"
+  }
+}
