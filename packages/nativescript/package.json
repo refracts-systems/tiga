@@ -1,8 +1,15 @@
 {
   "name": "@solid-tiga/nativescript",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "private": true,
   "description": "NativeScript platform adapter for Tiga. Placeholder until Phase 4.",
+  "keywords": [
+    "nativescript",
+    "solid",
+    "three.js"
+  ],
+  "homepage": "https://github.com/refracts-systems/tiga/tree/main/packages/nativescript#readme",
+  "bugs": "https://github.com/refracts-systems/tiga/issues",
   "license": "MIT",
   "type": "module",
   "exports": {

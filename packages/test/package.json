@@ -1,7 +1,17 @@
 {
   "name": "@solid-tiga/test",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "Headless platform adapter and renderTest() for Tiga: render on Dawn in Node, read pixels and GPU counters.",
+  "keywords": [
+    "dawn",
+    "headless",
+    "solid",
+    "testing",
+    "three.js",
+    "webgpu"
+  ],
+  "homepage": "https://github.com/refracts-systems/tiga/tree/main/packages/test#readme",
+  "bugs": "https://github.com/refracts-systems/tiga/issues",
   "license": "MIT",
   "repository": {
     "type": "git",

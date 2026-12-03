@@ -1,7 +1,15 @@
 {
   "name": "@solid-tiga/web",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "Browser platform adapter for Tiga.",
+  "keywords": [
+    "browser",
+    "solid",
+    "three.js",
+    "webgpu"
+  ],
+  "homepage": "https://github.com/refracts-systems/tiga/tree/main/packages/web#readme",
+  "bugs": "https://github.com/refracts-systems/tiga/issues",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -1,0 +1,46 @@
+# Changelog
+
+All packages release together at one version. Versions before 0.1 may break anything.
+
+## 0.0.1-alpha.0 (2026-12-03)
+
+The first release with code in it: Phase 1 of the [roadmap](docs/roadmap.md). Published to npm
+under the `next` tag; `latest` stays on the 0.0.0 placeholder.
+
+### solid-tiga
+
+- A three.js renderer on `@solidjs/universal`. JSX tags come from a catalogue that also types
+  them. Props are applied straight to three objects: `set()` for vectors, eulers and colors
+  (one number sets every axis), `args` for constructor arguments, `attach` for the parent
+  property.
+- Disposal follows ownership: Tiga disposes what it created one microtask after removal, so a
+  node moved in the same tick survives.
+- `solid-tiga/resource`: `createResourceCache` shares one load per key and disposes the value
+  after the last reference goes. `useResource` holds a reference for as long as its owner lives.
+- Coded errors `TIGA_E001`–`TIGA_E008`, each with a fix and a docs section. A misspelt tag names
+  the nearest one (`Did you mean <boxGeometry>?`, also on `error.hint`). `TIGA_E008` throws for
+  prop values three would draw wrong without an error.
+- `PlatformAdapter` and frame phase types.
+
+### @solid-tiga/web
+
+- `createWebAdapter(canvas)`: WebGPU surface, resize, pointer input, frame scheduling, asset
+  loading.
+
+### @solid-tiga/test
+
+- `renderTest()` draws a scene headless on Dawn and reads back pixels, GPU memory counters and a
+  scene snapshot.
+- `createTestAdapter()` for tests that drive the adapter by hand.
+
+### @solid-tiga/vite
+
+- `tiga()` compiles DOM and Tiga JSX in one file (`generate: "dynamic"`). It has `tigaTags`,
+  `domTags` and `dom: false` options. Client builds only: `ssr` and `start` throw `TIGA_E006`.
+
+### Repo
+
+- Five demos in `examples/demos`, `llms.txt` for agents, and a Phase 1 exit check that fixes the
+  planted error from its message alone.
+
+Not yet: `<Canvas>`, frame loop, `useFrame`, events and loaders (Phase 2).

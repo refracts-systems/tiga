@@ -1,7 +1,16 @@
 {
   "name": "@solid-tiga/vite",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "Vite plugin that compiles Solid JSX for Tiga and the DOM in the same file.",
+  "keywords": [
+    "jsx",
+    "solid",
+    "three.js",
+    "vite",
+    "vite-plugin"
+  ],
+  "homepage": "https://github.com/refracts-systems/tiga/tree/main/packages/vite#readme",
+  "bugs": "https://github.com/refracts-systems/tiga/issues",
   "license": "MIT",
   "repository": {
     "type": "git",
