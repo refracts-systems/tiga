@@ -39,7 +39,7 @@ The core package is `solid-tiga` (npm rejects `tiga` as too close to `ti-ga`). I
 
 | Package                    | Path                    | Holds                                                                                        | Status                          |
 | -------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- | ------------------------------- |
-| `solid-tiga`               | `packages/tiga`         | renderer, catalogue, JSX types, errors, adapter and frame types; `solid-tiga/resource` cache | Phase 1, in progress            |
+| `solid-tiga`               | `packages/tiga`         | renderer, catalogue, JSX types, errors, adapter and frame types; `solid-tiga/resource` cache | Phase 1 done                    |
 | `@solid-tiga/web`          | `packages/web`          | browser `PlatformAdapter`; `<Canvas>` later                                                  | adapter written, untested in CI |
 | `@solid-tiga/test`         | `packages/test`         | headless adapter; `renderTest()` draws on Dawn, reads pixels                                 | done                            |
 | `@solid-tiga/nativescript` | `packages/nativescript` | NativeScript adapter                                                                         | private placeholder, Phase 4    |
@@ -80,7 +80,7 @@ Do not call these; they are in the spec, not in the code. Each lands in the phas
 | API                                                 | Phase |
 | --------------------------------------------------- | ----- |
 | WebGPU renderer setup for the browser (`<Canvas>`)  | 2     |
-| `llms.txt`, docs site                               | 1     |
+| docs site                                           | 0.1   |
 | `<Canvas>`, `extend()`, `primitive`, attach paths   | 2     |
 | frame loop, `useFrame`, `useThree`, events          | 2     |
 | loaders (`useLoader`, TextureLoader, glTF)          | 2     |

@@ -36,8 +36,11 @@ not on Tiga.
       `useResource()` releases when its owner goes (real loaders land in Phase 2)
 - [x] The five demos in `examples/demos`, built with `@solid-tiga/vite` and run in Chrome
 - [x] A published JSX compile plugin for apps: `@solid-tiga/vite`, DOM and Tiga JSX in one file
-- [ ] `llms.txt`
-- [ ] Exit check: an agent fixes the planted error in `examples/demos` from its message alone
+- [x] `llms.txt` at the repo root, checked by `packages/tiga/test/llms-txt.test.ts`
+- [x] Exit check: the planted error in `examples/demos` is fixed from its message alone
+      (`packages/tiga/test/exit-check.test.ts`)
+
+Phase 1 is done. Next: Phase 2, starting with `<Canvas>` (see the notes below).
 
 ## Phase 2 notes
 
