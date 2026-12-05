@@ -32,6 +32,9 @@ render(
 
 Draw `scene` with three's `WebGPURenderer`; a signal write updates the one property that read it.
 
+- `extend({ OrbitControls })` adds a class outside the catalogue as `<orbitControls>`, and
+  `<primitive object={gltf.scene} />` shows an object you already have. `attach` takes paths such
+  as `"material.map"` (unreleased, next alpha).
 - `solid-tiga/resource`: `createResourceCache` and `useResource` share a texture or model between
   meshes and dispose it when the last owner goes.
 - `solid-tiga/errors`: every error is a `TigaError` with a `TIGA_E###` code, a fix and often a

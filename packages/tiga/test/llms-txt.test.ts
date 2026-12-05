@@ -30,6 +30,7 @@ describe("llms.txt", () => {
 
   it("names only tags that are in the catalogue", () => {
     const tags = [...text.matchAll(/<([a-z][A-Za-z]*)\b/g)].map((match) => match[1] ?? "")
-    expect(tags.filter((tag) => !(tag in catalogue))).toEqual([])
+    // <primitive> is built into the renderer, not a catalogue class.
+    expect(tags.filter((tag) => !(tag in catalogue) && tag !== "primitive")).toEqual([])
   })
 })

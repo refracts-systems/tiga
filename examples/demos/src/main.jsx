@@ -4,13 +4,14 @@
 import { createSignal, For, Show } from "solid-js"
 import { render } from "@solidjs/web"
 import * as error from "./demos/error.jsx"
+import * as extend from "./demos/extend.jsx"
 import * as list from "./demos/list.jsx"
 import * as mixed from "./demos/mixed.jsx"
 import * as props from "./demos/props.jsx"
 import * as texture from "./demos/texture.jsx"
 import { Viewport } from "./viewport.jsx"
 
-const demos = [props, list, texture, mixed, error]
+const demos = [props, list, texture, mixed, extend, error]
 const fromHash = () => demos.find((demo) => `#${demo.id}` === location.hash) ?? demos[0]
 
 const [current, setCurrent] = createSignal(fromHash())

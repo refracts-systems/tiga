@@ -114,11 +114,11 @@ describe("renderer", () => {
     expect(error.hint).toBe("Did you mean <boxGeometry>?")
   })
 
-  it("gives no suggestion when no tag is close", () => {
+  it("points to extend() when no tag is close", () => {
     const scene = new Scene()
     // @ts-expect-error: not a catalogue tag.
     const error = catchError(() => void render(() => <teapot />, rootOf(scene)))
-    expect(error.hint).toBeUndefined()
+    expect(error.hint).toBe("If it is your own class, register it: extend({ Teapot }).")
   })
 
   it("throws TIGA_E008 for a prop value set() cannot use", () => {

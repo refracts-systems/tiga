@@ -4,7 +4,10 @@
 //   takes set()'s arguments as a tuple, or its one argument alone.
 // - Any other data property is assigned as is.
 // - `args` are the constructor's parameters, `attach` names the parent
-//   property, and `ref` receives the renderer node (`.object` is the instance).
+//   property (a path such as "material.map", or a function), and `ref`
+//   receives the renderer node (`.object` is the instance).
+// - <primitive object={...}> shows an object you built; Tiga never disposes it.
+// - Classes added with extend() get types through the TigaElements interface.
 import type { Element as SolidElement } from "solid-js"
 import type { Catalogue } from "./catalogue.ts"
 
@@ -35,10 +38,44 @@ export type ElementProps<C extends Constructor, I = InstanceType<C>> = {
   [K in Exclude<DataKeys<I>, Reserved>]?: PropValue<I[K]>
 } & {
   args?: ConstructorParameters<C>
-  attach?: string
+  attach?: string | AttachFunction<I>
   ref?: (node: RendererNode<I>) => void
   children?: TigaElement
 }
+
+/**
+ * Attach a child by hand: put `self` into `parent` and return how to take it
+ * out again. Tiga calls the cleanup when the child unmounts or re-attaches.
+ */
+// oxlint-disable-next-line typescript/no-explicit-any
+export type AttachFunction<I = any> = (parent: any, self: I) => void | (() => void)
+
+/** Props of <primitive>. Other props are set on the object like any element's. */
+export type PrimitiveProps = {
+  /** undefined or null shows nothing until the object arrives. */
+  object: object | null | undefined
+  attach?: string | AttachFunction
+  ref?: (node: RendererNode) => void
+  children?: TigaElement
+} & Record<string, unknown>
+
+/**
+ * Elements for classes registered with extend(), keyed by class name:
+ * `ExtendedElements<{ OrbitControls: typeof OrbitControls }>` types `<orbitControls>`.
+ */
+export type ExtendedElements<T> = {
+  [K in keyof T & string as Uncapitalize<K>]: T[K] extends Constructor ? ElementProps<T[K]> : never
+}
+
+/**
+ * Empty until an app adds to it. After extend({ OrbitControls }):
+ *
+ *     declare module "solid-tiga" {
+ *       interface TigaElements extends ExtendedElements<{ OrbitControls: typeof OrbitControls }> {}
+ *     }
+ */
+// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+export interface TigaElements {}
 
 /** One intrinsic element per constructor in a catalogue object. */
 export type IntrinsicsOf<C> = {
@@ -50,4 +87,6 @@ export type IntrinsicsOf<C> = {
 export type TigaElement = SolidElement | RendererNode | TigaArrayElement
 export interface TigaArrayElement extends Array<TigaElement> {}
 
-export type TigaIntrinsicElements = IntrinsicsOf<Catalogue>
+export type TigaIntrinsicElements = IntrinsicsOf<Catalogue> & {
+  primitive: PrimitiveProps
+} & TigaElements

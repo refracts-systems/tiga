@@ -21,11 +21,14 @@ export type ErrorCode =
   | "TIGA_E009"
   | "TIGA_E010"
   | "TIGA_E011"
+  | "TIGA_E012"
+  | "TIGA_E013"
+  | "TIGA_E014"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
     message: `<${tag}> is not in the catalogue`,
-    fix: "Use a tag from the catalogue, or register the class with extend() (planned, Phase 2).",
+    fix: "Use a tag from the catalogue, or register the class with extend({ ClassName }) before rendering.",
   }),
   TIGA_E002: (pair) => ({
     message: `${pair} cannot be nested without an attach prop`,
@@ -66,6 +69,18 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E011: (hook) => ({
     message: `${hook} was called outside a <Canvas>`,
     fix: "Call it while setting up a component rendered inside <Canvas> or renderTest(), not in an event handler, effect or timer.",
+  }),
+  TIGA_E012: (where) => ({
+    message: `${where}, so the attach path has nowhere to go`,
+    fix: 'Name properties that exist on the parent: attach="material.map", or attach="material-0" for an array. Mount the child after the object that holds the property.',
+  }),
+  TIGA_E013: (prop) => ({
+    message: `${prop} is not an object <primitive> can show`,
+    fix: "Pass a three object you created or loaded: <primitive object={gltf.scene} />. While it loads, pass undefined or null, which shows nothing.",
+  }),
+  TIGA_E014: (call) => ({
+    message: `${call} is not a class`,
+    fix: "Pass constructors by name: extend({ OrbitControls }), not an instance or an import that failed.",
   }),
 }
 

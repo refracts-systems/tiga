@@ -29,11 +29,13 @@ export function resetStats(): void {
   stats.cancelledDisposals = 0
 }
 
-interface Attachment {
-  target: ThreeObject
-  key: string
-  previous: unknown
-}
+/** Where a child went: a property it replaced, or what a function attach returned. */
+type Attachment =
+  | { target: ThreeObject; key: string; previous: unknown }
+  | { cleanup: (() => void) | undefined }
+
+/** attach={(parent, self) => ...}: put self anywhere, return how to take it out. */
+type AttachFunction = (parent: ThreeObject, self: ThreeObject) => unknown
 
 /**
  * The node Solid holds. It wraps the three object and keeps the shadow tree:
@@ -48,6 +50,8 @@ export class Instance {
   props: Record<string, unknown> = {}
   attachment: Attachment | undefined = undefined
   pendingDispose = false
+  /** False for <primitive>: Tiga did not build the object, so it never disposes it. */
+  owned = true
 
   constructor(tag: string, object: ThreeObject) {
     this.tag = tag
@@ -56,6 +60,7 @@ export class Instance {
 }
 
 const TEXT = "#text"
+const PRIMITIVE = "primitive"
 
 function construct(tag: string, args: unknown): ThreeObject {
   const Constructor = (catalogue as Record<string, (new (...a: unknown[]) => unknown) | undefined>)[
@@ -63,7 +68,10 @@ function construct(tag: string, args: unknown): ThreeObject {
   ]
   if (!Constructor) {
     const near = nearestTag(tag)
-    throw new TigaError("TIGA_E001", tag, near ? `Did you mean <${near}>?` : undefined)
+    const hint = near
+      ? `Did you mean <${near}>?`
+      : `If it is your own class, register it: extend({ ${tag.charAt(0).toUpperCase()}${tag.slice(1)} }).`
+    throw new TigaError("TIGA_E001", tag, hint)
   }
   stats.created++
   return new Constructor(...(Array.isArray(args) ? args : []))
@@ -77,21 +85,60 @@ function defaultAttach(object: ThreeObject): string | undefined {
   return undefined
 }
 
-function attachKey(instance: Instance): string | undefined {
-  const explicit = instance.props["attach"]
-  return typeof explicit === "string" ? explicit : defaultAttach(instance.object)
+/**
+ * Follow an attach path to the object that holds the last key. "material.map",
+ * "material-map" and "material.0" (an array index) all work; dashes are the
+ * R3F spelling.
+ */
+function resolveAttach(parent: Instance, child: Instance, path: string): [ThreeObject, string] {
+  const keys = path.split(/[.-]/)
+  const last = keys.pop() ?? ""
+  let target = parent.object
+  let walked = parent.tag
+  for (const key of keys) {
+    target = target[key]
+    walked += `.${key}`
+    if (target === null || (typeof target !== "object" && typeof target !== "function")) {
+      throw new TigaError(
+        "TIGA_E012",
+        `<${child.tag} attach="${path}">: ${walked} is ${String(target)}`,
+      )
+    }
+  }
+  if (last === "")
+    throw new TigaError("TIGA_E012", `<${child.tag} attach="${path}">: the path is empty`)
+  return [target, last]
 }
 
 /** Put child.object into parent.object, at the position the shadow tree gives. */
 function link(parent: Instance, child: Instance): void {
-  const key = child.object.isObject3D ? undefined : attachKey(child)
-  if (key) {
-    child.attachment = { target: parent.object, key, previous: parent.object[key] }
-    parent.object[key] = child.object
-    if (parent.object.isMaterial) parent.object.needsUpdate = true
+  // A <primitive> waiting for its object prop, or a text node: nothing to link yet.
+  if (!child.object || !parent.object) return
+  const attach = child.props["attach"]
+  if (typeof attach === "function") {
+    const cleanup = (attach as AttachFunction)(parent.object, child.object)
+    child.attachment = {
+      cleanup: typeof cleanup === "function" ? (cleanup as () => void) : undefined,
+    }
     return
   }
-  if (!(child.object.isObject3D && parent.object.isObject3D)) {
+  const path =
+    typeof attach === "string"
+      ? attach
+      : child.object.isObject3D
+        ? undefined
+        : defaultAttach(child.object)
+  if (path) {
+    const [target, key] = resolveAttach(parent, child, path)
+    child.attachment = { target, key, previous: target[key] }
+    target[key] = child.object
+    if (target.isMaterial) target.needsUpdate = true
+    return
+  }
+  // Controls, helpers and other plain objects with nowhere to attach stay in
+  // the shadow tree only: Tiga builds and disposes them, three never sees them.
+  if (!child.object.isObject3D) return
+  if (!parent.object.isObject3D) {
     throw new TigaError("TIGA_E002", `<${child.tag}> inside <${parent.tag}>`)
   }
   // Object3D.add() always appends. Find the next Object3D sibling in the
@@ -115,11 +162,16 @@ function link(parent: Instance, child: Instance): void {
 }
 
 function unlink(child: Instance): void {
-  if (child.attachment) {
-    const { target, key, previous } = child.attachment
+  const attachment = child.attachment
+  if (attachment) {
+    child.attachment = undefined
+    if ("cleanup" in attachment) {
+      attachment.cleanup?.()
+      return
+    }
+    const { target, key, previous } = attachment
     if (target[key] === child.object) target[key] = previous
     if (target.isMaterial) target.needsUpdate = true
-    child.attachment = undefined
   } else if (child.object?.isObject3D) {
     child.object.removeFromParent()
   }
@@ -129,7 +181,11 @@ function unlink(child: Instance): void {
 function disposeTree(instance: Instance): void {
   for (const child of instance.children) disposeTree(child)
   unlink(instance)
-  if (typeof instance.object?.dispose === "function" && !instance.object.isScene) {
+  if (
+    instance.owned &&
+    typeof instance.object?.dispose === "function" &&
+    !instance.object.isScene
+  ) {
     instance.object.dispose()
     stats.disposed++
   }
@@ -152,6 +208,8 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
   instance.props[name] = value
   if (name === "attach") return
   const target = instance.object
+  // A <primitive> before its object arrives: the prop is applied on arrival.
+  if (target === undefined) return
   const current = target[name]
   if (current && typeof current.set === "function" && !current.isTexture) {
     // Vector3, Euler, Color and friends: mutate in place, never replace.
@@ -205,7 +263,7 @@ function nearestTag(tag: string): string | undefined {
   const lower = tag.toLowerCase()
   let best: string | undefined
   let bestDistance = Math.max(2, Math.floor(tag.length / 4)) + 1
-  for (const candidate of Object.keys(catalogue)) {
+  for (const candidate of [...Object.keys(catalogue), PRIMITIVE]) {
     if (candidate.toLowerCase() === lower) return candidate
     const distance = editDistance(lower, candidate.toLowerCase())
     if (distance < bestDistance) {
@@ -256,10 +314,42 @@ function recreate(instance: Instance, args: unknown): void {
   }
 }
 
+/** <primitive object={...}> got a new object: move props, children and the link to it. */
+function swapPrimitive(instance: Instance, object: unknown): void {
+  instance.props["object"] = object
+  if (object === instance.object) return
+  // undefined or null shows nothing yet: object={gltf()?.scene} while it loads.
+  const next = object ?? undefined
+  if (next !== undefined && typeof next !== "object") {
+    throw new TigaError("TIGA_E013", describeProp(instance, "object", object))
+  }
+  const parent = instance.parent
+  if (parent) unlink(instance)
+  for (const child of instance.children) unlink(child)
+  instance.object = next
+  if (next === undefined) return
+  for (const [name, value] of Object.entries(instance.props)) {
+    if (name !== "object" && name !== "args") applyProp(instance, name, value)
+  }
+  for (const child of instance.children) link(instance, child)
+  if (parent) link(parent, instance)
+}
+
 const sameArgs = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 const renderer: Renderer<Instance> = createRenderer<Instance>({
   createElement(tag, staticProps) {
+    if (tag === PRIMITIVE) {
+      // The object is the user's: a loaded glTF scene, a controls instance.
+      // `object={gltf.scene}` is not a literal, so it usually arrives later.
+      const instance = new Instance(tag, undefined)
+      instance.owned = false
+      for (const [name, value] of Object.entries(staticProps ?? {})) {
+        if (name === "object") swapPrimitive(instance, value)
+        else applyProp(instance, name, value)
+      }
+      return instance
+    }
     // Only literal props arrive here. `args={[size(), 1, 1]}` arrives later
     // through setProperty, after the object was built without args.
     const instance = new Instance(tag, construct(tag, staticProps?.["args"]))
@@ -280,6 +370,10 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
     node.props["text"] = text
   },
   setProperty(node, name, value, prev) {
+    if (node.tag === PRIMITIVE && name === "object") {
+      swapPrimitive(node, value)
+      return
+    }
     if (name === "args") {
       const before = node.props["args"]
       node.props["args"] = value
@@ -289,7 +383,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
       recreate(node, value)
       return
     }
-    if (name === "attach" && node.attachment && value !== node.props["attach"]) {
+    if (name === "attach" && node.parent && value !== node.props["attach"]) {
       const parent = node.parent
       unlink(node)
       node.props["attach"] = value

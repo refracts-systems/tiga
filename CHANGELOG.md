@@ -2,6 +2,26 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### solid-tiga
+
+- `extend({ OrbitControls })` registers classes outside the catalogue under a lower-case tag
+  (`<orbitControls>`); `ExtendedElements` and the `TigaElements` interface type them.
+- `<primitive object={...}>` shows an object Tiga did not build, such as a loaded glTF scene. A new
+  `object` moves props and children to it; `undefined` shows nothing yet; Tiga never disposes it.
+- `attach` takes paths (`material.map`, `material-0`) and functions `(parent, self) => cleanup`.
+- Objects that are not Object3D and have nowhere to attach (controls, helpers) no longer throw
+  `TIGA_E002`; Tiga holds and disposes them.
+- New errors: `TIGA_E012` (attach path), `TIGA_E013` (primitive object), `TIGA_E014` (extend
+  value). `TIGA_E001` names the `extend()` call when no catalogue tag is close.
+
+### Repo
+
+- Demo "Extend & primitive": OrbitControls and CanvasTexture through `extend()`, models built in
+  plain three in `<primitive>`, a label texture at `attach="material.map"` and a beacon placed by an
+  attach function.
+
 ## 0.0.1-alpha.1 (2026-12-05)
 
 Phase 2 begins: a canvas and a frame loop. Published to npm under the `next` tag; `latest` stays
