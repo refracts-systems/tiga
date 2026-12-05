@@ -52,7 +52,8 @@ Phase 1 is done.
       `renderTest().advance()` runs it headless. Tested in `packages/tiga/test/loop.test.tsx`,
       including the solid-three#79 case (`late` sees what `update` wrote)
 - [ ] Demand mode: draw only when the graph changed
-- [ ] `extend()`, `primitive`, attach paths
+- [x] `extend()`, `primitive`, attach paths (dotted and dashed paths, array indexes, attach
+      functions), with `TIGA_E012`–`TIGA_E014`. Tested in `packages/tiga/test/extend.test.tsx`
 - [ ] Pointer events and raycasting
 - [ ] Loaders with retry (`useLoader`, textures, glTF) on `solid-tiga/resource`
 - [ ] Exit check: a glTF model with orbit controls and click-to-select, using only Tiga's API

@@ -46,7 +46,13 @@ platform package. All packages release at one version.
 - **Props:** a property whose value has `set()` (Vector3, Euler, Color) is mutated with
   `set(...value)`; anything else is assigned. `args` are constructor arguments; a later change to
   `args` rebuilds the object in place and moves props and children over. `attach` names the parent
-  property; materials, geometries and textures default to `material`, `geometry` and `map`.
+  property, or a path into it (`material.map`, `material-0`), or is a function that attaches by hand
+  and returns a cleanup; materials, geometries and textures default to `material`, `geometry` and
+  `map`. Any other object that is not an Object3D (controls, helpers) stays in the shadow tree and
+  is still disposed with it.
+- **Catalogue:** `extend({ Name })` adds a class at runtime under the tag `name`; the
+  `TigaElements` interface carries its types. `<primitive object>` shows an object Tiga did not
+  build: a new `object` moves props and children to it, and disposal never touches it.
 - **Order:** an Object3D child is spliced before its next Object3D sibling, so JSX order is scene
   order.
 - **Disposal:** one microtask after `removeNode`, if nothing inserted the node again, Tiga disposes

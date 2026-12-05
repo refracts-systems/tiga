@@ -17,7 +17,7 @@ export {
   spread,
   stats,
 } from "./renderer.ts"
-export { catalogue, type Catalogue } from "./catalogue.ts"
+export { catalogue, extend, type Catalogue } from "./catalogue.ts"
 export { errors, TigaError, type ErrorCode, type ErrorInfo } from "./errors.ts"
 export {
   framePhases,
@@ -35,10 +35,14 @@ export {
 export { useFrame, useThree, withTiga, type TigaState } from "./context.ts"
 export type { PlatformAdapter, Surface, SurfaceSize, TigaPointerInput } from "./platform.ts"
 export type {
+  AttachFunction,
   ElementProps,
+  ExtendedElements,
   IntrinsicsOf,
+  PrimitiveProps,
   RendererNode,
   Settable,
   TigaElement,
+  TigaElements,
   TigaIntrinsicElements,
 } from "./jsx.ts"

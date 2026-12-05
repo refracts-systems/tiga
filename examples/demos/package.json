@@ -1,7 +1,7 @@
 {
   "name": "@solid-tiga/demos",
   "private": true,
-  "description": "The five Phase 1 demos: a Solid 2 app built with @solid-tiga/vite.",
+  "description": "The Tiga demos: a Solid 2 app built with @solid-tiga/vite.",
   "type": "module",
   "scripts": {
     "dev": "vite",

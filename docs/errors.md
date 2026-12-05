@@ -9,15 +9,17 @@ when there is one, is also on `error.hint`. Codes are never reused. The source o
 **`<tag>` is not in the catalogue.** The JSX tag has no three.js class behind it.
 
 Fix: use a tag from the catalogue (`packages/tiga/src/catalogue.ts`), or register the class with
-`extend()` (planned, Phase 2). The JSX types reject unknown tags, so this usually means a cast or a
-`// @ts-expect-error` hid it, or the file is plain `.jsx`. When a catalogue tag is close to the
-misspelt one, the message says so: `Did you mean <boxGeometry>?`.
+`extend({ ClassName })` before rendering. The JSX types reject unknown tags, so this usually means a
+cast or a `// @ts-expect-error` hid it, or the file is plain `.jsx`. When a catalogue tag is close
+to the misspelt one, the message says so: `Did you mean <boxGeometry>?`. Otherwise the hint names
+the `extend()` call that would register it.
 
 ## TIGA_E002
 
-**`<child>` inside `<parent>` cannot be nested without an attach prop.** Only an Object3D goes into
-another Object3D's children. Materials, geometries and textures attach to a property instead, and
-Tiga guesses `material`, `geometry` or `map` when it can.
+**`<child>` inside `<parent>` cannot be nested without an attach prop.** An Object3D child only
+goes into another Object3D's children. Materials, geometries and textures attach to a property
+instead, and Tiga guesses `material`, `geometry` or `map` when it can; other plain objects, such as
+controls, need no attach.
 
 Fix: add `attach="propertyName"` to the child.
 
@@ -102,3 +104,29 @@ is read while the component is set up.
 
 Fix: render the component inside `<Canvas>` (or `renderTest()` in a test), and call the hook in
 the component body.
+
+## TIGA_E012
+
+**An attach path runs into nothing.** `attach="material.map"` walks the parent's `material`, then
+sets `map` on it. The message names the step that was `undefined` or `null`, for example
+`group.material is undefined` when a texture with that path sits inside a `<group>`.
+
+Fix: name properties that exist on the parent. A dash works like a dot (`material-map`, the R3F
+spelling), and a number is an array index (`material-0`). Put the child inside the element that
+owns the property, after the child that sets it.
+
+## TIGA_E013
+
+**`<primitive>` got something that is not an object**, such as a string or a number. `undefined`
+and `null` are allowed: the primitive shows nothing until the object arrives, so
+`object={gltf()?.scene}` works while a model loads.
+
+Fix: pass a three object you created or loaded: `<primitive object={gltf.scene} />`.
+
+## TIGA_E014
+
+**`extend()` got a value that is not a class.** Usually an import that resolved to `undefined`,
+such as a named import from the wrong path, or an instance instead of its constructor.
+
+Fix: pass constructors by name: `extend({ OrbitControls })` with
+`import { OrbitControls } from "three/addons/controls/OrbitControls.js"`.
