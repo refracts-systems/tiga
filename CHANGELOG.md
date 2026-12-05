@@ -2,7 +2,10 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.0.1-alpha.2 (2026-12-05)
+
+Phase 2 continues: classes and objects from outside the catalogue, and pointer events. Published
+to npm under the `next` tag.
 
 ### solid-tiga
 

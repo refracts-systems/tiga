@@ -1,6 +1,6 @@
 {
   "name": "@solid-tiga/nativescript",
-  "version": "0.0.1-alpha.1",
+  "version": "0.0.1-alpha.2",
   "private": true,
   "description": "NativeScript platform adapter for Tiga. Placeholder until Phase 4.",
   "keywords": [

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
   <title id="title">Tiga's stack today and the layers planned on top</title>
-  <desc id="desc">Left: a Solid 2 app over solid-js, split into two renderers. @solidjs/web drives the DOM; solid-tiga, a thin renderer of about 4.7 kB gzip, drives real three.js objects, drawn by three's WebGPURenderer on WebGPU. Right: the planned layers, L0 renderer (done), L1 runtime (Phase 2, in progress), L2 devtools (0.2), L3 node materials (0.3), L4 ecosystem, L5 editor, over platform adapters for web, test and NativeScript.</desc>
+  <desc id="desc">Left: a Solid 2 app over solid-js, split into two renderers. @solidjs/web drives the DOM; solid-tiga, a thin renderer of about 7.7 kB gzip, drives real three.js objects, drawn by three's WebGPURenderer on WebGPU. Right: the planned layers, L0 renderer (done), L1 runtime (Phase 2, in progress), L2 devtools (0.2), L3 node materials (0.3), L4 ecosystem, L5 editor, over platform adapters for web, test and NativeScript.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #e6e8ee; }
     .h { font-size: 18px; font-weight: 700; }
@@ -30,7 +30,7 @@
   <text x="40" y="203" class="b" style="font-size:13px">@solidjs/web</text>
   <rect x="256" y="184" width="212" height="28" rx="6" fill="#f2994a"/>
   <text x="272" y="203" class="b" style="font-size:13px;fill:#14161c">solid-tiga</text>
-  <text x="452" y="203" class="pill" style="fill:#14161c" text-anchor="end">≈ 4.7 kB gzip</text>
+  <text x="452" y="203" class="pill" style="fill:#14161c" text-anchor="end">≈ 7.7 kB gzip</text>
 
   <rect x="24" y="222" width="212" height="46" rx="8" class="box"/>
   <text x="40" y="243" class="b">DOM nodes</text>
@@ -88,7 +88,7 @@
 
   <rect x="500" y="286" width="436" height="44" rx="8" fill="#2a2216" stroke="#f2c94c"/>
   <text x="516" y="305" class="b">L1  Runtime</text>
-  <text x="516" y="322" class="s">&lt;Canvas&gt; and frame loop done; events, loaders next</text>
+  <text x="516" y="322" class="s">&lt;Canvas&gt; and frame loop done; events, loaders nextlt;Canvas&lt;Canvas&gt; and frame loop done; events, loaders nextgt;, frame loop, events done; loaders next</text>
   <rect x="844" y="298" width="80" height="20" rx="10" fill="#f2c94c"/>
   <text x="884" y="312" class="pill" text-anchor="middle" style="fill:#14161c">Phase 2</text>
 
