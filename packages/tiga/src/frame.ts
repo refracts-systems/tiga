@@ -1,5 +1,4 @@
-// Frame phases, in the order they run each frame. The loop itself is planned
-// for Phase 2; these types fix the contract now.
+// Frame phases, in the order they run each frame. The loop is in ./loop.ts.
 //
 // Rule: the loop calls flush() after every phase, and after every `fixed`
 // step, so a signal written in one phase reaches three.js before the next

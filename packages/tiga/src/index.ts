@@ -26,6 +26,13 @@ export {
   type FramePhase,
   type FrameState,
 } from "./frame.ts"
+export {
+  createFrameLoop,
+  type FrameLoop,
+  type FrameLoopOptions,
+  type SubscribeOptions,
+} from "./loop.ts"
+export { useFrame, useThree, withTiga, type TigaState } from "./context.ts"
 export type { PlatformAdapter, Surface, SurfaceSize, TigaPointerInput } from "./platform.ts"
 export type {
   ElementProps,

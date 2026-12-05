@@ -4,6 +4,18 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased
 
+### solid-tiga
+
+- Frame loop: `createFrameLoop()` runs `input`, `fixed` (0..5 steps of 1/60 s), `update`, `late` and
+  `render` each frame, with a `flush()` after every phase and fixed step.
+- `useFrame(callback, phase | { phase, priority })` and `useThree()`; `TIGA_E011` when either is
+  called outside `<Canvas>` or `renderTest()`.
+
+### @solid-tiga/test
+
+- `renderTest()` provides the frame loop: `t.advance(frames, stepMs)` runs it on a fixed clock,
+  `t.loop` is the loop.
+
 ### @solid-tiga/web
 
 - `<Canvas>`: a WebGPU canvas whose children are Tiga JSX. It creates the renderer, scene, camera

@@ -23,5 +23,14 @@ t.snapshot() // the scene tree as text
 await t.dispose()
 ```
 
+Components in the scene can call `useFrame()` and `useThree()`. `t.advance(frames, stepMs)` runs
+the frame loop on a fixed clock (default 1000 / 60 ms a frame), so a test controls time:
+
+```tsx
+const t = await renderTest(() => <Spinner />)
+t.advance(60) // one second of frames: every phase, then the draw
+await t.render() // read the pixels
+```
+
 On Linux without a GPU, install Mesa's lavapipe: `apt install mesa-vulkan-drivers`. Without an
 adapter, `renderTest()` throws `TIGA_E007`. MIT licensed.

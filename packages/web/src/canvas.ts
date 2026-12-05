@@ -1,8 +1,11 @@
-import { createRenderEffect, createSignal, flush, onSettled, untrack } from "solid-js"
+import { createRenderEffect, createSignal, onSettled, untrack } from "solid-js"
 import {
+  createFrameLoop,
   render,
   rootOf,
   TigaError,
+  withTiga,
+  type FrameLoop,
   type PlatformAdapter,
   type SurfaceSize,
   type TigaElement,
@@ -52,10 +55,15 @@ export interface StartCanvasOptions {
   camera: Camera
   /** The canvas size in CSS pixels, and the device pixel ratio. */
   size: () => SurfaceSize
+  /** The loop whose tick() runs each platform frame. Default: a new one. */
+  loop?: FrameLoop
   /** Default: `new WebGPURenderer({ canvas, antialias: true })`. */
   createRenderer?: (canvas: HTMLCanvasElement) => WebGPURenderer
   onCreated?: (state: CanvasState) => void
-  /** Called with TIGA_E009, TIGA_E010, or whatever init() threw. The loop has stopped by then. */
+  /**
+   * Called with TIGA_E009, TIGA_E010, or whatever init() or a frame callback
+   * threw. The loop has stopped by then.
+   */
   onError: (error: unknown) => void
 }
 
@@ -67,6 +75,7 @@ const noop = (): void => {}
  */
 export function startCanvas(options: StartCanvasOptions): () => void {
   const { canvas, adapter, scene, camera } = options
+  const loop = options.loop ?? createFrameLoop()
   let renderer: WebGPURenderer | undefined
   let stopped = false
   let stopFrame = noop
@@ -97,11 +106,17 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     }
   }
 
-  const frame = (): void => {
+  const draw = (): void => renderer?.render(scene, camera)
+
+  const frame = (now: number): void => {
     if (!renderer) return
-    // Signal writes since the last frame reach three before it draws.
-    flush()
-    renderer.render(scene, camera)
+    try {
+      // The phases, a flush() after each, then the draw.
+      loop.tick(now, draw)
+    } catch (error) {
+      fail(error)
+      return
+    }
     stopFrame = adapter.requestFrame(frame)
   }
 
@@ -132,7 +147,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     stopResize = adapter.onResize(resize)
     resize()
     options.onCreated?.({ renderer: next, scene, camera })
-    frame()
+    stopFrame = adapter.requestFrame(frame)
   }
 
   start().catch(fail)
@@ -158,8 +173,9 @@ function defaultCamera(): PerspectiveCamera {
  * </Canvas>
  * ```
  *
- * Start-up and device errors (TIGA_E009, TIGA_E010) are thrown to the nearest
- * `<Errored>`, which also unmounts the canvas.
+ * Components inside it can call useFrame() and useThree() from `solid-tiga`.
+ * Start-up and device errors (TIGA_E009, TIGA_E010), and errors thrown by
+ * frame callbacks, go to the nearest `<Errored>`, which also unmounts the canvas.
  */
 export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
   const canvas = document.createElement("canvas")
@@ -188,9 +204,24 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
   // The camera is read once: swapping cameras is not supported yet.
   const camera = untrack(() => props.camera) ?? defaultCamera()
 
+  const loop = createFrameLoop()
+  let renderer: WebGPURenderer | undefined
+  const state = {
+    scene,
+    camera,
+    loop,
+    get renderer() {
+      return renderer
+    },
+  }
+
   // render() makes a Solid root owned by this component. It must run in the
-  // body: onSettled may not create reactive roots.
-  render(() => props.children as TigaElement, rootOf(scene))
+  // body: onSettled may not create reactive roots. withTiga() lets useFrame()
+  // and useThree() in the children reach this canvas.
+  render(
+    withTiga(state, () => props.children as TigaElement),
+    rootOf(scene),
+  )
 
   // An Error, wrapped so the signal stores it rather than calling it.
   const [failure, setFailure] = createSignal<{ error: unknown } | undefined>(undefined)
@@ -208,8 +239,15 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
         height: canvas.clientHeight,
         dpr: globalThis.devicePixelRatio ?? 1,
       }),
-      onCreated: (state) => props.onCreated?.(state),
-      onError: (error) => setFailure({ error }),
+      loop,
+      onCreated: (created) => {
+        renderer = created.renderer
+        props.onCreated?.(created)
+      },
+      onError: (error) => {
+        renderer = undefined
+        setFailure({ error })
+      },
     })
   })
 

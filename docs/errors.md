@@ -91,3 +91,14 @@ and message.
 
 Fix: remount the `<Canvas>` (call `reset` in the `<Errored>` fallback) or reload the page. If it
 repeats, the driver is resetting: see [troubleshooting](troubleshooting.md).
+
+## TIGA_E011
+
+**`useFrame()` or `useThree()` was called outside a `<Canvas>`.** Both read the canvas's scene,
+camera, renderer and frame loop from Solid context, which `<Canvas>` and `renderTest()` provide to
+the components inside them. A component rendered with a plain `render(code, rootOf(scene))` has no
+canvas above it. Calling either hook from an event handler, an effect or a timer also fails: context
+is read while the component is set up.
+
+Fix: render the component inside `<Canvas>` (or `renderTest()` in a test), and call the hook in
+the component body.

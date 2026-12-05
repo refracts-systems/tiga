@@ -48,7 +48,9 @@ Phase 1 is done.
       checks that three did not fall back to WebGL, and stops on a lost device, with
       `TIGA_E009` and `TIGA_E010` thrown to `<Errored>`. `startCanvas()` holds that logic
       without the DOM and is tested with the test adapter; the demos run on `<Canvas>`
-- [ ] Frame loop with the five phases and a `flush()` after each; `useFrame`, `useThree`
+- [x] Frame loop with the five phases and a `flush()` after each; `useFrame`, `useThree`;
+      `renderTest().advance()` runs it headless. Tested in `packages/tiga/test/loop.test.tsx`,
+      including the solid-three#79 case (`late` sees what `update` wrote)
 - [ ] Demand mode: draw only when the graph changed
 - [ ] `extend()`, `primitive`, attach paths
 - [ ] Pointer events and raycasting
