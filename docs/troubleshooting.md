@@ -36,11 +36,14 @@ renders through WebGL when WebGPU was expected.
 **Cause.** `WebGPURenderer` falls back to WebGL when `navigator.gpu.requestAdapter()` returns
 `null`. If the canvas already has a WebGPU context, the WebGL context is `null` too.
 
-**Fix.** Call `requestAdapter()` before creating the renderer and stop with a clear message when it
-returns `null`. Check `renderer.backend.isWebGPUBackend` after `init()`. `examples/demos` does both;
-`<Canvas>` (Phase 2) will do it for you.
+**Fix.** Use `<Canvas>` from `@solid-tiga/web`: it calls `requestAdapter()` before creating the
+renderer, checks `renderer.backend.isWebGPUBackend` after `init()`, and throws
+[`TIGA_E009`](errors.md#tiga_e009) instead of drawing through WebGL. With your own
+`WebGPURenderer`, do both checks yourself.
 
 ## The device is lost mid-session
 
-Set `renderer.onDeviceLost` and show `info.message`. Without it the loop keeps running against a
-dead device and the canvas just stays blank. A reload creates a new device.
+`<Canvas>` stops its loop and throws [`TIGA_E010`](errors.md#tiga_e010) with three's reason and
+message. Catch it with `<Errored>` and remount, or reload. With your own `WebGPURenderer`, set
+`renderer.onDeviceLost`; without it the loop keeps running against a dead device and the canvas
+stays blank.

@@ -53,12 +53,22 @@ nav a[aria-current="page"] {
 .viewport {
   margin: 0;
 }
-.viewport canvas {
+.viewport canvas,
+.canvas-failure {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   border-radius: 8px;
   background: #14161c;
+}
+.canvas-failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  box-sizing: border-box;
 }
 figcaption {
   display: flex;

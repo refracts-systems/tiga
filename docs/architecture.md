@@ -60,8 +60,10 @@ platform package. All packages release at one version.
 
 ## Platform adapters (L1)
 
-`<Canvas>` never touches the DOM. It asks a `PlatformAdapter` (`packages/tiga/src/platform.ts`)
-for five things:
+Platform code sits behind a `PlatformAdapter` (`packages/tiga/src/platform.ts`), which provides
+five things. In `@solid-tiga/web`, `startCanvas()` holds the renderer start-up, resizing and the
+frame loop and reaches the platform only through the adapter, so tests drive it with the test
+adapter; `<Canvas>` adds the `<canvas>` element around it.
 
 | Adapter provides | `@solid-tiga/web`                    | `@solid-tiga/nativescript`                  | `@solid-tiga/test`   |
 | ---------------- | ------------------------------------ | ------------------------------------------- | -------------------- |

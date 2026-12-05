@@ -40,7 +40,20 @@ not on Tiga.
 - [x] Exit check: the planted error in `examples/demos` is fixed from its message alone
       (`packages/tiga/test/exit-check.test.ts`)
 
-Phase 1 is done. Next: Phase 2, starting with `<Canvas>` (see the notes below).
+Phase 1 is done.
+
+## Phase 2 progress
+
+- [x] `<Canvas>` in `@solid-tiga/web`: checks for a WebGPU adapter before creating the renderer,
+      checks that three did not fall back to WebGL, and stops on a lost device, with
+      `TIGA_E009` and `TIGA_E010` thrown to `<Errored>`. `startCanvas()` holds that logic
+      without the DOM and is tested with the test adapter; the demos run on `<Canvas>`
+- [ ] Frame loop with the five phases and a `flush()` after each; `useFrame`, `useThree`
+- [ ] Demand mode: draw only when the graph changed
+- [ ] `extend()`, `primitive`, attach paths
+- [ ] Pointer events and raycasting
+- [ ] Loaders with retry (`useLoader`, textures, glTF) on `solid-tiga/resource`
+- [ ] Exit check: a glTF model with orbit controls and click-to-select, using only Tiga's API
 
 ## Phase 2 notes
 

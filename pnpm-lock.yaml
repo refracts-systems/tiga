@@ -356,9 +356,18 @@ importers:
 
   packages/web:
     devDependencies:
+      '@types/three':
+        specifier: 'catalog:'
+        version: 0.187.0
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.4
       solid-tiga:
         specifier: workspace:*
         version: link:../tiga
+      three:
+        specifier: 'catalog:'
+        version: 0.187.0
 
 packages:
 

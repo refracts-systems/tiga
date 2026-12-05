@@ -18,6 +18,8 @@ export type ErrorCode =
   | "TIGA_E006"
   | "TIGA_E007"
   | "TIGA_E008"
+  | "TIGA_E009"
+  | "TIGA_E010"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -51,6 +53,14 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E008: (prop) => ({
     message: `${prop} is not a value its set() can use`,
     fix: "Pass one number per set() argument (position={[x, y, z]}), one number for every axis (scale={2}), or a color three knows: a CSS name, a hex string or number, or rgb()/hsl().",
+  }),
+  TIGA_E009: (reason) => ({
+    message: `<Canvas> found no WebGPU: ${reason}`,
+    fix: "Open the page in a browser with WebGPU and check chrome://gpu. On a laptop with two GPUs, give the browser the high-performance GPU in the OS graphics settings.",
+  }),
+  TIGA_E010: (reason) => ({
+    message: `the GPU device was lost: ${reason}`,
+    fix: "Remount the <Canvas> (wrap it in <Errored> and call reset) or reload the page. If it repeats, the driver is resetting: see docs/troubleshooting.md.",
   }),
 }
 

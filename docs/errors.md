@@ -70,3 +70,24 @@ draws wrong or not at all, with no error. Tiga checks the result and throws inst
 Fix: pass one number per `set()` argument (`position={[x, y, z]}`), one number for every axis
 (`scale={2}`), or a color three knows: a CSS name (`"orange"`), a hex string (`"#f2994a"`) or
 number (`0xf2994a`), or `rgb()` / `hsl()`.
+
+## TIGA_E009
+
+**`<Canvas>` found no WebGPU.** The browser has no `navigator.gpu`, `requestAdapter()` returned
+`null`, or three's `WebGPURenderer` fell back to WebGL anyway. Tiga is WebGPU first, so `<Canvas>`
+stops here instead of drawing through WebGL or failing later with a WebGL error. The message names
+which of the three it was.
+
+Fix: open the page in a browser with WebGPU and check `chrome://gpu`. On a laptop with two GPUs,
+give the browser the high-performance GPU in the OS graphics settings; see
+[troubleshooting](troubleshooting.md#the-canvas-stays-empty-and-the-gpu-driver-resets-laptops-with-two-gpus).
+
+## TIGA_E010
+
+**The GPU device was lost.** The driver reset (a Windows TDR, for example) or the browser took the
+device back. `<Canvas>` stops its frame loop, disposes the renderer and throws this to the nearest
+`<Errored>`, so the canvas does not stay blank without a word. The message carries three's reason
+and message.
+
+Fix: remount the `<Canvas>` (call `reset` in the `<Errored>` fallback) or reload the page. If it
+repeats, the driver is resetting: see [troubleshooting](troubleshooting.md).
