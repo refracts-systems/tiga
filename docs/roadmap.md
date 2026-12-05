@@ -15,7 +15,7 @@ durations are not estimated.
 | 0.2   | release                                                                                                                           |                                                                                              |
 | 6     | node materials and GPU layer: TSL and TypeGPU as reactive JSX, typed buffers, compute                                             | a Blender-style material (mix, noise, texture) edited live in the inspector                  |
 | 0.3   | release                                                                                                                           |                                                                                              |
-| 7     | ecosystem: `@solid-tiga/tanstack`, helpers, physics, post, glTF CLI; then the editor                                              | each package ships with its own tests and docs page                                          |
+| 7     | ecosystem: `@solid-tiga/tanstack`, helpers, physics (worker simulations, see architecture), post, glTF CLI; then the editor       | each package ships with its own tests and docs page                                          |
 
 `@solid-tiga/tanstack` needs only the 0.1 resource API. It waits on TanStack's Solid 2 lines going stable
 (`@tanstack/solid-query` 6 and `@tanstack/solid-router` 2 were release candidates on 2026-11-29),

@@ -160,6 +160,51 @@ bridges the two; a DOM tag directly inside a Tiga tag is a compile error.
 Whether NativeScript tags and Tiga tags can share a file is still open: dynamic mode rejects any
 override other than `dom`.
 
+## Worker simulations (L4, planned)
+
+Target: a renderer-neutral simulation, such as a Rust soft-body crate compiled to WebAssembly with
+128-bit SIMD (`wasm32` `simd128`, or ARM NEON natively), runs on a dedicated Web Worker, and Tiga
+shows its result at 60 fps without per-vertex work on the main thread. The reference is
+[Forged's Squishies](https://casestudies.forged.build/lab-squishies/): 13,785 tetrahedra, 16 XPBD
+substeps per 60 Hz tick in 4 to 7.5 ms on one worker, skin vertices rebuilt from the cage.
+
+Tiga does not ship a physics engine. It specifies the bridge, `@solid-tiga/worker`, so any crate
+that follows its protocol plugs in:
+
+- **Bulk data skips the graph.** Positions and normals are typed arrays written into
+  `BufferAttribute`s or GPU storage buffers. Signals carry coarse state only: the grabbed body,
+  material parameters, gravity, solver stats. A signal per vertex would put 10⁴ to 10⁵ nodes in
+  Solid's graph every frame.
+- **Transport.** With cross-origin isolation (COOP and COEP headers), a `SharedArrayBuffer` holds a
+  triple buffer and an atomic index of the newest complete frame, so neither side waits. Without
+  it, transferable `ArrayBuffer`s ping-pong through `postMessage`, one frame later. The bridge
+  picks one and reports which.
+- **Clock.** The worker owns the simulation clock (fixed step, substeps) and never waits for the
+  main thread. The main thread reads the newest frame in `update` and may interpolate between the
+  last two in `late`.
+- **Input.** Pointer events already carry `point`, `face` and `uv`; the bridge turns them into
+  commands (grab, drag, release, impulse) posted in the `input` phase and applied at the next
+  substep.
+- **Upload.** Only changed ranges are marked for upload. Rebuilding a render mesh from cage
+  barycentrics runs as a WebGPU compute pass (Phase 6), not on the CPU.
+- **Lifetime.** The worker and its WebAssembly memory belong to the component that started them,
+  through the ref-counted resource cache: unmounting terminates the worker and frees its GPU
+  buffers.
+- **Errors.** A worker that throws or dies, or WebAssembly without SIMD (Safari before 16.4), gets
+  a coded error for `<Errored>`; a crate may ship a scalar build as the fallback.
+- **Tests.** Node runs WebAssembly SIMD, so the same crate runs inside `renderTest()`. A `step(n)`
+  drives it in-thread for deterministic pixels.
+- **NativeScript.** The adapter loads the native build (NEON) behind the same command protocol.
+
+```tsx
+// Sketch, not an API yet.
+const sim = useWorkerSim(() => new Worker(new URL("./gel.worker.ts", import.meta.url), { type: "module" }))
+<mesh onPointerDown={(event) => sim.send({ grab: event.point })}>
+  <simGeometry source={sim} body={0} />
+  <meshPhysicalMaterial transmission={1} />
+</mesh>
+```
+
 ## Non-goals
 
 - Running React code or drei components as is.
@@ -174,3 +219,6 @@ override other than `dom`.
 - Which NativeScript Solid 2 package and version does the mobile adapter build against?
 - Does `@solidjs/compiler`'s `renderers` option route NativeScript and Tiga tags in one file?
 - With TanStack Query, does Query's `gcTime` or Tiga's ref count own an asset's lifetime?
+- Worker simulations: is cross-origin isolation acceptable as the default, given that it blocks
+  cross-origin embeds without CORP headers? Should the bridge own the GPU storage buffers, or
+  hand typed arrays to user code?
