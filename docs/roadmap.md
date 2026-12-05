@@ -60,7 +60,9 @@ Phase 1 is done.
 - [x] Loaders with retry: `useLoader(Loader, url)` on `solid-tiga/resource`, shared per URL,
       disposed with the last user, `TIGA_E016` after the last retry. Tested in Node with three's
       GLTFLoader in `packages/tiga/test/loader.test.tsx`; demo `#model`
-- [ ] Exit check: a glTF model with orbit controls and click-to-select, using only Tiga's API
+- [x] Exit check: a glTF model with orbit controls and click-to-select, using only Tiga's API
+      (`packages/test/test/exit-check.test.tsx`: `useLoader`, `extend(OrbitControls)`, a quarter
+      orbit, clicks read back from pixels). Phase 2 ends when demand mode lands
 
 ## Phase 2 notes
 

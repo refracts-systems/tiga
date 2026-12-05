@@ -4,6 +4,16 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased
 
+### Phase 2 exit check
+
+- `packages/test/test/exit-check.test.tsx`: a glTF model loaded with `useLoader`, `extend(OrbitControls)`,
+  click-to-select read back from pixels, a drag that does not click, a quarter orbit that puts an
+  arm under the pointer, and a click on empty space that clears the selection.
+
+### @solid-tiga/test
+
+- `renderTest()` provides `ProgressEvent` in Node, so three's loaders and `useLoader()` work in it.
+
 ### solid-tiga
 
 - `useLoader(Loader, url, { extend, retries, delay })` loads a file with any three loader class.
