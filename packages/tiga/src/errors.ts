@@ -24,6 +24,7 @@ export type ErrorCode =
   | "TIGA_E012"
   | "TIGA_E013"
   | "TIGA_E014"
+  | "TIGA_E015"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -81,6 +82,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E014: (call) => ({
     message: `${call} is not a class`,
     fix: "Pass constructors by name: extend({ OrbitControls }), not an instance or an import that failed.",
+  }),
+  TIGA_E015: (what) => ({
+    message: `<Canvas> did not start: the GPU ${what}, and starting again may hang it`,
+    fix: "Give the browser the high-performance GPU in the OS graphics settings (docs/troubleshooting.md), then call clearGpuResets() from @solid-tiga/web and retry. The record expires after an hour.",
   }),
 }
 

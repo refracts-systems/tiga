@@ -15,6 +15,14 @@ import {
 import { Color, PerspectiveCamera, Scene, type Camera, type ColorRepresentation } from "three"
 import { WebGPURenderer } from "three/webgpu"
 import { createWebAdapter } from "./adapter.ts"
+import {
+  adapterName,
+  gpuResetBlockMs,
+  gpuSettleMs,
+  memoryGpuResetLog,
+  storageGpuResetLog,
+  type GpuResetLog,
+} from "./gpu-resets.ts"
 
 // <Canvas>: a <canvas> element, three's WebGPURenderer, a scene, a camera and
 // a frame loop. Its children are Tiga JSX, rendered into the scene under a
@@ -67,6 +75,13 @@ export interface StartCanvasOptions {
   /** A click hit no object with an onClick. */
   onPointerMissed?: (input: TigaPointerInput) => void
   /**
+   * Where GPU resets are recorded (./gpu-resets.ts). An adapter that reset in
+   * the last hour throws TIGA_E015 instead of starting. Default: memory.
+   */
+  resetLog?: GpuResetLog
+  /** Wall clock for the reset log, in ms. Default: Date.now. */
+  now?: () => number
+  /**
    * Called with TIGA_E009, TIGA_E010, or whatever init() or a frame callback
    * threw. The loop has stopped by then.
    */
@@ -86,6 +101,17 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   let stopped = false
   let stopFrame = noop
   let stopResize = noop
+  const resetLog = options.resetLog ?? memoryGpuResetLog()
+  const clock = options.now ?? Date.now
+  // Set while this start is in its first gpuSettleMs of frames.
+  let starting: { adapter: string; firstFrame: number | undefined } | undefined
+  const settle = (): void => {
+    if (!starting) return
+    starting = undefined
+    const state = resetLog.load()
+    delete state.starting
+    resetLog.save(state)
+  }
   // Pointer events need no renderer: raycasting runs on the CPU.
   const events = createEvents({
     scene,
@@ -102,6 +128,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   })
 
   const stop = (): void => {
+    // A clean stop, or a failure that was not a reset: not a hang.
+    settle()
     stopped = true
     stopFrame()
     stopResize()
@@ -138,6 +166,10 @@ export function startCanvas(options: StartCanvasOptions): () => void {
       fail(error)
       return
     }
+    if (starting) {
+      starting.firstFrame ??= now
+      if (now - starting.firstFrame >= gpuSettleMs) settle()
+    }
     stopFrame = adapter.requestFrame(frame)
   }
 
@@ -145,25 +177,57 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     // Without an adapter three falls back to WebGL without saying so, and
     // then fails on a canvas that already has a WebGPU context.
     if (!options.gpu) throw new TigaError("TIGA_E009", "this browser has no navigator.gpu")
-    if (!(await options.gpu.requestAdapter())) {
+    const gpuAdapter = await options.gpu.requestAdapter()
+    if (!gpuAdapter) {
       throw new TigaError(
         "TIGA_E009",
         "navigator.gpu.requestAdapter() returned null, so the GPU is blocked or unavailable",
       )
     }
     if (stopped) return
+    const name = adapterName(gpuAdapter)
+    // An adapter that reset recently, or a start the page never finished
+    // (it died while the GPU was busy), waits for the user.
+    const state = resetLog.load()
+    if (state.starting) {
+      state.resets[state.starting.adapter] = state.starting.time
+      delete state.starting
+    }
+    const last = state.resets[name]
+    const time = clock()
+    if (last !== undefined && time - last < gpuResetBlockMs) {
+      resetLog.save(state)
+      const minutes = Math.max(1, Math.round((time - last) / 60_000))
+      throw new TigaError("TIGA_E015", `${name} reset ${minutes} min ago`)
+    }
+    state.starting = { adapter: name, time }
+    resetLog.save(state)
+    starting = { adapter: name, firstFrame: undefined }
     const next = options.createRenderer?.(canvas) ?? new WebGPURenderer({ canvas, antialias: true })
     await next.init()
     // Disposed only once init() is done: stop() during init() leaves it to here.
     if (stopped) return next.dispose()
     if (!(next.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) {
       next.dispose()
-      throw new TigaError("TIGA_E009", "three's WebGPURenderer fell back to WebGL")
+      throw new TigaError("TIGA_E009", `three's WebGPURenderer fell back to WebGL on ${name}`)
     }
     renderer = next
     // A driver reset (a Windows TDR, say) loses the device and the canvas goes blank.
     next.onDeviceLost = (info) => {
-      fail(new TigaError("TIGA_E010", `${info.reason ?? "unknown reason"}, ${info.message}`))
+      // "destroyed" is a dispose() or device.destroy(), not the driver.
+      if (info.reason !== "destroyed") {
+        const lost = resetLog.load()
+        lost.resets[name] = clock()
+        delete lost.starting
+        resetLog.save(lost)
+        starting = undefined
+      }
+      fail(
+        new TigaError(
+          "TIGA_E010",
+          `${info.reason ?? "unknown reason"}, ${info.message} (adapter: ${name})`,
+        ),
+      )
     }
     stopResize = adapter.onResize(resize)
     resize()
@@ -266,6 +330,7 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
         props.onCreated?.(created)
       },
       onPointerMissed: (input) => props.onPointerMissed?.(input),
+      resetLog: storageGpuResetLog(),
       onError: (error) => {
         renderer = undefined
         setFailure({ error })

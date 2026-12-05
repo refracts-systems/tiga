@@ -1,0 +1,92 @@
+// A record of GPU resets, so a driver that hung once is not handed the same
+// work again on the next reload. JavaScript cannot see a hang coming: on a
+// broken driver requestAdapter() returns a normal adapter, and the device is
+// lost only after the GPU has frozen for about two seconds. What a page can do
+// is remember it and wait for the user before trying again.
+//
+// Two things count as a reset of an adapter:
+// - the device was lost for any reason but "destroyed" (which is our own
+//   dispose), and
+// - a start that never got through its first two seconds of frames: the page
+//   or the browser died while the GPU was busy, so nothing reported the loss.
+
+/** Adapter name → when it last reset, in ms since the epoch. */
+export interface GpuResetState {
+  resets: Record<string, number>
+  /** A start still in its first two seconds, if any. */
+  starting?: { adapter: string; time: number }
+}
+
+/** Where the record lives. <Canvas> uses localStorage; tests use memory. */
+export interface GpuResetLog {
+  load(): GpuResetState
+  save(state: GpuResetState): void
+}
+
+/** How long a reset blocks the next start of the same adapter. */
+export const gpuResetBlockMs: number = 60 * 60 * 1000
+
+/** How long a start runs frames before it counts as healthy. Windows resets a GPU after 2 s. */
+export const gpuSettleMs: number = 2000
+
+const storageKey = "solid-tiga:gpu-resets"
+
+const empty = (): GpuResetState => ({ resets: {} })
+
+/** A log kept in memory: what startCanvas() uses when it is given none. */
+export function memoryGpuResetLog(): GpuResetLog {
+  let state = empty()
+  return {
+    load: () => structuredClone(state),
+    save: (next) => {
+      state = structuredClone(next)
+    },
+  }
+}
+
+/** The log <Canvas> uses: localStorage, or memory where storage is blocked. */
+export function storageGpuResetLog(): GpuResetLog {
+  const storage = availableStorage()
+  if (!storage) return memoryGpuResetLog()
+  return {
+    load() {
+      try {
+        const parsed = JSON.parse(storage.getItem(storageKey) ?? "null") as GpuResetState | null
+        return parsed && typeof parsed.resets === "object" ? parsed : empty()
+      } catch {
+        return empty()
+      }
+    },
+    save(state) {
+      try {
+        storage.setItem(storageKey, JSON.stringify(state))
+      } catch {
+        // Full or blocked storage: the guard degrades to this page's lifetime.
+      }
+    },
+  }
+}
+
+/**
+ * Forget every recorded GPU reset, so the next <Canvas> starts. Call it from
+ * a "Try anyway" button on TIGA_E015, then reset the <Errored>.
+ */
+export function clearGpuResets(log: GpuResetLog = storageGpuResetLog()): void {
+  log.save(empty())
+}
+
+function availableStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage ?? undefined
+  } catch {
+    // Some privacy modes throw on access.
+    return undefined
+  }
+}
+
+/** A short adapter name for messages and the log: "amd gcn-5". */
+export function adapterName(adapter: GPUAdapter): string {
+  const info = (adapter as { info?: Partial<GPUAdapterInfo> }).info ?? {}
+  const parts = [info.vendor, info.architecture, info.device].filter(Boolean)
+  return parts.length > 0 ? parts.join(" ") : "unknown adapter"
+}

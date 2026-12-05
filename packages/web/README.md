@@ -38,5 +38,7 @@ renderer. `<Canvas>` takes `camera` (default: perspective, 50° fov, at z = 5), 
 and `aria-label`. Pointer input on the canvas reaches `onClick` and the other handlers on Tiga
 elements. It throws `TIGA_E009` when
 the browser has no WebGPU and `TIGA_E010` when the device is lost, both to the nearest `<Errored>`.
+After a device loss it refuses that GPU adapter for an hour with `TIGA_E015`, so a reload does not
+hang a broken driver again; `clearGpuResets()` lets the user try anyway.
 
 MIT licensed.
