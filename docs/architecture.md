@@ -79,6 +79,23 @@ adapter; `<Canvas>` adds the `<canvas>` element around it.
 | frame scheduling | `requestAnimationFrame`              | the canvas view's frame callback            | `advance()`          |
 | asset I/O        | `fetch`, `createImageBitmap`         | NativeScript file and HTTP APIs             | stub in the test     |
 
+## Pointer events (L1, Phase 2)
+
+The platform adapter reports pointer input in surface pixels (`onPointer`); `createEvents()` in
+`solid-tiga` turns it into handler calls. `<Canvas>` and `renderTest()` each make one per scene.
+
+- **Handlers live on the node.** The renderer keeps `onClick` and the other event props on the
+  Instance, not on the three object, and keeps a set of the Instances that have one. Only those
+  objects, with their descendants, are raycast, on the CPU, when input arrives.
+- **Walk up three's tree.** Each hit walks up `Object3D.parent` to the scene, so a mesh inside a
+  `<primitive>` model reaches the primitive's handler even though it has no Instance.
+- **R3F order.** Nearest hit first, then its ancestors with handlers, then the hits behind; each
+  handler once per event. `stopPropagation()` stops all of it. Hover keeps that stop until the
+  pointer leaves the object that stopped it.
+- **Clicks.** A click is a down and an up on the same object with less than 6 px of movement, so a
+  drag of orbit controls selects nothing. A click elsewhere fires `onPointerMissed`.
+- **Flush.** `flush()` runs before and after each input, as at frame phase boundaries.
+
 ## Frame loop (L1, Phase 2)
 
 | Phase    | Runs                                | Use for                                    |

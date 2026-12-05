@@ -15,12 +15,27 @@ All packages release together at one version. Versions before 0.1 may break anyt
   `TIGA_E002`; Tiga holds and disposes them.
 - New errors: `TIGA_E012` (attach path), `TIGA_E013` (primitive object), `TIGA_E014` (extend
   value). `TIGA_E001` names the `extend()` call when no catalogue tag is close.
+- Pointer events: `onClick`, `onPointerDown/Up/Move/Over/Out/Enter/Leave` and `onPointerMissed`
+  on Object3D elements and `<primitive>`. `createEvents()` raycasts only objects with handlers,
+  delivers in R3F order with `stopPropagation()`, and needs a click to move less than 6 px.
+  `TigaPointerInput` gains a `"leave"` type.
+
+### @solid-tiga/web
+
+- `<Canvas>` sends pointer input to the scene and takes `onPointerMissed`; the adapter reports
+  `pointerleave`.
+
+### @solid-tiga/test
+
+- `renderTest()` gains `click(x, y)`, `pointer(type, x, y)` and `missed`.
 
 ### Repo
 
 - Demo "Extend & primitive": OrbitControls and CanvasTexture through `extend()`, models built in
   plain three in `<primitive>`, a label texture at `attach="material.map"` and a beacon placed by an
   attach function.
+- Demo "Pointer events": hover, click to select and click away to clear, on nine boxes with orbit
+  controls.
 
 ## 0.0.1-alpha.1 (2026-12-05)
 

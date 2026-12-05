@@ -80,7 +80,6 @@ Do not call these; they are in the spec, not in the code. Each lands in the phas
 | API                                                 | Phase |
 | --------------------------------------------------- | ----- |
 | docs site                                           | 0.1   |
-| events (`onClick`, raycasting)                      | 2     |
 | `frameloop="demand"`, `invalidate()`                | 2     |
 | loaders (`useLoader`, TextureLoader, glTF)          | 2     |
 | NativeScript adapter                                | 4     |

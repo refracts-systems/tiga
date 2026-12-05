@@ -1,5 +1,6 @@
 import { flush } from "solid-js"
 import {
+  createEvents,
   createFrameLoop,
   render,
   rootOf,
@@ -7,6 +8,7 @@ import {
   withTiga,
   type FrameLoop,
   type TigaElement,
+  type TigaPointerInput,
 } from "solid-tiga"
 import {
   Color,
@@ -57,6 +59,16 @@ export interface RenderTest {
    * (default 1000 / 60): every phase, then the draw. Read pixels with render().
    */
   advance(count?: number, step?: number): void
+  /**
+   * Send one pointer input to the scene's onClick, onPointerOver and other
+   * handlers. x and y run from 0 to 1, as in pixel(). Handlers run before it
+   * returns, and their signal writes are flushed.
+   */
+  pointer(type: TigaPointerInput["type"], x?: number, y?: number): void
+  /** A down then an up at (x, y): one click. Default: the centre. */
+  click(x?: number, y?: number): void
+  /** Clicks that hit no object with an onClick, as with <Canvas onPointerMissed>. */
+  readonly missed: number
   /** Flush pending signal writes, draw one frame and read its pixels back. */
   render(): Promise<void>
   /**
@@ -161,6 +173,23 @@ export async function renderTest(
     renderer.render(scene, camera)
   }
 
+  let missed = 0
+  const events = createEvents({
+    scene,
+    camera: () => camera,
+    size: () => ({ width, height }),
+    onPointerMissed: () => missed++,
+  })
+  const pointer = (type: TigaPointerInput["type"], x = 0.5, y = 0.5): void =>
+    events.handle({
+      type,
+      x: x * width,
+      y: y * height,
+      pointerId: 1,
+      pointerType: "mouse",
+      buttons: type === "down" || type === "move" ? 1 : 0,
+    })
+
   const unmount = render(withTiga({ scene, camera, renderer, loop }, code), rootOf(scene))
   flush()
 
@@ -169,6 +198,17 @@ export async function renderTest(
     camera,
     renderer,
     loop,
+
+    get missed() {
+      return missed
+    },
+
+    pointer,
+
+    click(x = 0.5, y = 0.5) {
+      pointer("down", x, y)
+      pointer("up", x, y)
+    },
 
     advance(count = 1, step = 1000 / 60) {
       for (let i = 0; i < count; i++) {

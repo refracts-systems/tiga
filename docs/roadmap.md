@@ -54,7 +54,9 @@ Phase 1 is done.
 - [ ] Demand mode: draw only when the graph changed
 - [x] `extend()`, `primitive`, attach paths (dotted and dashed paths, array indexes, attach
       functions), with `TIGA_E012`–`TIGA_E014`. Tested in `packages/tiga/test/extend.test.tsx`
-- [ ] Pointer events and raycasting
+- [x] Pointer events and raycasting: `onClick`, hover, `onPointerMissed`, `stopPropagation()`,
+      R3F order, a 6 px click threshold. Tested without a GPU in
+      `packages/tiga/test/events.test.tsx`; `renderTest().click()` drives them in pixel tests
 - [ ] Loaders with retry (`useLoader`, textures, glTF) on `solid-tiga/resource`
 - [ ] Exit check: a glTF model with orbit controls and click-to-select, using only Tiga's API
 

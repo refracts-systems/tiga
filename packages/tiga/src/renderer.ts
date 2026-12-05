@@ -2,6 +2,7 @@ import { createRenderer, type Renderer } from "@solidjs/universal"
 import { Color, Object3D } from "three"
 import { catalogue } from "./catalogue.ts"
 import { TigaError } from "./errors.ts"
+import { isEventName, type EventHandler, type EventName } from "./event-names.ts"
 import type { TigaElement } from "./jsx.ts"
 
 // A universal renderer for real three.js objects, ported from the
@@ -52,11 +53,32 @@ export class Instance {
   pendingDispose = false
   /** False for <primitive>: Tiga did not build the object, so it never disposes it. */
   owned = true
+  /** onClick, onPointerOver and the rest. Kept here; three never sees them. */
+  handlers: Partial<Record<EventName, EventHandler>> = {}
 
   constructor(tag: string, object: ThreeObject) {
     this.tag = tag
     this.object = object
   }
+}
+
+/** The Instance behind a three object, for the event system's walk up from a hit. */
+export const instanceOf: WeakMap<object, Instance> = new WeakMap()
+
+/** Instances with at least one event handler: the only objects the event system raycasts. */
+export const interactive: Set<Instance> = new Set()
+
+function track(instance: Instance): Instance {
+  if (instance.object && typeof instance.object === "object")
+    instanceOf.set(instance.object, instance)
+  return instance
+}
+
+function setHandler(instance: Instance, name: EventName, value: unknown): void {
+  if (typeof value === "function") instance.handlers[name] = value as EventHandler
+  else delete instance.handlers[name]
+  if (Object.keys(instance.handlers).length > 0) interactive.add(instance)
+  else interactive.delete(instance)
 }
 
 const TEXT = "#text"
@@ -189,6 +211,7 @@ function disposeTree(instance: Instance): void {
     instance.object.dispose()
     stats.disposed++
   }
+  interactive.delete(instance)
   instance.children = []
   instance.parent = undefined
 }
@@ -206,6 +229,12 @@ function scheduleDispose(instance: Instance): void {
 
 function applyProp(instance: Instance, name: string, value: unknown): void {
   instance.props[name] = value
+  // Event handlers stay on the Instance. onBeforeRender and the other
+  // Object3D callbacks are not in the list, so they are assigned as usual.
+  if (isEventName(name)) {
+    setHandler(instance, name, value)
+    return
+  }
   if (name === "attach") return
   const target = instance.object
   // A <primitive> before its object arrives: the prop is applied on arrival.
@@ -294,6 +323,7 @@ function recreate(instance: Instance, args: unknown): void {
   const wasLinked = parent && (instance.attachment || old.parent === parent.object)
   if (wasLinked) unlink(instance)
   instance.object = construct(instance.tag, args)
+  track(instance)
   stats.recreated++
   for (const [name, value] of Object.entries(instance.props)) {
     if (name !== "args") applyProp(instance, name, value)
@@ -328,6 +358,7 @@ function swapPrimitive(instance: Instance, object: unknown): void {
   for (const child of instance.children) unlink(child)
   instance.object = next
   if (next === undefined) return
+  track(instance)
   for (const [name, value] of Object.entries(instance.props)) {
     if (name !== "object" && name !== "args") applyProp(instance, name, value)
   }
@@ -352,7 +383,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
     }
     // Only literal props arrive here. `args={[size(), 1, 1]}` arrives later
     // through setProperty, after the object was built without args.
-    const instance = new Instance(tag, construct(tag, staticProps?.["args"]))
+    const instance = track(new Instance(tag, construct(tag, staticProps?.["args"])))
     for (const [name, value] of Object.entries(staticProps ?? {})) {
       if (name === "args") instance.props["args"] = value
       else applyProp(instance, name, value)
@@ -451,5 +482,5 @@ export const ref: Renderer<Instance>["ref"] = renderer.ref
 /** Wrap a three object you already own (usually the Scene) as a render() root. */
 export function rootOf(object: Object3D, tag = "root"): Instance {
   if (!(object instanceof Object3D)) throw new TigaError("TIGA_E004", String(object))
-  return new Instance(tag, object)
+  return track(new Instance(tag, object))
 }

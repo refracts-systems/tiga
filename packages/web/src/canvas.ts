@@ -1,5 +1,6 @@
 import { createRenderEffect, createSignal, onSettled, untrack } from "solid-js"
 import {
+  createEvents,
   createFrameLoop,
   render,
   rootOf,
@@ -9,6 +10,7 @@ import {
   type PlatformAdapter,
   type SurfaceSize,
   type TigaElement,
+  type TigaPointerInput,
 } from "solid-tiga"
 import { Color, PerspectiveCamera, Scene, type Camera, type ColorRepresentation } from "three"
 import { WebGPURenderer } from "three/webgpu"
@@ -41,6 +43,8 @@ export interface CanvasProps {
   background?: ColorRepresentation
   /** Called once the renderer is ready, before the first frame. */
   onCreated?: (state: CanvasState) => void
+  /** A click hit no object with an onClick: clear a selection here. */
+  onPointerMissed?: (input: TigaPointerInput) => void
   class?: string
   id?: string
   "aria-label"?: string
@@ -48,7 +52,7 @@ export interface CanvasProps {
 
 export interface StartCanvasOptions {
   canvas: HTMLCanvasElement
-  adapter: Pick<PlatformAdapter, "requestFrame" | "onResize">
+  adapter: Pick<PlatformAdapter, "requestFrame" | "onResize" | "onPointer">
   /** `navigator.gpu`; undefined when the browser has no WebGPU. */
   gpu: GPU | undefined
   scene: Scene
@@ -60,6 +64,8 @@ export interface StartCanvasOptions {
   /** Default: `new WebGPURenderer({ canvas, antialias: true })`. */
   createRenderer?: (canvas: HTMLCanvasElement) => WebGPURenderer
   onCreated?: (state: CanvasState) => void
+  /** A click hit no object with an onClick. */
+  onPointerMissed?: (input: TigaPointerInput) => void
   /**
    * Called with TIGA_E009, TIGA_E010, or whatever init() or a frame callback
    * threw. The loop has stopped by then.
@@ -80,11 +86,26 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   let stopped = false
   let stopFrame = noop
   let stopResize = noop
+  // Pointer events need no renderer: raycasting runs on the CPU.
+  const events = createEvents({
+    scene,
+    camera: () => camera,
+    size: options.size,
+    onPointerMissed: (input) => options.onPointerMissed?.(input),
+  })
+  const stopPointer = adapter.onPointer((input) => {
+    try {
+      events.handle(input)
+    } catch (error) {
+      fail(error)
+    }
+  })
 
   const stop = (): void => {
     stopped = true
     stopFrame()
     stopResize()
+    stopPointer()
     renderer?.dispose()
     renderer = undefined
   }
@@ -244,6 +265,7 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
         renderer = created.renderer
         props.onCreated?.(created)
       },
+      onPointerMissed: (input) => props.onPointerMissed?.(input),
       onError: (error) => {
         renderer = undefined
         setFailure({ error })
