@@ -106,6 +106,14 @@ function loadDawn(): Promise<Dawn> {
     for (const [name, value] of Object.entries(webgpu.globals)) {
       if (!(name in scope)) scope[name] = value
     }
+    // three's FileLoader, and so useLoader(), reports progress with
+    // ProgressEvent, which Node lacks.
+    scope["ProgressEvent"] ??= class ProgressEvent extends Event {
+      constructor(type: string, init: object = {}) {
+        super(type)
+        Object.assign(this, init)
+      }
+    }
     return { gpu: webgpu.create([]) }
   })()
   return dawn
