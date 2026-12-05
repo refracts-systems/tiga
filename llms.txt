@@ -6,7 +6,7 @@ Facts an agent gets wrong without being told:
 
 - Import from `solid-tiga`, never `tiga` (npm rejects that name). Platform packages are `@solid-tiga/web`, `@solid-tiga/test`, `@solid-tiga/vite`, `@solid-tiga/nativescript`.
 - This is Solid 2, not Solid 1 or React: `Loading` not `Suspense`, `Errored` not `ErrorBoundary`, `onSettled` not `onMount`, `createEffect(compute, apply)` takes two functions, and writing a signal in a component body throws.
-- Render into a three object you own: `render(() => <mesh />, rootOf(scene))`. `<Canvas>`, `useFrame`, `useThree`, `extend()`, events and loaders are planned for Phase 2 and do not exist; do not call them.
+- In a browser, put Tiga JSX inside `<Canvas>` from `@solid-tiga/web` (on main; not in 0.0.1-alpha.0 yet): it creates the WebGPU renderer, scene, camera and frame loop, and throws `TIGA_E009` (no WebGPU) or `TIGA_E010` (device lost) to the nearest `<Errored>`. Without it, render into a three object you own: `render(() => <mesh />, rootOf(scene))`. `useFrame`, `useThree`, `extend()`, events and loaders are planned for Phase 2 and do not exist; do not call them.
 - Props: vectors, eulers and colors take `set()` arguments (`position={[1, 2, 3]}`, `scale={2}`, `color="orange"`); `args` are constructor arguments; `attach` names the parent property.
 - Shared resources (one texture on many meshes) go through `solid-tiga/resource`: `createResourceCache` and `useResource`.
 - Every error is a `TigaError` with a code `TIGA_E###`, a fix, and often a hint such as "Did you mean <boxGeometry>?". Look the code up in the errors page before changing code.
@@ -23,7 +23,7 @@ Facts an agent gets wrong without being told:
 ## Examples
 
 - [Demos](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/README.md): five demos in one Vite app: reactive props, keyed list and disposal, shared texture, DOM and Tiga in one file, a planted error
-- [Viewport](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/viewport.jsx): a WebGPU canvas, scene and frame loop set up by hand until `<Canvas>` exists
+- [Viewport](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/viewport.jsx): `<Canvas>` inside `<Errored>` with a retry button, and GPU counters from `onCreated`
 - [Shared texture demo](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/demos/texture.jsx): `useResource` with `<Loading>`, `isPending` and `latest`
 
 ## Source

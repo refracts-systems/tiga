@@ -1,0 +1,217 @@
+import { createRenderEffect, createRoot, createSignal } from "solid-js"
+import { OrthographicCamera, PerspectiveCamera, Scene } from "three"
+import type { WebGPURenderer } from "three/webgpu"
+import { describe, expect, it } from "vitest"
+import { createTestAdapter } from "@solid-tiga/test"
+import { startCanvas, type StartCanvasOptions } from "@solid-tiga/web"
+import { TigaError } from "solid-tiga"
+
+// startCanvas() is <Canvas> without the DOM: the start-up checks, the frame
+// loop, resizing and disposal. These tests drive it with the test adapter and a
+// stand-in renderer, so they cover the order of the checks and what happens on
+// each failure. Real WebGPU drawing is covered by @solid-tiga/test's renderTest().
+
+interface FakeRenderer {
+  backend: { isWebGPUBackend?: boolean }
+  init: () => Promise<void>
+  render: () => void
+  setSize: (width: number, height: number) => void
+  setPixelRatio: (dpr: number) => void
+  dispose: () => void
+  onDeviceLost: (info: { reason: string | null; message: string }) => void
+  log: string[]
+}
+
+function fakeRenderer(webgpu = true): FakeRenderer {
+  const log: string[] = []
+  return {
+    backend: webgpu ? { isWebGPUBackend: true } : {},
+    log,
+    init: async () => void log.push("init"),
+    render: () => void log.push("render"),
+    setSize: (width, height) => void log.push(`size ${width}x${height}`),
+    setPixelRatio: (dpr) => void log.push(`dpr ${dpr}`),
+    dispose: () => void log.push("dispose"),
+    onDeviceLost: () => {},
+  }
+}
+
+const gpuWith = (adapter: object | null): GPU =>
+  ({ requestAdapter: async () => adapter }) as unknown as GPU
+
+function setup(overrides: Partial<StartCanvasOptions> & { renderer?: FakeRenderer } = {}) {
+  const adapter = createTestAdapter()
+  const renderer = overrides.renderer ?? fakeRenderer()
+  const errors: unknown[] = []
+  const created: unknown[] = []
+  const camera = new PerspectiveCamera()
+  let size = { width: 200, height: 100, dpr: 2 }
+  const stop = startCanvas({
+    canvas: {} as HTMLCanvasElement,
+    adapter,
+    gpu: gpuWith({}),
+    scene: new Scene(),
+    camera,
+    size: () => size,
+    createRenderer: () => renderer as unknown as WebGPURenderer,
+    onCreated: (state) => created.push(state),
+    onError: (error) => errors.push(error),
+    ...overrides,
+  })
+  const resize = (next: typeof size): void => {
+    size = next
+    adapter.resize()
+  }
+  return { adapter, renderer, errors, created, camera, stop, resize }
+}
+
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve: (() => void) | undefined
+  const promise = new Promise<void>((done) => (resolve = done))
+  return { promise, resolve: () => resolve?.() }
+}
+
+// Start-up awaits requestAdapter() and init(); let those settle.
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 5; i++) await Promise.resolve()
+}
+
+const codeOf = (error: unknown): string | undefined =>
+  error instanceof TigaError ? error.code : undefined
+
+describe("startCanvas", () => {
+  it("sizes the renderer, calls onCreated, then draws a frame per platform frame", async () => {
+    const t = setup()
+    await settle()
+    expect(t.errors).toEqual([])
+    expect(t.created).toHaveLength(1)
+    expect(t.camera.aspect).toBe(2)
+    expect(t.renderer.log).toEqual(["init", "dpr 2", "size 200x100", "render"])
+    t.adapter.advance(2)
+    expect(t.renderer.log.filter((entry) => entry === "render")).toHaveLength(3)
+    t.stop()
+  })
+
+  it("follows resizes and skips a zero size", async () => {
+    const t = setup()
+    await settle()
+    t.resize({ width: 300, height: 300, dpr: 1 })
+    expect(t.camera.aspect).toBe(1)
+    expect(t.renderer.log).toContain("size 300x300")
+    t.resize({ width: 0, height: 0, dpr: 1 })
+    expect(t.renderer.log).not.toContain("size 0x0")
+    t.stop()
+  })
+
+  it("leaves an orthographic camera's frustum alone", async () => {
+    const camera = new OrthographicCamera(-1, 1, 1, -1)
+    const t = setup({ camera })
+    await settle()
+    expect([camera.left, camera.right]).toEqual([-1, 1])
+    t.stop()
+  })
+
+  it("flushes signal writes before each frame", async () => {
+    const [x, setX] = createSignal(0)
+    let applied = 0
+    const unmount = createRoot((dispose) => {
+      createRenderEffect(x, (value) => {
+        applied = value
+      })
+      return dispose
+    })
+    const renderer = fakeRenderer()
+    const seen: number[] = []
+    renderer.render = () => void seen.push(applied)
+    const t = setup({ renderer })
+    await settle()
+    // Written between frames, with no flush() of its own: the frame must flush it.
+    setX(5)
+    t.adapter.advance()
+    expect(seen).toEqual([0, 5])
+    t.stop()
+    unmount()
+  })
+
+  it("throws TIGA_E009 when the browser has no navigator.gpu", async () => {
+    const t = setup({ gpu: undefined })
+    await settle()
+    expect(t.errors.map(codeOf)).toEqual(["TIGA_E009"])
+    expect(String(t.errors[0])).toContain("no navigator.gpu")
+    expect(t.renderer.log).toEqual([])
+  })
+
+  it("throws TIGA_E009 before creating a renderer when requestAdapter() gives null", async () => {
+    const t = setup({ gpu: gpuWith(null) })
+    await settle()
+    expect(t.errors.map(codeOf)).toEqual(["TIGA_E009"])
+    expect(String(t.errors[0])).toContain("requestAdapter() returned null")
+    expect(t.renderer.log).toEqual([])
+  })
+
+  it("throws TIGA_E009 and disposes the renderer when three falls back to WebGL", async () => {
+    const t = setup({ renderer: fakeRenderer(false) })
+    await settle()
+    expect(t.errors.map(codeOf)).toEqual(["TIGA_E009"])
+    expect(String(t.errors[0])).toContain("fell back to WebGL")
+    expect(t.renderer.log).toEqual(["init", "dispose"])
+    expect(t.created).toEqual([])
+  })
+
+  it("stops the loop and throws TIGA_E010 when the device is lost", async () => {
+    const t = setup()
+    await settle()
+    t.renderer.onDeviceLost({ reason: "unknown", message: "DXGI_ERROR_DEVICE_HUNG" })
+    expect(t.errors.map(codeOf)).toEqual(["TIGA_E010"])
+    expect(String(t.errors[0])).toContain("DXGI_ERROR_DEVICE_HUNG")
+    const renders = t.renderer.log.filter((entry) => entry === "render").length
+    t.adapter.advance(3)
+    expect(t.renderer.log.filter((entry) => entry === "render")).toHaveLength(renders)
+    expect(t.renderer.log.at(-1)).toBe("dispose")
+  })
+
+  it("passes on what init() throws", async () => {
+    const renderer = fakeRenderer()
+    renderer.init = async () => {
+      throw new Error("no device")
+    }
+    const t = setup({ renderer })
+    await settle()
+    expect(t.errors.map(String)).toEqual(["Error: no device"])
+  })
+
+  it("stops drawing and disposes the renderer on stop()", async () => {
+    const t = setup()
+    await settle()
+    t.stop()
+    t.adapter.advance(3)
+    expect(t.renderer.log.filter((entry) => entry === "render")).toHaveLength(1)
+    expect(t.renderer.log.at(-1)).toBe("dispose")
+    t.resize({ width: 50, height: 50, dpr: 1 })
+    expect(t.renderer.log).not.toContain("size 50x50")
+  })
+
+  it("creates no renderer when stopped before the adapter answers", async () => {
+    const t = setup()
+    t.stop()
+    await settle()
+    expect(t.renderer.log).toEqual([])
+    expect(t.created).toEqual([])
+    expect(t.errors).toEqual([])
+  })
+
+  it("disposes the renderer once init() ends when stopped during init()", async () => {
+    const renderer = fakeRenderer()
+    const init = deferred()
+    renderer.init = () => init.promise
+    const t = setup({ renderer })
+    await settle()
+    t.stop()
+    expect(renderer.log).toEqual([])
+    init.resolve()
+    await settle()
+    expect(renderer.log).toEqual(["dispose"])
+    expect(t.created).toEqual([])
+    expect(t.errors).toEqual([])
+  })
+})

@@ -32,9 +32,14 @@
     "build": "tsdown"
   },
   "devDependencies": {
-    "solid-tiga": "workspace:*"
+    "@types/three": "catalog:",
+    "solid-js": "catalog:",
+    "solid-tiga": "workspace:*",
+    "three": "catalog:"
   },
   "peerDependencies": {
-    "solid-tiga": "workspace:*"
+    "solid-js": "catalog:peer",
+    "solid-tiga": "workspace:*",
+    "three": "catalog:peer"
   }
 }

@@ -2,6 +2,14 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### @solid-tiga/web
+
+- `<Canvas>`: a WebGPU canvas whose children are Tiga JSX. It creates the renderer, scene, camera
+  and frame loop, and throws `TIGA_E009` (no WebGPU, or three fell back to WebGL) and `TIGA_E010`
+  (device lost) to the nearest `<Errored>`. `startCanvas()` is the same logic without the DOM.
+
 ## 0.0.1-alpha.0 (2026-12-03)
 
 The first release with code in it: Phase 1 of the [roadmap](docs/roadmap.md). Published to npm

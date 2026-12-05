@@ -23,7 +23,8 @@ Open http://localhost:5173. The counters under the canvas are three's `renderer.
 
 ## Notes
 
-- `src/viewport.jsx` stands in for `<Canvas>`, which lands in Phase 2. It is app code, not an API.
+- `src/viewport.jsx` wraps `<Canvas>` from `@solid-tiga/web` in `<Errored>`, adds the lights, and
+  polls `renderer.info.memory` for the counters.
 - It needs WebGPU. On a laptop with two GPUs, Windows may run the browser on the integrated one;
   if the canvas stays empty or the GPU driver resets, see
   [docs/troubleshooting.md](../../docs/troubleshooting.md).

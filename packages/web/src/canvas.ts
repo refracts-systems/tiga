@@ -1,0 +1,226 @@
+import { createRenderEffect, createSignal, flush, onSettled, untrack } from "solid-js"
+import {
+  render,
+  rootOf,
+  TigaError,
+  type PlatformAdapter,
+  type SurfaceSize,
+  type TigaElement,
+} from "solid-tiga"
+import { Color, PerspectiveCamera, Scene, type Camera, type ColorRepresentation } from "three"
+import { WebGPURenderer } from "three/webgpu"
+import { createWebAdapter } from "./adapter.ts"
+
+// <Canvas>: a <canvas> element, three's WebGPURenderer, a scene, a camera and
+// a frame loop. Its children are Tiga JSX, rendered into the scene under a
+// Solid root this component owns, so unmounting <Canvas> unmounts the scene
+// and Tiga disposes what it made.
+//
+// The start-up order follows what broke in the Phase 1 demos (docs/roadmap.md,
+// "Phase 2 notes"): ask for an adapter before creating the renderer, check
+// that three did not fall back to WebGL, and treat a lost device as an error.
+// startCanvas() holds that logic without touching the DOM, so tests drive it
+// with the test adapter.
+
+/** What <Canvas> made, for `onCreated`. */
+export interface CanvasState {
+  renderer: WebGPURenderer
+  scene: Scene
+  camera: Camera
+}
+
+export interface CanvasProps {
+  /** Tiga JSX: the scene's contents. */
+  children?: TigaElement
+  /** Camera to render with. Default: perspective, 50° fov, at z = 5, looking at the origin. */
+  camera?: Camera
+  /** Scene background. Default: none, so the page shows through. */
+  background?: ColorRepresentation
+  /** Called once the renderer is ready, before the first frame. */
+  onCreated?: (state: CanvasState) => void
+  class?: string
+  id?: string
+  "aria-label"?: string
+}
+
+export interface StartCanvasOptions {
+  canvas: HTMLCanvasElement
+  adapter: Pick<PlatformAdapter, "requestFrame" | "onResize">
+  /** `navigator.gpu`; undefined when the browser has no WebGPU. */
+  gpu: GPU | undefined
+  scene: Scene
+  camera: Camera
+  /** The canvas size in CSS pixels, and the device pixel ratio. */
+  size: () => SurfaceSize
+  /** Default: `new WebGPURenderer({ canvas, antialias: true })`. */
+  createRenderer?: (canvas: HTMLCanvasElement) => WebGPURenderer
+  onCreated?: (state: CanvasState) => void
+  /** Called with TIGA_E009, TIGA_E010, or whatever init() threw. The loop has stopped by then. */
+  onError: (error: unknown) => void
+}
+
+const noop = (): void => {}
+
+/**
+ * Start a renderer and a frame loop on a canvas. Returns a function that stops
+ * the loop and disposes the renderer; it is safe to call before start-up ends.
+ */
+export function startCanvas(options: StartCanvasOptions): () => void {
+  const { canvas, adapter, scene, camera } = options
+  let renderer: WebGPURenderer | undefined
+  let stopped = false
+  let stopFrame = noop
+  let stopResize = noop
+
+  const stop = (): void => {
+    stopped = true
+    stopFrame()
+    stopResize()
+    renderer?.dispose()
+    renderer = undefined
+  }
+
+  const fail = (error: unknown): void => {
+    if (stopped) return
+    stop()
+    options.onError(error)
+  }
+
+  const resize = (): void => {
+    const { width, height, dpr } = options.size()
+    if (!renderer || width === 0 || height === 0) return
+    renderer.setPixelRatio(dpr)
+    renderer.setSize(width, height, false)
+    if (camera instanceof PerspectiveCamera) {
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+    }
+  }
+
+  const frame = (): void => {
+    if (!renderer) return
+    // Signal writes since the last frame reach three before it draws.
+    flush()
+    renderer.render(scene, camera)
+    stopFrame = adapter.requestFrame(frame)
+  }
+
+  const start = async (): Promise<void> => {
+    // Without an adapter three falls back to WebGL without saying so, and
+    // then fails on a canvas that already has a WebGPU context.
+    if (!options.gpu) throw new TigaError("TIGA_E009", "this browser has no navigator.gpu")
+    if (!(await options.gpu.requestAdapter())) {
+      throw new TigaError(
+        "TIGA_E009",
+        "navigator.gpu.requestAdapter() returned null, so the GPU is blocked or unavailable",
+      )
+    }
+    if (stopped) return
+    const next = options.createRenderer?.(canvas) ?? new WebGPURenderer({ canvas, antialias: true })
+    await next.init()
+    // Disposed only once init() is done: stop() during init() leaves it to here.
+    if (stopped) return next.dispose()
+    if (!(next.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) {
+      next.dispose()
+      throw new TigaError("TIGA_E009", "three's WebGPURenderer fell back to WebGL")
+    }
+    renderer = next
+    // A driver reset (a Windows TDR, say) loses the device and the canvas goes blank.
+    next.onDeviceLost = (info) => {
+      fail(new TigaError("TIGA_E010", `${info.reason ?? "unknown reason"}, ${info.message}`))
+    }
+    stopResize = adapter.onResize(resize)
+    resize()
+    options.onCreated?.({ renderer: next, scene, camera })
+    frame()
+  }
+
+  start().catch(fail)
+  return stop
+}
+
+function defaultCamera(): PerspectiveCamera {
+  const camera = new PerspectiveCamera(50, 1, 0.1, 1000)
+  camera.position.set(0, 0, 5)
+  camera.lookAt(0, 0, 0)
+  return camera
+}
+
+/**
+ * A WebGPU canvas whose children are Tiga JSX.
+ *
+ * ```tsx
+ * <Canvas camera={camera} background="#14161c">
+ *   <mesh>
+ *     <boxGeometry />
+ *     <meshStandardMaterial color="orange" />
+ *   </mesh>
+ * </Canvas>
+ * ```
+ *
+ * Start-up and device errors (TIGA_E009, TIGA_E010) are thrown to the nearest
+ * `<Errored>`, which also unmounts the canvas.
+ */
+export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
+  const canvas = document.createElement("canvas")
+  canvas.style.display = "block"
+  canvas.style.width = "100%"
+  canvas.style.height = "100%"
+  // Pointer and touch input goes to the scene, not to page scrolling.
+  canvas.style.touchAction = "none"
+
+  createRenderEffect(
+    () => [props.class, props.id, props["aria-label"]] as const,
+    ([className, id, label]) => {
+      canvas.className = className ?? ""
+      setAttribute(canvas, "id", id)
+      setAttribute(canvas, "aria-label", label)
+    },
+  )
+
+  const scene = new Scene()
+  createRenderEffect(
+    () => props.background,
+    (background) => {
+      scene.background = background === undefined ? null : new Color(background)
+    },
+  )
+  // The camera is read once: swapping cameras is not supported yet.
+  const camera = untrack(() => props.camera) ?? defaultCamera()
+
+  // render() makes a Solid root owned by this component. It must run in the
+  // body: onSettled may not create reactive roots.
+  render(() => props.children as TigaElement, rootOf(scene))
+
+  // An Error, wrapped so the signal stores it rather than calling it.
+  const [failure, setFailure] = createSignal<{ error: unknown } | undefined>(undefined)
+
+  onSettled(() => {
+    const adapter = createWebAdapter(canvas)
+    return startCanvas({
+      canvas,
+      adapter,
+      gpu: "gpu" in navigator ? navigator.gpu : undefined,
+      scene,
+      camera,
+      size: () => ({
+        width: canvas.clientWidth,
+        height: canvas.clientHeight,
+        dpr: globalThis.devicePixelRatio ?? 1,
+      }),
+      onCreated: (state) => props.onCreated?.(state),
+      onError: (error) => setFailure({ error }),
+    })
+  })
+
+  return () => {
+    const failed = failure()
+    if (failed) throw failed.error
+    return canvas
+  }
+}
+
+function setAttribute(element: Element, name: string, value: string | undefined): void {
+  if (value === undefined) element.removeAttribute(name)
+  else element.setAttribute(name, value)
+}
