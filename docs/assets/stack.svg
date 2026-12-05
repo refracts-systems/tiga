@@ -88,7 +88,7 @@
 
   <rect x="500" y="286" width="436" height="44" rx="8" fill="#2a2216" stroke="#f2c94c"/>
   <text x="516" y="305" class="b">L1  Runtime</text>
-  <text x="516" y="322" class="s">&lt;Canvas&gt; and frame loop done; events, loaders nextlt;Canvas&lt;Canvas&gt; and frame loop done; events, loaders nextgt;, frame loop, events done; loaders next</text>
+  <text x="516" y="322" class="s">&lt;Canvas&gt;, frame loop, events done; loaders next</text>
   <rect x="844" y="298" width="80" height="20" rx="10" fill="#f2c94c"/>
   <text x="884" y="312" class="pill" text-anchor="middle" style="fill:#14161c">Phase 2</text>
 
