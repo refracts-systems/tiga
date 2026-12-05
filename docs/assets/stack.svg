@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">Tiga's stack today and the layers planned on top</title>
+  <desc id="desc">Left: a Solid 2 app over solid-js, split into two renderers. @solidjs/web drives the DOM; solid-tiga, a thin renderer of about 4.7 kB gzip, drives real three.js objects, drawn by three's WebGPURenderer on WebGPU. Right: the planned layers, L0 renderer (done), L1 runtime (Phase 2, in progress), L2 devtools (0.2), L3 node materials (0.3), L4 ecosystem, L5 editor, over platform adapters for web, test and NativeScript.</desc>
+  <style>
+    text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #e6e8ee; }
+    .h { font-size: 18px; font-weight: 700; }
+    .sub { font-size: 12px; fill: #9aa3b2; }
+    .b { font-size: 14px; font-weight: 600; }
+    .s { font-size: 12px; fill: #9aa3b2; }
+    .note { font-size: 12.5px; fill: #c3c9d4; }
+    .pill { font-size: 11px; font-weight: 600; }
+    .box { fill: #1c1f27; stroke: #2c313d; }
+  </style>
+
+  <rect width="960" height="520" rx="14" fill="#14161c"/>
+
+  <!-- Left: today's stack -->
+  <text x="24" y="40" class="h">Today: a thin renderer</text>
+  <text x="24" y="60" class="sub">Where solid-tiga sits between your app and the GPU</text>
+
+  <rect x="24" y="78" width="444" height="46" rx="8" class="box"/>
+  <text x="40" y="99" class="b">Your app</text>
+  <text x="40" y="116" class="s">Solid 2 components, signals, stores: one codebase for DOM and 3D</text>
+
+  <rect x="24" y="134" width="444" height="40" rx="8" fill="#1a2233" stroke="#33466b"/>
+  <text x="40" y="159" class="b">solid-js 2</text>
+  <text x="128" y="159" class="s">the reactive graph: a write updates only what read it</text>
+
+  <rect x="24" y="184" width="212" height="28" rx="6" fill="#1a2233" stroke="#6ea8fe"/>
+  <text x="40" y="203" class="b" style="font-size:13px">@solidjs/web</text>
+  <rect x="256" y="184" width="212" height="28" rx="6" fill="#f2994a"/>
+  <text x="272" y="203" class="b" style="font-size:13px;fill:#14161c">solid-tiga</text>
+  <text x="452" y="203" class="pill" style="fill:#14161c" text-anchor="end">≈ 4.7 kB gzip</text>
+
+  <rect x="24" y="222" width="212" height="46" rx="8" class="box"/>
+  <text x="40" y="243" class="b">DOM nodes</text>
+  <text x="40" y="260" class="s">div, input, svg</text>
+  <rect x="256" y="222" width="212" height="46" rx="8" class="box"/>
+  <text x="272" y="243" class="b">three.js objects</text>
+  <text x="272" y="260" class="s">real Mesh, Material, Light</text>
+
+  <rect x="24" y="278" width="212" height="90" rx="8" class="box"/>
+  <text x="40" y="299" class="b">Browser</text>
+  <text x="40" y="316" class="s">layout and paint</text>
+  <rect x="256" y="278" width="212" height="40" rx="8" class="box"/>
+  <text x="272" y="303" class="b">three's WebGPURenderer</text>
+  <rect x="256" y="328" width="212" height="40" rx="8" class="box"/>
+  <text x="272" y="346" class="b">WebGPU</text>
+  <text x="272" y="361" class="s">browser, Dawn, NativeScript</text>
+
+  <text x="24" y="398" class="note">• solid-tiga builds three objects and sets one property when a signal</text>
+  <text x="24" y="416" class="note">  changes. No virtual DOM, no diffing, no component re-render.</text>
+  <text x="24" y="440" class="note">• It does for three.js what @solidjs/web does for the DOM, and</text>
+  <text x="24" y="458" class="note">  @solid-tiga/vite lets one .jsx file hold both kinds of tags.</text>
+  <text x="24" y="482" class="note">• It imports nothing from a platform: browser, test and device code</text>
+  <text x="24" y="500" class="note">  live in adapter packages.</text>
+
+  <!-- Divider -->
+  <line x1="484" y1="24" x2="484" y2="496" stroke="#2c313d"/>
+
+  <!-- Right: planned layers -->
+  <text x="500" y="40" class="h">Planned: layers on top</text>
+  <text x="500" y="60" class="sub">Each phase ends when its exit check passes (docs/roadmap.md)</text>
+
+  <rect x="500" y="78" width="436" height="44" rx="8" class="box" stroke-dasharray="4 4"/>
+  <text x="516" y="97" class="b">L5  Editor</text>
+  <text x="516" y="114" class="s">a scene editor built from the devtools panels</text>
+  <rect x="844" y="90" width="80" height="20" rx="10" fill="#2a2f3a"/>
+  <text x="884" y="104" class="pill" text-anchor="middle" style="fill:#9aa3b2">long term</text>
+
+  <rect x="500" y="130" width="436" height="44" rx="8" class="box" stroke-dasharray="4 4"/>
+  <text x="516" y="149" class="b">L4  Ecosystem</text>
+  <text x="516" y="166" class="s">helpers, physics, post, @solid-tiga/tanstack</text>
+  <rect x="844" y="142" width="80" height="20" rx="10" fill="#2a2f3a"/>
+  <text x="884" y="156" class="pill" text-anchor="middle" style="fill:#9aa3b2">later</text>
+
+  <rect x="500" y="182" width="436" height="44" rx="8" class="box" stroke-dasharray="4 4"/>
+  <text x="516" y="201" class="b">L3  Node materials</text>
+  <text x="516" y="218" class="s">TSL and TypeGPU as reactive JSX, compute</text>
+  <rect x="844" y="194" width="80" height="20" rx="10" fill="#2a2f3a"/>
+  <text x="884" y="208" class="pill" text-anchor="middle" style="fill:#9aa3b2">0.3</text>
+
+  <rect x="500" y="234" width="436" height="44" rx="8" class="box" stroke-dasharray="4 4"/>
+  <text x="516" y="253" class="b">L2  Devtools</text>
+  <text x="516" y="270" class="s">scene tree, inspector, profiler, leak check, tiga-mcp</text>
+  <rect x="844" y="246" width="80" height="20" rx="10" fill="#2a2f3a"/>
+  <text x="884" y="260" class="pill" text-anchor="middle" style="fill:#9aa3b2">0.2</text>
+
+  <rect x="500" y="286" width="436" height="44" rx="8" fill="#2a2216" stroke="#f2c94c"/>
+  <text x="516" y="305" class="b">L1  Runtime</text>
+  <text x="516" y="322" class="s">&lt;Canvas&gt; and frame loop done; events, loaders next</text>
+  <rect x="844" y="298" width="80" height="20" rx="10" fill="#f2c94c"/>
+  <text x="884" y="312" class="pill" text-anchor="middle" style="fill:#14161c">Phase 2</text>
+
+  <rect x="500" y="338" width="436" height="44" rx="8" fill="#16261d" stroke="#5fd38d"/>
+  <text x="516" y="357" class="b">L0  Renderer</text>
+  <text x="516" y="374" class="s">props, args, attach, disposal, coded errors</text>
+  <rect x="844" y="350" width="80" height="20" rx="10" fill="#5fd38d"/>
+  <text x="884" y="364" class="pill" text-anchor="middle" style="fill:#14161c">done</text>
+
+  <text x="500" y="410" class="b" style="font-size:13px">Platform adapters</text>
+  <rect x="500" y="420" width="136" height="40" rx="8" fill="#16261d" stroke="#5fd38d"/>
+  <text x="516" y="439" class="b" style="font-size:13px">web</text>
+  <text x="516" y="453" class="s" style="font-size:11px">&lt;Canvas&gt;, done</text>
+  <rect x="650" y="420" width="136" height="40" rx="8" fill="#16261d" stroke="#5fd38d"/>
+  <text x="666" y="439" class="b" style="font-size:13px">test</text>
+  <text x="666" y="453" class="s" style="font-size:11px">Dawn in Node, done</text>
+  <rect x="800" y="420" width="136" height="40" rx="8" class="box" stroke-dasharray="4 4"/>
+  <text x="816" y="439" class="b" style="font-size:13px">nativescript</text>
+  <text x="816" y="453" class="s" style="font-size:11px">iOS, Android: Phase 4</text>
+
+  <text x="500" y="490" class="s">Solid line: built. Dashed: planned.</text>
+</svg>

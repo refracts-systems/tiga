@@ -3,6 +3,10 @@
 A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on `@solidjs/universal`,
 WebGPU first. "Tiga" is Indonesian for "three".
 
+<p align="center">
+  <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 4.7 kB gzip, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime in Phase 2, L2 devtools, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
+</p>
+
 > **Status: alpha, 0.0.1-alpha.0.** Phase 1 is done: the renderer core, resources, headless tests
 > and the Vite plugin work and are tested. Phase 2 has started: `<Canvas>`, the frame loop
 > and `useFrame` are on main (not yet on npm); events and loaders are next. Expect breaking changes. See [docs/roadmap.md](docs/roadmap.md) and
