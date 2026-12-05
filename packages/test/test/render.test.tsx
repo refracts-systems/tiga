@@ -17,7 +17,9 @@ function solidTexture(r: number, g: number, b: number): Texture {
   return texture
 }
 
-describe("renderTest", () => {
+// The first renderTest() in a run loads Dawn and compiles shaders; on CI's
+// software Vulkan (lavapipe) that took 1 to 5 s, past Vitest's 5 s default.
+describe("renderTest", { timeout: 30_000 }, () => {
   it("draws a JSX scene and reads its pixels back", async () => {
     const t = await renderTest(
       () => (
