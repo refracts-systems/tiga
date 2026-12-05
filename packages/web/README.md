@@ -6,7 +6,7 @@ a camera and a frame loop, and renders its Tiga JSX children into the scene.
 `createWebAdapter(canvas)` gives a WebGPU surface, resize events, pointer input,
 `requestAnimationFrame` scheduling and asset loading.
 
-> **Alpha.** `<Canvas>` is on main and not yet in an npm release; 0.0.1-alpha.0 has only
+> **Alpha.** `<Canvas>` needs 0.0.1-alpha.1 or later; 0.0.1-alpha.0 had only
 > `createWebAdapter`. Expect breaking changes.
 
 ```sh

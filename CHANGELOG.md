@@ -2,7 +2,10 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.0.1-alpha.1 (2026-12-05)
+
+Phase 2 begins: a canvas and a frame loop. Published to npm under the `next` tag; `latest` stays
+on the 0.0.0 placeholder.
 
 ### solid-tiga
 
@@ -21,6 +24,12 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `<Canvas>`: a WebGPU canvas whose children are Tiga JSX. It creates the renderer, scene, camera
   and frame loop, and throws `TIGA_E009` (no WebGPU, or three fell back to WebGL) and `TIGA_E010`
   (device lost) to the nearest `<Errored>`. `startCanvas()` is the same logic without the DOM.
+
+### Repo
+
+- The demos run on `<Canvas>`; the props demo spins with `useFrame`.
+- A stack diagram in the README, a Phase 2 checklist in the roadmap, and docs for agents on
+  `ref` (it gets Tiga's node: the three object is `node.object`).
 
 ## 0.0.1-alpha.0 (2026-12-03)
 
