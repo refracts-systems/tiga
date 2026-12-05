@@ -4,6 +4,17 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased
 
+### solid-tiga
+
+- `useLoader(Loader, url, { extend, retries, delay })` loads a file with any three loader class.
+  The result is pending for `<Loading>`, shared per URL and loader, and disposed with its last user,
+  geometries, materials and textures of a glTF included. Failures retry twice with backoff (HTTP 4xx
+  is not retried), then throw `TIGA_E016`. Also `loadWithRetry()` and `disposeLoaded()` from
+  `solid-tiga/resource`.
+- Fix: a node that Solid inserted again after Tiga had disposed it (an `<Errored>` reset showing a
+  `<Loading>` boundary's last content) lost its pointer events, and a mesh lost its geometry and
+  material links. Disposal now keeps the subtree whole and a re-insert revives it.
+
 ### @solid-tiga/web
 
 - GPU reset guard: when the device is lost by the driver (any reason but `destroyed`), or a start
@@ -16,6 +27,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
 ### Repo
 
 - The demos show "Try anyway" on `TIGA_E015`.
+- Demo "glTF model": `useLoader(GLTFLoader)`, click a part to select it, orbit controls, and a
+  missing file for `TIGA_E016`. `scripts/make-robot.ts` writes its model.
 - Troubleshooting: why the start-up checks pass on a GPU whose driver hangs, and how to move the
   Claude desktop app (or any app that embeds a browser) to the discrete GPU.
 

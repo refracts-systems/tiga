@@ -57,7 +57,9 @@ Phase 1 is done.
 - [x] Pointer events and raycasting: `onClick`, hover, `onPointerMissed`, `stopPropagation()`,
       R3F order, a 6 px click threshold. Tested without a GPU in
       `packages/tiga/test/events.test.tsx`; `renderTest().click()` drives them in pixel tests
-- [ ] Loaders with retry (`useLoader`, textures, glTF) on `solid-tiga/resource`
+- [x] Loaders with retry: `useLoader(Loader, url)` on `solid-tiga/resource`, shared per URL,
+      disposed with the last user, `TIGA_E016` after the last retry. Tested in Node with three's
+      GLTFLoader in `packages/tiga/test/loader.test.tsx`; demo `#model`
 - [ ] Exit check: a glTF model with orbit controls and click-to-select, using only Tiga's API
 
 ## Phase 2 notes

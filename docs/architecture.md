@@ -61,7 +61,9 @@ platform package. All packages release at one version.
   counts references per key and disposes a value one microtask after the count reaches zero, so a
   same-tick remount keeps it; a value that arrives after every user left is disposed on arrival.
   `useResource(cache, key)` takes a reference inside the current owner and releases it when the
-  owner goes or the key changes, after the new value has landed. The cache imports neither Solid
+  owner goes or the key changes, after the new value has landed. `useLoader(Loader, url)` is one
+  cache per three loader class, keyed by URL, whose load retries with backoff and whose disposal
+  frees a glTF result's geometries, materials and textures. The cache imports neither Solid
   nor three.
 
 ## Platform adapters (L1)

@@ -258,6 +258,29 @@ describe("pointer events", () => {
     expect(log).toEqual([])
   })
 
+  it("handles events on a node inserted again after its disposal", async () => {
+    const clicks: string[] = []
+    const [shown, setShown] = createSignal(true)
+    // One JSX node, held: <Show> removes it and inserts the same node again.
+    const held = (
+      <mesh name="held" onClick={() => clicks.push("held")}>
+        <boxGeometry />
+      </mesh>
+    )
+    const t = setup(() => <Show when={shown()}>{held}</Show>)
+    t.click()
+    setShown(false)
+    flush()
+    // Let the disposal microtask run before the node comes back.
+    await Promise.resolve()
+    setShown(true)
+    flush()
+    const mesh = t.scene.getObjectByName("held") as Mesh
+    expect(mesh.geometry).toBeInstanceOf(BoxGeometry)
+    t.click()
+    expect(clicks).toEqual(["held", "held"])
+  })
+
   it("skips invisible objects and objects without handlers", () => {
     const hits: string[] = []
     const [hidden, setHidden] = createSignal(false)

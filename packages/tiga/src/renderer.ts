@@ -21,13 +21,15 @@ export const stats: {
   recreated: number
   disposed: number
   cancelledDisposals: number
-} = { created: 0, recreated: 0, disposed: 0, cancelledDisposals: 0 }
+  revived: number
+} = { created: 0, recreated: 0, disposed: 0, cancelledDisposals: 0, revived: 0 }
 
 export function resetStats(): void {
   stats.created = 0
   stats.recreated = 0
   stats.disposed = 0
   stats.cancelledDisposals = 0
+  stats.revived = 0
 }
 
 /** Where a child went: a property it replaced, or what a function attach returned. */
@@ -51,6 +53,8 @@ export class Instance {
   props: Record<string, unknown> = {}
   attachment: Attachment | undefined = undefined
   pendingDispose = false
+  /** Disposed, but kept whole: Solid may insert the same node again (see revive()). */
+  disposed = false
   /** False for <primitive>: Tiga did not build the object, so it never disposes it. */
   owned = true
   /** onClick, onPointerOver and the rest. Kept here; three never sees them. */
@@ -200,9 +204,14 @@ function unlink(child: Instance): void {
 }
 
 /** Release what this subtree created. Objects Tiga did not construct are left alone. */
+// The subtree keeps its shape: children stay linked to their parents, and the
+// root was unlinked by removeNode. Solid can insert a removed node again after
+// this ran (an <Errored> reset shows the last content of a <Loading> again),
+// and revive() then needs the node whole.
 function disposeTree(instance: Instance): void {
   for (const child of instance.children) disposeTree(child)
-  unlink(instance)
+  if (instance.disposed) return
+  instance.disposed = true
   if (
     instance.owned &&
     typeof instance.object?.dispose === "function" &&
@@ -212,8 +221,19 @@ function disposeTree(instance: Instance): void {
     stats.disposed++
   }
   interactive.delete(instance)
-  instance.children = []
-  instance.parent = undefined
+}
+
+/**
+ * A disposed node was inserted again: register its handlers again. three
+ * uploads a disposed geometry, material or texture anew the next time it is
+ * drawn, so the objects themselves need nothing.
+ */
+function revive(instance: Instance): void {
+  if (!instance.disposed) return
+  instance.disposed = false
+  stats.revived++
+  if (Object.keys(instance.handlers).length > 0) interactive.add(instance)
+  for (const child of instance.children) revive(child)
 }
 
 // removeNode() is not "gone forever": a held JSX node can be inserted again.
@@ -436,6 +456,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
       node.pendingDispose = false
       stats.cancelledDisposals++
     }
+    revive(node)
     if (node.parent) {
       const old = node.parent.children
       old.splice(old.indexOf(node), 1)
