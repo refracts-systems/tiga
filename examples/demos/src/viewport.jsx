@@ -4,9 +4,11 @@
 // under a root it owns, so switching demos unmounts one scene and Tiga
 // disposes what it made: the counters show that.
 //
-// <Errored> catches TIGA_E009 (no WebGPU) and TIGA_E010 (device lost).
+// <Errored> catches TIGA_E009 (no WebGPU), TIGA_E010 (device lost) and
+// TIGA_E015 (this GPU reset recently). For E015, Retry would refuse again, so
+// "Try anyway" clears the record first.
 import { createSignal, Errored, onSettled } from "solid-js"
-import { Canvas } from "@solid-tiga/web"
+import { Canvas, clearGpuResets } from "@solid-tiga/web"
 import { PerspectiveCamera } from "three"
 
 const sameCounts = (a, b) => a.geometries === b.geometries && a.textures === b.textures
@@ -33,9 +35,21 @@ export function Viewport(props) {
         fallback={(error, reset) => (
           <div class="canvas-failure">
             <strong class="failure">{String(error()?.message ?? error())}</strong>
-            <button type="button" onClick={reset}>
-              Retry
-            </button>
+            {error()?.code === "TIGA_E015" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  clearGpuResets()
+                  reset()
+                }}
+              >
+                Try anyway
+              </button>
+            ) : (
+              <button type="button" onClick={reset}>
+                Retry
+              </button>
+            )}
           </div>
         )}
       >

@@ -22,6 +22,20 @@ for the session (`chrome://gpu` shows "GPU process crashed too many times"), and
 2. Quit the browser completely and start it again; the session that crashed keeps acceleration off.
 3. Optional: update the integrated GPU's driver.
 
+**Why `<Canvas>` starts anyway.** Its checks find WebGPU missing, not a driver that hangs. On this
+laptop `requestAdapter()` returns a normal adapter (`vendor: "amd", architecture: "gcn-5"`, not a
+fallback), Chrome's GPU blocklist does not block the driver, and `init()` succeeds; the GPU hangs
+only once it has work. No browser API reports that in advance. `<Canvas>` limits the damage
+instead: after a reset it refuses that adapter for an hour with [`TIGA_E015`](errors.md#tiga_e015),
+so reloads and hot updates do not hang the machine again and again.
+
+**Apps that embed a browser.** Electron apps, such as the Claude desktop app's browser pane, have
+their own entry in the Windows graphics settings, separate from Chrome's. If they are not listed
+they run on the integrated GPU even when Chrome is set to High performance. For an app from the
+Microsoft Store (MSIX), choose **Add an app → Microsoft Store app**, pick it, set **High
+performance**, and restart the app. Check which GPU a page gets without drawing anything:
+`(await navigator.gpu.requestAdapter()).info` in its console.
+
 `requestAdapter({ powerPreference: "high-performance" })` does not help here: Chrome ignores the
 option on Windows ([crbug.com/369219127](https://crbug.com/369219127)).
 

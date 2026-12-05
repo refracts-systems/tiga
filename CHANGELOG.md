@@ -2,6 +2,23 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### @solid-tiga/web
+
+- GPU reset guard: when the device is lost by the driver (any reason but `destroyed`), or a start
+  never got through its first two seconds of frames because the page died, `<Canvas>` records the
+  adapter in localStorage. For an hour it then throws `TIGA_E015` on that adapter instead of
+  handing the driver the same work, so a reload or a hot update does not hang the GPU again.
+  `clearGpuResets()` forgets the record; `startCanvas()` takes `resetLog` and `now`.
+- `TIGA_E009` and `TIGA_E010` name the adapter, such as `amd gcn-5`.
+
+### Repo
+
+- The demos show "Try anyway" on `TIGA_E015`.
+- Troubleshooting: why the start-up checks pass on a GPU whose driver hangs, and how to move the
+  Claude desktop app (or any app that embeds a browser) to the discrete GPU.
+
 ## 0.0.1-alpha.2 (2026-12-05)
 
 Phase 2 continues: classes and objects from outside the catalogue, and pointer events. Published

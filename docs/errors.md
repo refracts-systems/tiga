@@ -105,6 +105,19 @@ is read while the component is set up.
 Fix: render the component inside `<Canvas>` (or `renderTest()` in a test), and call the hook in
 the component body.
 
+## TIGA_E015
+
+**`<Canvas>` did not start because this GPU reset recently.** The message names the adapter, as
+Chrome reports it (`amd gcn-5`), and how long ago. A reset is a device loss caused by the driver,
+or a start whose page died before two seconds of frames. `<Canvas>` records both in localStorage,
+because a driver that hung once usually hangs again on the same work, and every hang freezes the
+machine for seconds and brings Chrome closer to turning hardware acceleration off.
+
+Fix: give the browser the discrete GPU (see
+[troubleshooting](troubleshooting.md#the-canvas-stays-empty-and-the-gpu-driver-resets-laptops-with-two-gpus)),
+then call `clearGpuResets()` from `@solid-tiga/web` and reset the `<Errored>`. The record expires
+after an hour. The demos' "Try anyway" button does both.
+
 ## TIGA_E012
 
 **An attach path runs into nothing.** `attach="material.map"` walks the parent's `material`, then

@@ -3,7 +3,12 @@ import { OrthographicCamera, PerspectiveCamera, Scene } from "three"
 import type { WebGPURenderer } from "three/webgpu"
 import { describe, expect, it } from "vitest"
 import { createTestAdapter } from "@solid-tiga/test"
-import { startCanvas, type StartCanvasOptions } from "@solid-tiga/web"
+import {
+  clearGpuResets,
+  memoryGpuResetLog,
+  startCanvas,
+  type StartCanvasOptions,
+} from "@solid-tiga/web"
 import { createFrameLoop, TigaError } from "solid-tiga"
 
 // startCanvas() is <Canvas> without the DOM: the start-up checks, the frame
@@ -259,5 +264,92 @@ describe("startCanvas", () => {
     t.adapter.pointer({ type: "down", x: 100, y: 50 })
     t.adapter.pointer({ type: "up", x: 100, y: 50 })
     expect(missed).toHaveLength(1)
+  })
+})
+
+// An adapter as Chrome reports a Radeon integrated GPU.
+const amd = { info: { vendor: "amd", architecture: "gcn-5", device: "" } }
+const lose = (t: ReturnType<typeof setup>, reason = "unknown"): void =>
+  t.renderer.onDeviceLost({ reason, message: "DXGI_ERROR_DEVICE_HUNG" })
+
+describe("GPU reset guard", () => {
+  it("names the adapter in TIGA_E010 and refuses that adapter with TIGA_E015 next time", async () => {
+    const resetLog = memoryGpuResetLog()
+    let now = 1_000_000
+    const first = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    first.adapter.advance()
+    lose(first)
+    expect(String(first.errors[0])).toContain("(adapter: amd gcn-5)")
+
+    now += 5 * 60_000
+    const second = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    expect(second.errors.map(codeOf)).toEqual(["TIGA_E015"])
+    expect(String(second.errors[0])).toContain("amd gcn-5 reset 5 min ago")
+    // Refused before any GPU work: no renderer was created.
+    expect(second.renderer.log).toEqual([])
+  })
+
+  it("starts again after clearGpuResets() or once the hour is over", async () => {
+    const resetLog = memoryGpuResetLog()
+    let now = 1_000_000
+    const first = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    lose(first)
+
+    clearGpuResets(resetLog)
+    const cleared = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    expect(cleared.errors).toEqual([])
+    lose(cleared)
+
+    now += 61 * 60_000
+    const later = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    expect(later.errors).toEqual([])
+    later.stop()
+  })
+
+  it("does not count our own dispose as a reset", async () => {
+    const resetLog = memoryGpuResetLog()
+    const first = setup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    lose(first, "destroyed")
+    const second = setup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    expect(second.errors).toEqual([])
+    second.stop()
+  })
+
+  it("counts a start the page never finished, and not one that ran two seconds", async () => {
+    const resetLog = memoryGpuResetLog()
+    // A page that died mid-start: it saved its start and never stopped.
+    setup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    const next = setup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    expect(next.errors.map(codeOf)).toEqual(["TIGA_E015"])
+
+    const healthyLog = memoryGpuResetLog()
+    const healthy = setup({ gpu: gpuWith(amd), resetLog: healthyLog })
+    await settle()
+    healthy.adapter.advance(125)
+    expect(healthyLog.load().starting).toBeUndefined()
+    const after = setup({ gpu: gpuWith(amd), resetLog: healthyLog })
+    await settle()
+    expect(after.errors).toEqual([])
+    after.stop()
+  })
+
+  it("clears its start on a clean stop", async () => {
+    const resetLog = memoryGpuResetLog()
+    const first = setup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    first.stop()
+    const second = setup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    expect(second.errors).toEqual([])
+    second.stop()
   })
 })
