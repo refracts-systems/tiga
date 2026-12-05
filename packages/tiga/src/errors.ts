@@ -25,6 +25,7 @@ export type ErrorCode =
   | "TIGA_E013"
   | "TIGA_E014"
   | "TIGA_E015"
+  | "TIGA_E016"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -86,6 +87,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E015: (what) => ({
     message: `<Canvas> did not start: the GPU ${what}, and starting again may hang it`,
     fix: "Give the browser the high-performance GPU in the OS graphics settings (docs/troubleshooting.md), then call clearGpuResets() from @solid-tiga/web and retry. The record expires after an hour.",
+  }),
+  TIGA_E016: (what) => ({
+    message: what,
+    fix: "Check the URL and that the server sends the file (open it in the browser). Inside <Errored>, call reset to load it again.",
   }),
 }
 

@@ -33,6 +33,12 @@ export {
   type SubscribeOptions,
 } from "./loop.ts"
 export { useFrame, useThree, withTiga, type TigaState } from "./context.ts"
+export {
+  useLoader,
+  type LoadedBy,
+  type LoaderClass,
+  type LoaderOptions,
+} from "./resource/loader.ts"
 export { createEvents, type EventsOptions, type ThreeEvent, type TigaEvents } from "./events.ts"
 export { eventNames, type EventName } from "./event-names.ts"
 export type { PlatformAdapter, Surface, SurfaceSize, TigaPointerInput } from "./platform.ts"

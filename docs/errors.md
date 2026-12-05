@@ -105,19 +105,6 @@ is read while the component is set up.
 Fix: render the component inside `<Canvas>` (or `renderTest()` in a test), and call the hook in
 the component body.
 
-## TIGA_E015
-
-**`<Canvas>` did not start because this GPU reset recently.** The message names the adapter, as
-Chrome reports it (`amd gcn-5`), and how long ago. A reset is a device loss caused by the driver,
-or a start whose page died before two seconds of frames. `<Canvas>` records both in localStorage,
-because a driver that hung once usually hangs again on the same work, and every hang freezes the
-machine for seconds and brings Chrome closer to turning hardware acceleration off.
-
-Fix: give the browser the discrete GPU (see
-[troubleshooting](troubleshooting.md#the-canvas-stays-empty-and-the-gpu-driver-resets-laptops-with-two-gpus)),
-then call `clearGpuResets()` from `@solid-tiga/web` and reset the `<Errored>`. The record expires
-after an hour. The demos' "Try anyway" button does both.
-
 ## TIGA_E012
 
 **An attach path runs into nothing.** `attach="material.map"` walks the parent's `material`, then
@@ -143,3 +130,26 @@ such as a named import from the wrong path, or an instance instead of its constr
 
 Fix: pass constructors by name: `extend({ OrbitControls })` with
 `import { OrbitControls } from "three/addons/controls/OrbitControls.js"`.
+
+## TIGA_E015
+
+**`<Canvas>` did not start because this GPU reset recently.** The message names the adapter, as
+Chrome reports it (`amd gcn-5`), and how long ago. A reset is a device loss caused by the driver,
+or a start whose page died before two seconds of frames. `<Canvas>` records both in localStorage,
+because a driver that hung once usually hangs again on the same work, and every hang freezes the
+machine for seconds and brings Chrome closer to turning hardware acceleration off.
+
+Fix: give the browser the discrete GPU (see
+[troubleshooting](troubleshooting.md#the-canvas-stays-empty-and-the-gpu-driver-resets-laptops-with-two-gpus)),
+then call `clearGpuResets()` from `@solid-tiga/web` and reset the `<Errored>`. The record expires
+after an hour. The demos' "Try anyway" button does both.
+
+## TIGA_E016
+
+**A loader could not load a file**, after every retry. The message names the loader class, the
+URL, the number of attempts and the last error, which is also `error.cause`. `useLoader()` tries
+three times with backoff by default; an HTTP 4xx other than 408 and 429 fails at once. A dev server
+that answers a missing file with `index.html` makes the loader fail to parse instead.
+
+Fix: check the URL and that the server sends the file (open it in the browser). Inside
+`<Errored>`, call `reset` to load it again; the failed load has left the cache.
