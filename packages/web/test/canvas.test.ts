@@ -4,7 +4,7 @@ import type { WebGPURenderer } from "three/webgpu"
 import { describe, expect, it } from "vitest"
 import { createTestAdapter } from "@solid-tiga/test"
 import { startCanvas, type StartCanvasOptions } from "@solid-tiga/web"
-import { TigaError } from "solid-tiga"
+import { createFrameLoop, TigaError } from "solid-tiga"
 
 // startCanvas() is <Canvas> without the DOM: the start-up checks, the frame
 // loop, resizing and disposal. These tests drive it with the test adapter and a
@@ -80,14 +80,15 @@ const codeOf = (error: unknown): string | undefined =>
   error instanceof TigaError ? error.code : undefined
 
 describe("startCanvas", () => {
-  it("sizes the renderer, calls onCreated, then draws a frame per platform frame", async () => {
+  it("sizes the renderer, calls onCreated, then draws once per platform frame", async () => {
     const t = setup()
     await settle()
     expect(t.errors).toEqual([])
     expect(t.created).toHaveLength(1)
     expect(t.camera.aspect).toBe(2)
-    expect(t.renderer.log).toEqual(["init", "dpr 2", "size 200x100", "render"])
-    t.adapter.advance(2)
+    // The first frame waits for the platform, which supplies its timestamp.
+    expect(t.renderer.log).toEqual(["init", "dpr 2", "size 200x100"])
+    t.adapter.advance(3)
     expect(t.renderer.log.filter((entry) => entry === "render")).toHaveLength(3)
     t.stop()
   })
@@ -125,6 +126,7 @@ describe("startCanvas", () => {
     renderer.render = () => void seen.push(applied)
     const t = setup({ renderer })
     await settle()
+    t.adapter.advance()
     // Written between frames, with no flush() of its own: the frame must flush it.
     setX(5)
     t.adapter.advance()
@@ -161,6 +163,7 @@ describe("startCanvas", () => {
   it("stops the loop and throws TIGA_E010 when the device is lost", async () => {
     const t = setup()
     await settle()
+    t.adapter.advance()
     t.renderer.onDeviceLost({ reason: "unknown", message: "DXGI_ERROR_DEVICE_HUNG" })
     expect(t.errors.map(codeOf)).toEqual(["TIGA_E010"])
     expect(String(t.errors[0])).toContain("DXGI_ERROR_DEVICE_HUNG")
@@ -183,6 +186,7 @@ describe("startCanvas", () => {
   it("stops drawing and disposes the renderer on stop()", async () => {
     const t = setup()
     await settle()
+    t.adapter.advance()
     t.stop()
     t.adapter.advance(3)
     expect(t.renderer.log.filter((entry) => entry === "render")).toHaveLength(1)
@@ -213,5 +217,34 @@ describe("startCanvas", () => {
     expect(renderer.log).toEqual(["dispose"])
     expect(t.created).toEqual([])
     expect(t.errors).toEqual([])
+  })
+
+  it("runs the loop it is given, and a render subscriber replaces the draw", async () => {
+    const loop = createFrameLoop()
+    const phases: string[] = []
+    loop.subscribe(() => void phases.push("update"))
+    const t = setup({ loop })
+    await settle()
+    t.adapter.advance()
+    expect(phases).toEqual(["update"])
+    expect(t.renderer.log.at(-1)).toBe("render")
+    const stopTakeover = loop.subscribe(() => void phases.push("render"), { phase: "render" })
+    t.adapter.advance()
+    expect(phases).toEqual(["update", "update", "render"])
+    expect(t.renderer.log.filter((entry) => entry === "render")).toHaveLength(1)
+    stopTakeover()
+    t.stop()
+  })
+
+  it("stops and reports an error thrown by a frame callback", async () => {
+    const loop = createFrameLoop()
+    loop.subscribe(() => {
+      throw new Error("bad frame")
+    })
+    const t = setup({ loop })
+    await settle()
+    t.adapter.advance(3)
+    expect(t.errors.map(String)).toEqual(["Error: bad frame"])
+    expect(t.renderer.log.at(-1)).toBe("dispose")
   })
 })

@@ -4,7 +4,8 @@ A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on
 `@solidjs/universal`, WebGPU first. Part of [Tiga](https://github.com/refracts-systems/tiga).
 
 > **Alpha.** Phase 1 of the roadmap is done: the renderer, coded errors and shared resources.
-> `<Canvas>`, the frame loop, events and loaders arrive in Phase 2. Expect breaking changes.
+> On main, not yet in a release: `useFrame`, `useThree` and the frame loop. Events and loaders
+> arrive later in Phase 2. Expect breaking changes.
 
 ```sh
 npm install solid-tiga@next solid-js @solidjs/universal three

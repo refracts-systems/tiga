@@ -20,6 +20,7 @@ export type ErrorCode =
   | "TIGA_E008"
   | "TIGA_E009"
   | "TIGA_E010"
+  | "TIGA_E011"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -61,6 +62,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E010: (reason) => ({
     message: `the GPU device was lost: ${reason}`,
     fix: "Remount the <Canvas> (wrap it in <Errored> and call reset) or reload the page. If it repeats, the driver is resetting: see docs/troubleshooting.md.",
+  }),
+  TIGA_E011: (hook) => ({
+    message: `${hook} was called outside a <Canvas>`,
+    fix: "Call it while setting up a component rendered inside <Canvas> or renderTest(), not in an event handler, effect or timer.",
   }),
 }
 

@@ -87,6 +87,13 @@ adapter; `<Canvas>` adds the `<canvas>` element around it.
 `fixed` step. A signal written in `update` then reaches three before `late` reads it. Flushing only
 before `render` leaves `late` one frame behind, the lag reproduced in solid-three#79.
 
+`createFrameLoop()` (`packages/tiga/src/loop.ts`) owns no clock and no renderer. A platform calls
+`loop.tick(now, draw)` from its own frame callback: `<Canvas>` from `requestAnimationFrame`,
+`renderTest()` from `advance()` on a fixed clock. `useFrame(callback, phase)` subscribes for as
+long as the calling component lives, and `useThree()` returns the scene, camera, renderer and
+loop; both read a context that `withTiga()` provides. `fixed` runs at most 5 steps a frame and drops
+the rest of a backlog, so a background tab does not come back to a burst of physics.
+
 ## What Tiga takes from Solid 2's graph
 
 | Solid 2 structure | What Tiga uses it for                                                                                                | Phase |

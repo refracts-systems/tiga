@@ -1,7 +1,9 @@
 import { createSignal, Loading } from "solid-js"
-import { DataTexture, RGBAFormat, type Texture } from "three"
+import { useFrame } from "solid-tiga"
+import { DataTexture, RGBAFormat, type Mesh, type Texture } from "three"
 import { describe, expect, it } from "vitest"
 import { renderTest } from "@solid-tiga/test"
+import type { TigaElement } from "solid-tiga"
 import { createResourceCache, useResource } from "solid-tiga/resource"
 
 // These tests draw real frames on Dawn (the `webgpu` package): on the GPU when
@@ -15,6 +17,21 @@ function solidTexture(r: number, g: number, b: number): Texture {
   const texture = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1, RGBAFormat)
   texture.needsUpdate = true
   return texture
+}
+
+// Slides the box right by 1.5 units a second; after one second of frames it
+// has left the centre.
+function Slider(): TigaElement {
+  let mesh: Mesh | undefined
+  useFrame(({ delta }) => {
+    if (mesh) mesh.position.x += 1.5 * delta
+  })
+  return (
+    <mesh ref={(node) => (mesh = node.object)}>
+      <boxGeometry />
+      <meshBasicMaterial color="red" />
+    </mesh>
+  )
 }
 
 // The first renderTest() in a run loads Dawn and compiles shaders; on CI's
@@ -63,6 +80,20 @@ describe("renderTest", { timeout: 30_000 }, () => {
     await t.render()
     expect(t.pixel(0.5, 0.5)).toEqual(red)
     setX(3)
+    await t.render()
+    expect(t.pixel(0.5, 0.5)).toEqual([0, 0, 0, 255])
+    await t.dispose()
+  })
+
+  it("runs useFrame on advance() and draws what it moved", async () => {
+    const t = await renderTest(() => <Slider />)
+    await t.render()
+    expect(t.pixel(0.5, 0.5)).toEqual(red)
+    t.advance(61)
+    expect(t.loop.state.frame).toBe(61)
+    expect(t.snapshot()).toBe(
+      "mesh geometry=BoxGeometry material=MeshBasicMaterial position=[1.5, 0, 0]",
+    )
     await t.render()
     expect(t.pixel(0.5, 0.5)).toEqual([0, 0, 0, 255])
     await t.dispose()

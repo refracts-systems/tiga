@@ -1,5 +1,13 @@
 import { flush } from "solid-js"
-import { render, rootOf, TigaError, type TigaElement } from "solid-tiga"
+import {
+  createFrameLoop,
+  render,
+  rootOf,
+  TigaError,
+  withTiga,
+  type FrameLoop,
+  type TigaElement,
+} from "solid-tiga"
 import {
   Color,
   PerspectiveCamera,
@@ -42,6 +50,13 @@ export interface RenderTest {
   readonly scene: Scene
   readonly camera: Camera
   readonly renderer: WebGPURenderer
+  /** The frame loop that useFrame() in the scene subscribes to. */
+  readonly loop: FrameLoop
+  /**
+   * Run `count` frames of the loop, `step` milliseconds apart on a fixed clock
+   * (default 1000 / 60): every phase, then the draw. Read pixels with render().
+   */
+  advance(count?: number, step?: number): void
   /** Flush pending signal writes, draw one frame and read its pixels back. */
   render(): Promise<void>
   /**
@@ -139,18 +154,32 @@ export async function renderTest(
   const target = new RenderTarget(width, height)
   let pixels: Uint8Array | undefined
 
-  const unmount = render(code, rootOf(scene))
+  const loop = createFrameLoop()
+  let now = 0
+  const draw = (): void => {
+    renderer.setRenderTarget(target)
+    renderer.render(scene, camera)
+  }
+
+  const unmount = render(withTiga({ scene, camera, renderer, loop }, code), rootOf(scene))
   flush()
 
   return {
     scene,
     camera,
     renderer,
+    loop,
+
+    advance(count = 1, step = 1000 / 60) {
+      for (let i = 0; i < count; i++) {
+        loop.tick(now, draw)
+        now += step
+      }
+    },
 
     async render() {
       flush()
-      renderer.setRenderTarget(target)
-      renderer.render(scene, camera)
+      draw()
       const data = await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height)
       pixels = new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
     },

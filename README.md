@@ -4,8 +4,8 @@ A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on `@
 WebGPU first. "Tiga" is Indonesian for "three".
 
 > **Status: alpha, 0.0.1-alpha.0.** Phase 1 is done: the renderer core, resources, headless tests
-> and the Vite plugin work and are tested. Phase 2 has started: `<Canvas>` is on
-> main (not yet on npm); the frame loop, events and loaders are next. Expect breaking changes. See [docs/roadmap.md](docs/roadmap.md) and
+> and the Vite plugin work and are tested. Phase 2 has started: `<Canvas>`, the frame loop
+> and `useFrame` are on main (not yet on npm); events and loaders are next. Expect breaking changes. See [docs/roadmap.md](docs/roadmap.md) and
 > [CHANGELOG.md](CHANGELOG.md). Agents: start at [llms.txt](llms.txt).
 
 ## Install
