@@ -4,7 +4,8 @@
 
 /** A pointer event in surface coordinates, the same on every platform. */
 export interface TigaPointerInput {
-  type: "down" | "move" | "up" | "cancel"
+  /** "leave": the pointer left the surface, so nothing is hovered any more. */
+  type: "down" | "move" | "up" | "cancel" | "leave"
   /** One id per mouse, pen or finger. */
   pointerId: number
   pointerType: "mouse" | "pen" | "touch"

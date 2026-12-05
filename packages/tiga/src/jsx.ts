@@ -9,7 +9,9 @@
 // - <primitive object={...}> shows an object you built; Tiga never disposes it.
 // - Classes added with extend() get types through the TigaElements interface.
 import type { Element as SolidElement } from "solid-js"
+import type { Object3D } from "three"
 import type { Catalogue } from "./catalogue.ts"
+import type { ThreeEvent } from "./events.ts"
 
 // oxlint-disable-next-line typescript/no-explicit-any
 type Fn = (...args: any[]) => any
@@ -34,7 +36,23 @@ type PropValue<V> = V extends { set: Fn } ? (V extends { isTexture: true } ? V :
 type DataKeys<T> = { [K in keyof T]-?: T[K] extends Fn ? never : K }[keyof T] & string
 type Reserved = "children" | "parent"
 
-export type ElementProps<C extends Constructor, I = InstanceType<C>> = {
+/** Pointer events, on elements whose object is an Object3D. */
+export type EventProps<I> = {
+  onClick?: (event: ThreeEvent<I>) => void
+  onPointerDown?: (event: ThreeEvent<I>) => void
+  onPointerUp?: (event: ThreeEvent<I>) => void
+  onPointerMove?: (event: ThreeEvent<I>) => void
+  onPointerOver?: (event: ThreeEvent<I>) => void
+  onPointerOut?: (event: ThreeEvent<I>) => void
+  onPointerEnter?: (event: ThreeEvent<I>) => void
+  onPointerLeave?: (event: ThreeEvent<I>) => void
+  /** A click landed somewhere else. */
+  onPointerMissed?: (event: ThreeEvent<I>) => void
+}
+
+export type ElementProps<C extends Constructor, I = InstanceType<C>> = (I extends Object3D
+  ? EventProps<I>
+  : unknown) & {
   [K in Exclude<DataKeys<I>, Reserved>]?: PropValue<I[K]>
 } & {
   args?: ConstructorParameters<C>
@@ -51,7 +69,7 @@ export type ElementProps<C extends Constructor, I = InstanceType<C>> = {
 export type AttachFunction<I = any> = (parent: any, self: I) => void | (() => void)
 
 /** Props of <primitive>. Other props are set on the object like any element's. */
-export type PrimitiveProps = {
+export type PrimitiveProps = EventProps<Object3D> & {
   /** undefined or null shows nothing until the object arrives. */
   object: object | null | undefined
   attach?: string | AttachFunction

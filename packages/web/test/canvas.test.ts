@@ -247,4 +247,17 @@ describe("startCanvas", () => {
     expect(t.errors.map(String)).toEqual(["Error: bad frame"])
     expect(t.renderer.log.at(-1)).toBe("dispose")
   })
+
+  it("sends pointer input to the scene from the start, and stops listening on stop()", () => {
+    const missed: unknown[] = []
+    const t = setup({ onPointerMissed: (input) => missed.push(input) })
+    // An empty scene: every click misses. No await: events need no renderer.
+    t.adapter.pointer({ type: "down", x: 100, y: 50 })
+    t.adapter.pointer({ type: "up", x: 100, y: 50 })
+    expect(missed).toHaveLength(1)
+    t.stop()
+    t.adapter.pointer({ type: "down", x: 100, y: 50 })
+    t.adapter.pointer({ type: "up", x: 100, y: 50 })
+    expect(missed).toHaveLength(1)
+  })
 })

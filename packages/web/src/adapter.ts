@@ -16,6 +16,7 @@ const pointerEvents: [string, TigaPointerInput["type"]][] = [
   ["pointermove", "move"],
   ["pointerup", "up"],
   ["pointercancel", "cancel"],
+  ["pointerleave", "leave"],
 ]
 
 export function createWebAdapter(canvas: HTMLCanvasElement): PlatformAdapter {

@@ -32,5 +32,14 @@ t.advance(60) // one second of frames: every phase, then the draw
 await t.render() // read the pixels
 ```
 
+`t.click(x, y)` and `t.pointer(type, x, y)` send pointer input, in the same 0–1 coordinates as
+`pixel()`, to `onClick` and the other handlers; `t.missed` counts clicks that hit nothing:
+
+```tsx
+t.click() // the centre
+await t.render()
+t.pixel(0.5, 0.5) // the selected colour
+```
+
 On Linux without a GPU, install Mesa's lavapipe: `apt install mesa-vulkan-drivers`. Without an
 adapter, `renderTest()` throws `TIGA_E007`. MIT licensed.

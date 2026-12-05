@@ -34,7 +34,9 @@ export function App() {
 
 Compile the file with `@solid-tiga/vite`, so the DOM and Tiga JSX in it each go to the right
 renderer. `<Canvas>` takes `camera` (default: perspective, 50° fov, at z = 5), `background`,
-`onCreated({ renderer, scene, camera })`, `class`, `id` and `aria-label`. It throws `TIGA_E009` when
+`onCreated({ renderer, scene, camera })`, `onPointerMissed` (a click hit nothing), `class`, `id`
+and `aria-label`. Pointer input on the canvas reaches `onClick` and the other handlers on Tiga
+elements. It throws `TIGA_E009` when
 the browser has no WebGPU and `TIGA_E010` when the device is lost, both to the nearest `<Errored>`.
 
 MIT licensed.

@@ -169,4 +169,20 @@ describe("renderTest", { timeout: 30_000 }, () => {
     expect(t.gpu().textures).toBe(withTexture - 1)
     await t.dispose()
   })
+
+  it("clicks a mesh with click() and draws what its handler changed", async () => {
+    const [selected, setSelected] = createSignal(false)
+    const t = await renderTest(() => (
+      <mesh onClick={() => setSelected((value) => !value)}>
+        <boxGeometry args={[2, 2, 2]} />
+        <meshBasicMaterial color={selected() ? "lime" : "red"} />
+      </mesh>
+    ))
+    t.click(0.05, 0.05)
+    expect(t.missed).toBe(1)
+    t.click()
+    await t.render()
+    expect(t.pixel(0.5, 0.5)).toEqual([0, 255, 0, 255])
+    await t.dispose()
+  })
 })

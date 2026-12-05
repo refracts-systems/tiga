@@ -101,7 +101,7 @@ function onTop(parent, beacon) {
 }
 
 // The controls move the shared camera; put it back when they go.
-function Orbit() {
+export function Orbit() {
   const three = useThree()
   const camera = three.camera
   const start = camera.position.clone()
