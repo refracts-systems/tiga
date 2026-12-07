@@ -4,18 +4,19 @@ A phase ends only when its exit check passes, and each check is an automated tes
 result. 0.1 ships the core and runtime on WebGPU, in about 8 to 12 weeks from the start. Later
 durations are not estimated.
 
-| Phase | Scope                                                                                                                             | Exit check                                                                                   |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 1     | WebGPU core, web adapter, ownership-tree disposal, error codes, `snapshot()`, headless `@solid-tiga/test`                         | a fresh Solid 2 app runs the five demos, and an agent fixes a planted error from its message |
-| 2     | `<Canvas>`, `extend()`, `primitive`, attach paths, frame phases with boundary flush, graph-driven demand mode, loaders with retry | a glTF model with orbit controls and click-to-select, using only Tiga's API                  |
-| 3     | measure: raycast cost, thousands of objects, real GPUs, touch, instancing, R3F on the same scenes                                 | a published benchmark table                                                                  |
-| 0.1   | release: docs site with live demos, `llms.txt`, changelog, releases from CI                                                       |                                                                                              |
-| 4     | `@solid-tiga/nativescript` on `@nativescript/canvas` WebGPU                                                                       | the three.js helmet demo, rewritten in Tiga, runs on an Android and an iOS device            |
-| 5     | devtools: scene tree, inspector, profiler, why-it-rendered, leak check, gizmos, `tiga-mcp`                                        | devtools catch the demand-mode loop and a planted leak in the demo scenes                    |
-| 0.2   | release                                                                                                                           |                                                                                              |
-| 6     | node materials and GPU layer: TSL and TypeGPU as reactive JSX, typed buffers, compute                                             | a Blender-style material (mix, noise, texture) edited live in the inspector                  |
-| 0.3   | release                                                                                                                           |                                                                                              |
-| 7     | ecosystem: `@solid-tiga/tanstack`, helpers, physics (worker simulations, see architecture), post, glTF CLI; then the editor       | each package ships with its own tests and docs page                                          |
+| Phase | Scope                                                                                                                                                                              | Exit check                                                                                                         |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1     | WebGPU core, web adapter, ownership-tree disposal, error codes, `snapshot()`, headless `@solid-tiga/test`                                                                          | a fresh Solid 2 app runs the five demos, and an agent fixes a planted error from its message                       |
+| 2     | `<Canvas>`, `extend()`, `primitive`, attach paths, frame phases with boundary flush, graph-driven demand mode, loaders with retry                                                  | a glTF model with orbit controls and click-to-select, using only Tiga's API                                        |
+| 2.5   | R3F parity: `<Canvas>` props, reactive `useThree()` state, the missing pointer events, pierced props, `dispose={null}`, `createPortal`, `useGraph`, `useLoader` arrays and preload | a typical R3F scene (lights, shadows, a glTF model, orbit, hover and click) ported to Tiga with the changes listed |
+| 3     | measure: raycast cost, thousands of objects, real GPUs, touch, instancing, R3F on the same scenes                                                                                  | a published benchmark table                                                                                        |
+| 0.1   | release: docs site with live demos, `llms.txt`, changelog, releases from CI                                                                                                        |                                                                                                                    |
+| 4     | `@solid-tiga/nativescript` on `@nativescript/canvas` WebGPU                                                                                                                        | the three.js helmet demo, rewritten in Tiga, runs on an Android and an iOS device                                  |
+| 5     | devtools: scene tree, inspector, profiler, why-it-rendered, leak check, gizmos, `tiga-mcp`                                                                                         | devtools catch the demand-mode loop and a planted leak in the demo scenes                                          |
+| 0.2   | release                                                                                                                                                                            |                                                                                                                    |
+| 6     | node materials and GPU layer: TSL and TypeGPU as reactive JSX, typed buffers, compute                                                                                              | a Blender-style material (mix, noise, texture) edited live in the inspector                                        |
+| 0.3   | release                                                                                                                                                                            |                                                                                                                    |
+| 7     | ecosystem: `@solid-tiga/tanstack`, helpers, physics (worker simulations, see architecture), post, glTF CLI; then the editor                                                        | each package ships with its own tests and docs page                                                                |
 
 `@solid-tiga/tanstack` needs only the 0.1 resource API. It waits on TanStack's Solid 2 lines going stable
 (`@tanstack/solid-query` 6 and `@tanstack/solid-router` 2 were release candidates on 2026-11-29),
@@ -66,6 +67,40 @@ Phase 1 is done.
 - [x] Exit check: a glTF model with orbit controls and click-to-select, using only Tiga's API
       (`packages/test/test/exit-check.test.tsx`: `useLoader`, `extend(OrbitControls)`, a quarter
       orbit, clicks read back from pixels)
+
+## Phase 2.5: R3F parity
+
+Phase 3 compares Tiga with R3F on the same scenes, so a scene must port nearly line for line first.
+The API is sorted into three groups. Only the first is built here; the second is documented in
+`packages/tiga/skills/solid-tiga/SKILL.md` with the reason; the third waits for Phase 7.
+
+**Build:**
+
+- [ ] Disposal: one object whose `dispose()` throws (OrbitControls never connected) no longer stops
+      the rest of the subtree from being disposed
+- [ ] `<Canvas>` props: `shadows`, `dpr`, `camera` as props (`{ position, fov }`) or an instance,
+      `orthographic`, `flat` and `linear` (color management), `gl` as renderer options or a factory
+- [ ] Reactive `useThree()` state: `size`, `viewport`, `pointer`, `clock`, `setDpr()`
+- [ ] Events: `onDoubleClick`, `onContextMenu`, `onWheel`; `event.nativeEvent`, `event.delta`,
+      pointer capture for drags
+- [ ] Pierced props: `position-x`, `material-color`, typed and checked like other props
+- [ ] `dispose={null}`: keep an element's object (and its subtree) out of disposal
+- [ ] `createPortal(children, object)`: render into another scene or object (HUD, render targets)
+- [ ] `useGraph(object)`: `{ nodes, materials }` by name, for glTF models
+- [ ] `useLoader` with an array of URLs, and `preload()`
+- [ ] Skill and `llms.txt`: the R3F → Tiga table shrinks to what stays different
+- [ ] Exit check: a typical R3F scene ported to Tiga, with every line that had to change listed
+
+**Different on purpose (document, do not copy):**
+
+- `useFrame((state, delta))`: Tiga passes `{ time, delta, frame }` and runs callbacks in phases.
+- `useThree(selector)`: reactivity comes from signals, not selectors.
+- `ref` receives the renderer node; the three object is `node.object`.
+- `<Suspense>` and `<ErrorBoundary>` are Solid's `<Loading>` and `<Errored>`.
+- `frameloop="never"` with `advance()`: dropped in 0.0.1-alpha.3; back only if a platform needs it.
+
+**Later (Phase 7 helpers, not the renderer):** drei components (`<Html>`, `<Environment>`, controls
+as components), XR, `performance.regress`.
 
 ## Phase 2 notes
 
