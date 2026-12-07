@@ -2,7 +2,10 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.0.1-alpha.3 (2026-12-07)
+
+Phase 2 is done: loaders with retry, demand mode, a GPU reset guard, the exit check, and an agent
+skill for code coming from React Three Fiber. Published to npm under the `next` tag.
 
 ### Agent skill
 
