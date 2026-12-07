@@ -21,6 +21,9 @@ Phase 2.5, R3F parity: `<Canvas>` options, `useThree()` state, and a disposal fi
 
 ### @solid-tiga/web
 
+- A reload in a canvas's first two seconds no longer counts as a GPU reset (TIGA_E015 on the next
+  load) when its frames were still running: `startCanvas()` forgets the start on `pagehide`, and
+  takes `onPageHide` for other platforms and tests.
 - In demand mode the reset guard's frames in the first two seconds only redraw: they no longer
   run `useFrame`, so a still scene runs no callbacks after it loads.
 - `<Canvas>` takes R3F's options: `camera` as props or an instance, `orthographic`, `dpr` (default

@@ -135,7 +135,10 @@ Fix: pass constructors by name: `extend({ OrbitControls })` with
 
 **`<Canvas>` did not start because this GPU reset recently.** The message names the adapter, as
 Chrome reports it (`amd gcn-5`), and how long ago. A reset is a device loss caused by the driver,
-or a start whose page died before two seconds of frames. `<Canvas>` records both in localStorage,
+or a start whose page died before two seconds of frames. A reload while frames still run is not a
+reset: `<Canvas>` forgets the start on `pagehide` when it ran 10 frames and the last one ended under
+250 ms before. A reload during the first few frames, or while the frames had stalled, still counts.
+`<Canvas>` records resets in localStorage,
 because a driver that hung once usually hangs again on the same work, and every hang freezes the
 machine for seconds and brings Chrome closer to turning hardware acceleration off.
 
