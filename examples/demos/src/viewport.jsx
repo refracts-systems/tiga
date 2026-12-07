@@ -7,7 +7,7 @@
 // <Errored> catches TIGA_E009 (no WebGPU), TIGA_E010 (device lost) and
 // TIGA_E015 (this GPU reset recently). For E015, Retry would refuse again, so
 // "Try anyway" clears the record first.
-import { createSignal, Errored, onSettled } from "solid-js"
+import { createRenderEffect, createSignal, Errored, onSettled } from "solid-js"
 import { Canvas, clearGpuResets } from "@solid-tiga/web"
 import { PerspectiveCamera } from "three"
 
@@ -20,6 +20,14 @@ export function Viewport(props) {
   camera.lookAt(0, 0, 0)
 
   let renderer
+  // A demo may pass shadowRadius; three reads it as a uniform, so no recompile.
+  const [light, setLight] = createSignal()
+  createRenderEffect(
+    () => [light(), props.canvas?.shadowRadius ?? 1],
+    ([node, radius]) => {
+      if (node) node.object.shadow.radius = radius
+    },
+  )
   onSettled(() => {
     const timer = setInterval(() => {
       if (!renderer) return
@@ -57,7 +65,10 @@ export function Viewport(props) {
           aria-label={props.label}
           camera={camera}
           background="#14161c"
-          frameloop={props.frameloop ?? "always"}
+          frameloop={props.canvas?.frameloop ?? "always"}
+          flat={props.canvas?.flat ?? false}
+          dpr={props.canvas?.dpr ?? [1, 2]}
+          shadows={props.canvas?.shadows ?? true}
           onCreated={(state) => {
             renderer = state.renderer
             // Dev only: lets you test device loss from the console with
@@ -66,7 +77,12 @@ export function Viewport(props) {
           }}
         >
           {/* The lights belong to the app, not to a demo. */}
-          <directionalLight position={[3, 5, 4]} intensity={2.5} />
+          <directionalLight
+            ref={(node) => setLight(() => node)}
+            position={[3, 5, 4]}
+            intensity={2.5}
+            castShadow
+          />
           <ambientLight color="#cfd8ff" intensity={0.8} />
           {props.children}
         </Canvas>

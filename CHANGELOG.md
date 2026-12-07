@@ -2,6 +2,52 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+Phase 2.5, R3F parity: `<Canvas>` options, `useThree()` state, and a disposal fix.
+
+### solid-tiga
+
+- `useThree()` gains R3F's state: `size()` and `viewport()` (accessors, so `const { size } = useThree()`
+  keeps tracking), `pointer` (a Vector2 in normalized device coordinates, written in place),
+  `clock` (the loop's time, deterministic under `renderTest()`; three's Clock is deprecated) and
+  `setDpr()`. Platforms build it with `createTigaState()`; also `getCurrentViewport()` and
+  `calculateDpr()`.
+- `applyProps(object, props)` sets props on an object you hold, the way JSX does.
+- Fix: an object whose `dispose()` throws (three's OrbitControls when never connected) no longer
+  stops the rest of a removed subtree from being disposed. The failure is reported once as
+  `TIGA_E017` in the console.
+- `createEvents({ pointer })` writes the pointer into a Vector2 you pass.
+
+### @solid-tiga/web
+
+- In demand mode the reset guard's frames in the first two seconds only redraw: they no longer
+  run `useFrame`, so a still scene runs no callbacks after it loads.
+- `<Canvas>` takes R3F's options: `camera` as props or an instance, `orthographic`, `dpr` (default
+  `[1, 2]`), `shadows` (`true`, `"basic"`, `"percentage"`, `"soft"`, `"variance"` or shadowMap
+  fields; WebGPU has no PCF soft, so `true` and `"soft"` use PCF), `flat`, `linear` and `gl`
+  (renderer parameters and properties, or a factory that may be async and may call `init()`).
+- Every `<Canvas>` prop is reactive and may come from an async memo: the old value holds until it
+  resolves. Changing `shadows` recompiles the scene's materials, a new `camera` or `orthographic`
+  swaps the camera, and `gl` properties follow. Constructor parameters and the `gl` factory apply
+  when the renderer is built.
+- `createCanvasSettings()` and `applyShadows()` hold that logic without a DOM.
+- Breaking: the default camera is R3F's (fov 75, near 0.1, far 1000, z = 5), and tone mapping is
+  ACES filmic unless `flat`, so colours change. `linear` sets only the renderer's output colour
+  space, never three's global ColorManagement.
+- Breaking: an orthographic camera's frustum follows the canvas size in pixels, as in R3F; set
+  `camera.manual = true` to keep your own. A perspective camera with `manual` keeps its aspect.
+- The adapter and the renderer ask for `powerPreference: "high-performance"`.
+- `startCanvas()` takes `state`, `powerPreference`, and a `createRenderer(defaults)` that may
+  return a promise.
+
+### Repo
+
+- Demo "Canvas & useThree": shadows, `flat`, `dpr`, and a readout of size, viewport, dpr, pointer
+  and clock, plus shadows, a shadow-radius slider and sensor bars from `createDeferred` (fake fetches). The demos' canvas has `shadows` on and its light casts them.
+- Roadmap: release stages (alpha until Phase 2.5 ends, beta for Phase 3, rc for the 0.1 release
+  items) with estimates.
+
 ## 0.0.1-alpha.3 (2026-12-07)
 
 Phase 2 is done: loaders with retry, demand mode, a GPU reset guard, the exit check, and an agent

@@ -153,3 +153,17 @@ that answers a missing file with `index.html` makes the loader fail to parse ins
 
 Fix: check the URL and that the server sends the file (open it in the browser). Inside
 `<Errored>`, call `reset` to load it again; the failed load has left the cache.
+
+## TIGA_E017
+
+**An object's `dispose()` threw** while Tiga released a removed subtree. Tiga catches it, releases
+the rest of the subtree anyway, and reports every failure once in the console, since disposal runs a
+microtask after removal with no `<Errored>` above it. The message names each tag and its error; the
+error, or an array of them, is `error.cause`.
+
+three's `OrbitControls` is the known case: its `dispose()` calls `disconnect()`, which reads
+`domElement` and throws when the controls were never connected, for example when a canvas unmounts
+before its first frame.
+
+Fix: give the object the setup its `dispose()` expects (`controls.connect(element)`), or report the
+bug to the library that owns the class.

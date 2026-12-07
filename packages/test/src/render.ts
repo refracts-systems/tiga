@@ -2,6 +2,7 @@ import { flush } from "solid-js"
 import {
   createEvents,
   createFrameLoop,
+  createTigaState,
   observeRoot,
   render,
   rootOf,
@@ -189,12 +190,16 @@ export async function renderTest(
     renderer.render(scene, camera)
   }
 
+  const tiga = createTigaState({ scene, camera, loop, renderer: () => renderer, dpr: 1 })
+  tiga.setSize(width, height)
+
   let missed = 0
   const events = createEvents({
     scene,
     camera: () => camera,
     size: () => ({ width, height }),
     onPointerMissed: () => missed++,
+    pointer: tiga.state.pointer,
   })
   const pointer = (type: TigaPointerInput["type"], x = 0.5, y = 0.5): void =>
     events.handle({
@@ -208,8 +213,7 @@ export async function renderTest(
 
   const root = rootOf(scene)
   observeRoot(root, () => loop.invalidate())
-  const invalidate = (frames?: number): void => loop.invalidate(frames)
-  const unmount = render(withTiga({ scene, camera, renderer, loop, invalidate }, code), root)
+  const unmount = render(withTiga(tiga.state, code), root)
   flush()
 
   return {

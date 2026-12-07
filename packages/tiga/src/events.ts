@@ -65,6 +65,8 @@ export interface EventsOptions {
   size: () => { width: number; height: number }
   /** A click hit no object with an onClick. */
   onPointerMissed?: (input: TigaPointerInput) => void
+  /** Written in place with the pointer in normalized device coordinates: useThree().pointer. */
+  pointer?: Vector2 | undefined
   /** Pixels the pointer may move between down and up and still click. Default 6. */
   clickDistance?: number
 }
@@ -116,7 +118,7 @@ export function createEvents(options: EventsOptions): TigaEvents {
   const { scene } = options
   const clickDistance = options.clickDistance ?? 6
   const raycaster = new Raycaster()
-  const pointer = new Vector2()
+  const pointer = options.pointer ?? new Vector2()
   // Per pointer: what is hovered, and whether it stopped propagation on enter.
   const hovered = new Map<number, Map<Instance, boolean>>()
   const downs = new Map<number, Down>()

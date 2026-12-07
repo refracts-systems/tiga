@@ -161,3 +161,21 @@ button[aria-pressed="true"] {
     monospace;
   color: #9aa3b2;
 }
+
+.readout {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0;
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+}
+
+.readout dt {
+  color: #9aa3b2;
+}
+
+.readout dd {
+  margin: 0;
+}

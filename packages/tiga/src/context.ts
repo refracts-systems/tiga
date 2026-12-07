@@ -1,17 +1,19 @@
-import { createComponent, createContext, onCleanup, useContext } from "solid-js"
-import type { Camera, Scene } from "three"
+import { createComponent, createContext, onCleanup, useContext, type Accessor } from "solid-js"
+import type { Camera, Scene, Vector2 } from "three"
 import type { WebGPURenderer } from "three/webgpu"
 import { TigaError } from "./errors.ts"
 import type { FrameCallback } from "./frame.ts"
 import type { TigaElement } from "./jsx.ts"
 import type { FrameLoop, SubscribeOptions } from "./loop.ts"
+import type { Dpr, Size, TigaClock, Viewport } from "./state.ts"
 
 // What a scene's components can reach: the scene, its camera, the renderer and
 // the frame loop. <Canvas> and renderTest() provide it around their children.
 
 export interface TigaState {
   scene: Scene
-  camera: Camera
+  /** The camera being drawn with. <Canvas> may swap it: read it where you use it. */
+  readonly camera: Camera
   /** Undefined until the renderer has started. */
   readonly renderer: WebGPURenderer | undefined
   loop: FrameLoop
@@ -21,6 +23,19 @@ export interface TigaState {
    * directly, such as `mesh.rotation.y += delta` or an OrbitControls "change".
    */
   invalidate(frames?: number): void
+  /**
+   * The surface in CSS pixels. An accessor, so it survives destructuring:
+   * `const { size } = useThree()`, then `size().width` in JSX or a memo.
+   */
+  size: Accessor<Size>
+  /** The camera's view at the origin in world units, from size, dpr and the camera's fov or zoom. */
+  viewport: Accessor<Viewport>
+  /** The pointer in normalized device coordinates (-1 to 1), updated in place. Not reactive. */
+  pointer: Vector2
+  /** The loop's time: `clock.elapsedTime`, `clock.getDelta()`. */
+  clock: TigaClock
+  /** Set the pixel ratio: a number, or `[min, max]` to clamp the device's. */
+  setDpr(dpr: Dpr): void
 }
 
 const TigaContext = createContext<TigaState | undefined>(undefined, { name: "Tiga" })

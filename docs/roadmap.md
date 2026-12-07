@@ -22,6 +22,20 @@ durations are not estimated.
 (`@tanstack/solid-query` 6 and `@tanstack/solid-router` 2 were release candidates on 2026-11-29),
 not on Tiga.
 
+## Release stages
+
+| Stage | Versions        | Meaning                                                                                       | Covers                                             |
+| ----- | --------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| alpha | `0.0.1-alpha.N` | the API still grows and may change in any release                                             | until Phase 2.5 ends                               |
+| beta  | `0.1.0-beta.N`  | the 0.1 API is frozen; bug and performance fixes only, breaking only if a benchmark forces it | Phase 3                                            |
+| rc    | `0.1.0-rc.N`    | ready to ship; bug fixes only                                                                 | the 0.1 release items: docs site, releases from CI |
+| 0.1.0 | `0.1.0`         | published under npm's `latest` tag, replacing the 0.0.0 placeholder                           |                                                    |
+
+Phases 1 and 2 took five days (2026-12-03 to 2026-12-07). Estimates from there, not promises:
+Phase 2.5 in one to two weeks (alpha.4 to alpha.6), Phase 3 in one to three (beta), the release
+items in one to two (rc), so 0.1.0 in mid to late January 2027, inside the 8 to 12 weeks above.
+0.2 and 0.3 repeat the stages; Phase 4 needs Android and iOS devices, so they are not estimated.
+
 ## Phase 1 progress
 
 - [x] Repo: pnpm workspace with a version catalog, tsdown on Rolldown, Oxc declarations, oxlint,
@@ -76,11 +90,11 @@ The API is sorted into three groups. Only the first is built here; the second is
 
 **Build:**
 
-- [ ] Disposal: one object whose `dispose()` throws (OrbitControls never connected) no longer stops
+- [x] Disposal: one object whose `dispose()` throws (OrbitControls never connected) no longer stops
       the rest of the subtree from being disposed
-- [ ] `<Canvas>` props: `shadows`, `dpr`, `camera` as props (`{ position, fov }`) or an instance,
+- [x] `<Canvas>` props: `shadows`, `dpr`, `camera` as props (`{ position, fov }`) or an instance,
       `orthographic`, `flat` and `linear` (color management), `gl` as renderer options or a factory
-- [ ] Reactive `useThree()` state: `size`, `viewport`, `pointer`, `clock`, `setDpr()`
+- [x] Reactive `useThree()` state: `size`, `viewport`, `pointer`, `clock`, `setDpr()`
 - [ ] Events: `onDoubleClick`, `onContextMenu`, `onWheel`; `event.nativeEvent`, `event.delta`,
       pointer capture for drags
 - [ ] Pierced props: `position-x`, `material-color`, typed and checked like other props

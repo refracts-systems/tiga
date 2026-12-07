@@ -9,12 +9,13 @@ import * as events from "./demos/events.jsx"
 import * as extend from "./demos/extend.jsx"
 import * as list from "./demos/list.jsx"
 import * as model from "./demos/model.jsx"
+import * as parity from "./demos/parity.jsx"
 import * as mixed from "./demos/mixed.jsx"
 import * as props from "./demos/props.jsx"
 import * as texture from "./demos/texture.jsx"
 import { Viewport } from "./viewport.jsx"
 
-const demos = [props, list, texture, mixed, extend, events, model, demand, error]
+const demos = [props, list, texture, mixed, extend, events, model, demand, parity, error]
 const fromHash = () => demos.find((demo) => `#${demo.id}` === location.hash) ?? demos[0]
 
 const [current, setCurrent] = createSignal(fromHash())
@@ -36,7 +37,7 @@ function App() {
         </nav>
       </header>
       <section class="stage">
-        <Viewport label={current().title} frameloop={current().frameloop?.()}>
+        <Viewport label={current().title} canvas={current().canvas?.()}>
           <Show when={current()} keyed>
             {(demo) => <demo.Scene />}
           </Show>

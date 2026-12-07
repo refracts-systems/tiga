@@ -1,4 +1,4 @@
-import { createRenderEffect, createSignal, onSettled, untrack } from "solid-js"
+import { createRenderEffect, createSignal, onSettled } from "solid-js"
 import {
   createEvents,
   createFrameLoop,
@@ -8,15 +8,21 @@ import {
   TigaError,
   withTiga,
   type FrameLoop,
-  type FrameLoopMode,
   type PlatformAdapter,
   type SurfaceSize,
   type TigaElement,
   type TigaPointerInput,
+  type TigaStateController,
 } from "solid-tiga"
-import { Color, PerspectiveCamera, Scene, type Camera, type ColorRepresentation } from "three"
+import { OrthographicCamera, PerspectiveCamera, type Camera, type Scene } from "three"
 import { WebGPURenderer } from "three/webgpu"
 import { createWebAdapter } from "./adapter.ts"
+import {
+  createCanvasSettings,
+  type CanvasSettingsProps,
+  type RendererDefaults,
+  type RendererFactory,
+} from "./settings.ts"
 import {
   adapterName,
   gpuResetBlockMs,
@@ -44,19 +50,9 @@ export interface CanvasState {
   camera: Camera
 }
 
-export interface CanvasProps {
+export interface CanvasProps extends CanvasSettingsProps {
   /** Tiga JSX: the scene's contents. */
   children?: TigaElement
-  /** Camera to render with. Default: perspective, 50° fov, at z = 5, looking at the origin. */
-  camera?: Camera
-  /** Scene background. Default: none, so the page shows through. */
-  background?: ColorRepresentation
-  /**
-   * `"always"` (default) draws every display frame. `"demand"` draws only when
-   * a prop changed, a node was added or removed, the canvas resized, or
-   * `useThree().invalidate()` was called; a still scene costs no GPU time.
-   */
-  frameloop?: FrameLoopMode
   /** Called once the renderer is ready, before the first frame. */
   onCreated?: (state: CanvasState) => void
   /** A click hit no object with an onClick: clear a selection here. */
@@ -72,13 +68,18 @@ export interface StartCanvasOptions {
   /** `navigator.gpu`; undefined when the browser has no WebGPU. */
   gpu: GPU | undefined
   scene: Scene
-  camera: Camera
+  /** The camera, or an accessor when it can be swapped; a new camera is resized on the next frame. */
+  camera: Camera | (() => Camera)
   /** The canvas size in CSS pixels, and the device pixel ratio. */
   size: () => SurfaceSize
   /** The loop whose tick() runs each platform frame. Default: a new one. */
   loop?: FrameLoop
-  /** Default: `new WebGPURenderer({ canvas, antialias: true })`. */
-  createRenderer?: (canvas: HTMLCanvasElement) => WebGPURenderer
+  /** Default: `new WebGPURenderer(defaults)`. init() runs after it, once. */
+  createRenderer?: RendererFactory | undefined
+  /** Asked of navigator.gpu.requestAdapter() and the renderer. Default `"high-performance"`. */
+  powerPreference?: GPUPowerPreference
+  /** useThree() state: resizes set its size, the pointer goes into it, setDpr() resizes. */
+  state?: TigaStateController
   onCreated?: (state: CanvasState) => void
   /** A click hit no object with an onClick. */
   onPointerMissed?: (input: TigaPointerInput) => void
@@ -103,7 +104,11 @@ const noop = (): void => {}
  * the loop and disposes the renderer; it is safe to call before start-up ends.
  */
 export function startCanvas(options: StartCanvasOptions): () => void {
-  const { canvas, adapter, scene, camera } = options
+  const { canvas, adapter, scene } = options
+  const cameraOf =
+    typeof options.camera === "function" ? options.camera : () => options.camera as Camera
+  // The camera the last resize fitted.
+  let sized: Camera | undefined
   const loop = options.loop ?? createFrameLoop()
   let renderer: WebGPURenderer | undefined
   let stopped = false
@@ -125,10 +130,12 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   // Pointer events need no renderer: raycasting runs on the CPU.
   const events = createEvents({
     scene,
-    camera: () => camera,
+    camera: cameraOf,
     size: options.size,
     onPointerMissed: (input) => options.onPointerMissed?.(input),
+    pointer: options.state?.state.pointer,
   })
+  const stopDpr = options.state?.onDpr(() => resize()) ?? noop
   const stopPointer = adapter.onPointer((input) => {
     try {
       events.handle(input)
@@ -144,6 +151,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     stopFrame()
     stopResize()
     stopPointer()
+    stopDpr()
     stopInvalidate()
     renderer?.dispose()
     renderer = undefined
@@ -160,19 +168,36 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     if (!renderer || width === 0 || height === 0) return
     renderer.setPixelRatio(dpr)
     renderer.setSize(width, height, false)
-    if (camera instanceof PerspectiveCamera) {
-      camera.aspect = width / height
-      camera.updateProjectionMatrix()
+    options.state?.setSize(width, height)
+    const camera = cameraOf()
+    sized = camera
+    // As in R3F: a camera marked manual keeps its own aspect or frustum.
+    if (!(camera as Camera & { manual?: boolean }).manual) {
+      if (camera instanceof PerspectiveCamera) {
+        camera.aspect = width / height
+        camera.updateProjectionMatrix()
+      } else if (camera instanceof OrthographicCamera) {
+        camera.left = width / -2
+        camera.right = width / 2
+        camera.top = height / 2
+        camera.bottom = height / -2
+        camera.updateProjectionMatrix()
+      }
     }
     loop.invalidate()
   }
 
-  const draw = (): void => renderer?.render(scene, camera)
+  const draw = (): void => {
+    if (cameraOf() !== sized) resize()
+    renderer?.render(scene, cameraOf())
+  }
 
-  // In demand mode a frame runs only while one is pending. A start that has
-  // not settled keeps drawing anyway: the reset guard needs gpuSettleMs of
-  // frames to know the GPU survived, or the next load blocks it (TIGA_E015).
-  const wanted = (): boolean => loop.mode === "always" || loop.pending > 0 || starting !== undefined
+  // In demand mode a frame runs only while one is pending.
+  const ticking = (): boolean => loop.mode === "always" || loop.pending > 0
+  // A start that has not settled keeps the GPU drawing anyway: the reset guard
+  // needs gpuSettleMs of frames to know the GPU survived, or the next load
+  // blocks it (TIGA_E015). Those frames only draw: useFrame does not run.
+  const wanted = (): boolean => ticking() || starting !== undefined
 
   const schedule = (): void => {
     if (scheduled || stopped || !renderer) return
@@ -185,7 +210,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     if (!renderer) return
     try {
       // The phases, a flush() after each, then the draw.
-      if (wanted()) loop.tick(now, draw)
+      if (ticking()) loop.tick(now, draw)
+      else if (starting) draw()
     } catch (error) {
       fail(error)
       return
@@ -204,7 +230,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     // Without an adapter three falls back to WebGL without saying so, and
     // then fails on a canvas that already has a WebGPU context.
     if (!options.gpu) throw new TigaError("TIGA_E009", "this browser has no navigator.gpu")
-    const gpuAdapter = await options.gpu.requestAdapter()
+    const powerPreference = options.powerPreference ?? "high-performance"
+    const gpuAdapter = await options.gpu.requestAdapter({ powerPreference })
     if (!gpuAdapter) {
       throw new TigaError(
         "TIGA_E009",
@@ -230,7 +257,9 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     state.starting = { adapter: name, time }
     resetLog.save(state)
     starting = { adapter: name, firstFrame: undefined }
-    const next = options.createRenderer?.(canvas) ?? new WebGPURenderer({ canvas, antialias: true })
+    const defaults: RendererDefaults = { canvas, antialias: true, alpha: true, powerPreference }
+    const next = await (options.createRenderer?.(defaults) ?? new WebGPURenderer(defaults))
+    // A no-op when a factory already awaited it.
     await next.init()
     // Disposed only once init() is done: stop() during init() leaves it to here.
     if (stopped) return next.dispose()
@@ -258,7 +287,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     }
     stopResize = adapter.onResize(resize)
     resize()
-    options.onCreated?.({ renderer: next, scene, camera })
+    options.onCreated?.({ renderer: next, scene, camera: cameraOf() })
     // The first frame, whatever the mode: changes made before the renderer
     // existed asked for frames that could not run.
     schedule()
@@ -266,13 +295,6 @@ export function startCanvas(options: StartCanvasOptions): () => void {
 
   start().catch(fail)
   return stop
-}
-
-function defaultCamera(): PerspectiveCamera {
-  const camera = new PerspectiveCamera(50, 1, 0.1, 1000)
-  camera.position.set(0, 0, 5)
-  camera.lookAt(0, 0, 0)
-  return camera
 }
 
 /**
@@ -308,35 +330,11 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
     },
   )
 
-  const loop = createFrameLoop({ mode: untrack(() => props.frameloop) ?? "always" })
-  createRenderEffect(
-    () => props.frameloop,
-    (mode) => {
-      loop.mode = mode ?? "always"
-    },
-  )
-
-  const scene = new Scene()
-  createRenderEffect(
-    () => props.background,
-    (background) => {
-      scene.background = background === undefined ? null : new Color(background)
-      loop.invalidate()
-    },
-  )
-  // The camera is read once: swapping cameras is not supported yet.
-  const camera = untrack(() => props.camera) ?? defaultCamera()
-
-  let renderer: WebGPURenderer | undefined
-  const state = {
-    scene,
-    camera,
-    loop,
-    invalidate: (frames?: number) => loop.invalidate(frames),
-    get renderer() {
-      return renderer
-    },
-  }
+  const settings = createCanvasSettings(props, {
+    deviceDpr: () => globalThis.devicePixelRatio ?? 1,
+  })
+  const { scene, loop, tiga } = settings
+  const state = tiga.state
 
   // render() makes a Solid root owned by this component. It must run in the
   // body: onSettled may not create reactive roots. withTiga() lets useFrame()
@@ -359,21 +357,23 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
       adapter,
       gpu: "gpu" in navigator ? navigator.gpu : undefined,
       scene,
-      camera,
+      camera: settings.camera,
       size: () => ({
         width: canvas.clientWidth,
         height: canvas.clientHeight,
-        dpr: globalThis.devicePixelRatio ?? 1,
+        dpr: tiga.dpr(),
       }),
       loop,
+      state: tiga,
+      createRenderer: settings.createRenderer,
       onCreated: (created) => {
-        renderer = created.renderer
+        settings.attach(created.renderer)
         props.onCreated?.(created)
       },
       onPointerMissed: (input) => props.onPointerMissed?.(input),
       resetLog: storageGpuResetLog(),
       onError: (error) => {
-        renderer = undefined
+        settings.detach()
         setFailure({ error })
       },
     })
