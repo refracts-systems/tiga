@@ -87,6 +87,10 @@ Do not call these; they are in the spec, not in the code. Each lands in the phas
 
 ## Writing a Tiga app with Solid 2
 
+Coming from React Three Fiber, read `packages/tiga/skills/solid-tiga/SKILL.md` first (in an app:
+`node_modules/solid-tiga/skills/solid-tiga/SKILL.md`): how each prop is applied, and the R3F habits
+that break here. `packages/tiga/test/skill.test.tsx` keeps it true.
+
 Each rule below cost a failed run while building `examples/demos`. Solid 2's dev build names the
 diagnostic in brackets; its repair guide is
 `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md`.
