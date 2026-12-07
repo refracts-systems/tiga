@@ -13,3 +13,14 @@ export {
   type CanvasState,
   type StartCanvasOptions,
 } from "./canvas.ts"
+export {
+  applyShadows,
+  createCanvasSettings,
+  type CameraProps,
+  type CanvasSettings,
+  type CanvasSettingsProps,
+  type GlProps,
+  type RendererDefaults,
+  type RendererFactory,
+  type ShadowsProp,
+} from "./settings.ts"

@@ -1,0 +1,164 @@
+import { createMemo, createRoot, createSignal, flush } from "solid-js"
+import {
+  ACESFilmicToneMapping,
+  LinearSRGBColorSpace,
+  Mesh,
+  MeshBasicMaterial,
+  NoToneMapping,
+  OrthographicCamera,
+  PCFShadowMap,
+  PerspectiveCamera,
+  SRGBColorSpace,
+  VSMShadowMap,
+  type Camera,
+} from "three"
+import type { WebGPURenderer } from "three/webgpu"
+import { afterEach, describe, expect, it } from "vitest"
+import {
+  createCanvasSettings,
+  type CanvasSettings,
+  type CanvasSettingsProps,
+} from "@solid-tiga/web"
+
+// <Canvas>'s props without the DOM. Every prop may come from a signal or a
+// Solid 2 async memo, so settings fetched from a server apply when they land.
+
+function fakeRenderer() {
+  return {
+    shadowMap: { enabled: false, type: PCFShadowMap, transmitted: false },
+    toneMapping: NoToneMapping,
+    toneMappingExposure: 1,
+    outputColorSpace: SRGBColorSpace,
+  }
+}
+
+let dispose: (() => void) | undefined
+afterEach(() => {
+  dispose?.()
+  dispose = undefined
+})
+
+function mount(props: CanvasSettingsProps): CanvasSettings {
+  return createRoot((done) => {
+    dispose = done
+    return createCanvasSettings(props)
+  })
+}
+
+/** Let promises settle, then flush. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) await Promise.resolve()
+  flush()
+}
+
+describe("createCanvasSettings", () => {
+  it("applies R3F's defaults: ACES tone mapping, sRGB output, no shadows, a 75° camera at z = 5", () => {
+    const settings = mount({})
+    flush()
+    const renderer = fakeRenderer()
+    settings.attach(renderer as unknown as WebGPURenderer)
+    expect(renderer.toneMapping).toBe(ACESFilmicToneMapping)
+    expect(renderer.outputColorSpace).toBe(SRGBColorSpace)
+    expect(renderer.shadowMap.enabled).toBe(false)
+    const camera = settings.camera() as PerspectiveCamera
+    expect([camera.fov, camera.near, camera.far, camera.position.z]).toEqual([75, 0.1, 1000, 5])
+  })
+
+  it("applies shadows, flat and linear from an async memo once it resolves", async () => {
+    let resolve: (() => void) | undefined
+    const fetched = createRoot(() =>
+      createMemo(async () => {
+        await new Promise<void>((done) => (resolve = done))
+        return { shadows: "variance" as const, flat: true, linear: true }
+      }),
+    )
+    const settings = mount({
+      get shadows() {
+        return fetched().shadows
+      },
+      get flat() {
+        return fetched().flat
+      },
+      get linear() {
+        return fetched().linear
+      },
+    })
+    const material = new MeshBasicMaterial()
+    settings.scene.add(new Mesh(undefined, material))
+    flush()
+    const renderer = fakeRenderer()
+    settings.attach(renderer as unknown as WebGPURenderer)
+    // Still loading: the defaults hold.
+    expect(renderer.shadowMap.enabled).toBe(false)
+    expect(renderer.toneMapping).toBe(ACESFilmicToneMapping)
+    const version = material.version
+
+    resolve?.()
+    await settle()
+    expect(renderer.shadowMap).toMatchObject({ enabled: true, type: VSMShadowMap })
+    expect(renderer.toneMapping).toBe(NoToneMapping)
+    expect(renderer.outputColorSpace).toBe(LinearSRGBColorSpace)
+    // Turning shadows on rebuilds the materials that compiled without them.
+    expect(material.version).toBeGreaterThan(version)
+  })
+
+  it("turns shadows off again, and keeps gl properties in sync", () => {
+    const [shadows, setShadows] = createSignal<boolean>(true)
+    const [exposure, setExposure] = createSignal(1)
+    const settings = mount({
+      get shadows() {
+        return shadows()
+      },
+      get gl() {
+        return { toneMappingExposure: exposure() }
+      },
+    })
+    flush()
+    const renderer = fakeRenderer()
+    settings.attach(renderer as unknown as WebGPURenderer)
+    expect(renderer.shadowMap).toMatchObject({ enabled: true, type: PCFShadowMap })
+    setShadows(false)
+    setExposure(1.5)
+    flush()
+    expect(renderer.shadowMap.enabled).toBe(false)
+    expect(renderer.toneMappingExposure).toBe(1.5)
+  })
+
+  it("swaps cameras: props on its own camera, orthographic, or one you made", () => {
+    const mine = new PerspectiveCamera(30)
+    const [camera, setCamera] = createSignal<Camera | Record<string, unknown>>({
+      position: [0, 2, 8],
+      fov: 60,
+    })
+    const [orthographic, setOrthographic] = createSignal(false)
+    const settings = mount({
+      get camera() {
+        return camera()
+      },
+      get orthographic() {
+        return orthographic()
+      },
+    })
+    flush()
+    const own = settings.camera() as PerspectiveCamera
+    expect(own.fov).toBe(60)
+    expect(own.position.toArray()).toEqual([0, 2, 8])
+    expect(settings.tiga.state.camera).toBe(own)
+
+    setOrthographic(true)
+    flush()
+    expect(settings.camera()).toBeInstanceOf(OrthographicCamera)
+    expect(settings.camera().position.toArray()).toEqual([0, 2, 8])
+
+    setCamera(mine)
+    flush()
+    expect(settings.camera()).toBe(mine)
+    expect(settings.tiga.state.camera).toBe(mine)
+  })
+
+  it("marks its camera manual when the props set an aspect or a frustum side", () => {
+    const settings = mount({ camera: { aspect: 2 } })
+    flush()
+    expect((settings.camera() as Camera & { manual?: boolean }).manual).toBe(true)
+  })
+})

@@ -25,8 +25,8 @@ export const title = "Demand mode"
 export const summary =
   'frameloop="demand" draws only when a prop changed, a node came or went, or the canvas resized. Leave the scene alone and the frame counter stops.'
 
-/** The Canvas reads this: the only demo that is not "always". */
-export const frameloop = mode
+/** Props for the shared <Canvas>: this demo switches its frame loop. */
+export const canvas = () => ({ frameloop: mode() })
 
 const colors = ["#8fb3ff", "#5fd38d", "#f2994a"]
 
@@ -124,10 +124,7 @@ export function Panel() {
           onChange={(event) => setSpin(event.currentTarget.checked)}
         />
       </label>
-      <p>
-        In demand mode the counter moves only while you hover, click, drag or spin, and for the
-        first two seconds after the canvas starts.
-      </p>
+      <p>In demand mode the counter moves only while you hover, click, drag or spin.</p>
     </div>
   )
 }

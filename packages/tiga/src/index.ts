@@ -14,6 +14,7 @@ export {
   resetStats,
   rootOf,
   observeRoot,
+  applyProps,
   setProp,
   spread,
   stats,
@@ -34,6 +35,17 @@ export {
   type SubscribeOptions,
 } from "./loop.ts"
 export { useFrame, useThree, withTiga, type TigaState } from "./context.ts"
+export {
+  calculateDpr,
+  createTigaState,
+  getCurrentViewport,
+  type Dpr,
+  type Size,
+  type TigaClock,
+  type TigaStateController,
+  type TigaStateOptions,
+  type Viewport,
+} from "./state.ts"
 export {
   useLoader,
   type LoadedBy,

@@ -28,25 +28,27 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
 
 ## R3F → Tiga
 
-| R3F                                              | Tiga                                                                                          |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `useFrame((state, delta) => ...)`                | `useFrame(({ time, delta, frame }) => ..., phase?)`: frame timing only                        |
-| `state.camera` inside `useFrame`                 | `const three = useThree()` in the body, then `three.camera` in the callback                   |
-| `useThree((s) => s.camera)` (a store selector)   | `useThree().camera`: a plain object, not reactive                                             |
-| `useThree().gl`                                  | `useThree().renderer`: a getter, `undefined` until WebGPU is ready; read it in a frame        |
-| `useFrame(cb, priority)`                         | `useFrame(cb, { phase, priority })`; phases `input fixed update late render`                  |
-| `<Canvas camera={{ position: [0, 0, 5] }}>`      | `<Canvas camera={camera}>`: pass a `Camera` you made                                          |
-| `<Canvas gl={...} shadows dpr={...}>`            | not there. WebGPU only; dpr follows `devicePixelRatio`                                        |
-| `<Suspense>`                                     | `<Loading fallback={...}>` from `solid-js`                                                    |
-| `<ErrorBoundary>`                                | `<Errored fallback={(error, reset) => ...}>`                                                  |
-| `const gltf = useLoader(GLTFLoader, url)`        | `const gltf = useLoader(GLTFLoader, url)` from `solid-tiga/resource`, read as `gltf()`        |
-| `items.map((item) => <mesh key={item.id} />)`    | `<For each={items()}>{(item) => <mesh />}</For>`                                              |
-| `position-x={1}` (pierced props)                 | not supported. Use `position={[1, y, z]}`                                                     |
-| `dispose={null}`                                 | not supported. Use `<primitive object={...}>` for objects Tiga must not dispose               |
-| `onDoubleClick`, `onWheel`, `onContextMenu`      | not there yet. Events are `onClick` and `onPointer{Down,Up,Move,Over,Out,Enter,Leave,Missed}` |
-| `event.nativeEvent`                              | not there. Use `event.x`, `event.y`, `event.buttons`, `event.pointerType`                     |
-| `invalidate()` after most changes in demand mode | needed only for direct three changes; prop changes ask for a frame on their own               |
-| `<Html>` from drei, DOM inside the scene         | a compile error. Put DOM next to `<Canvas>`, not inside a Tiga tag                            |
+| R3F                                                            | Tiga                                                                                                                                                                                |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useFrame((state, delta) => ...)`                              | `useFrame(({ time, delta, frame }) => ..., phase?)`: frame timing only                                                                                                              |
+| `state.camera` inside `useFrame`                               | `const three = useThree()` in the body, then `three.camera` in the callback                                                                                                         |
+| `useThree((s) => s.camera)` (a store selector)                 | `useThree().camera`: a plain object, not reactive                                                                                                                                   |
+| `useThree().gl`                                                | `useThree().renderer`: a getter, `undefined` until WebGPU is ready; read it in a frame                                                                                              |
+| `const { size, viewport } = useThree()`                        | the same, but they are accessors: `size().width`, `viewport().width`                                                                                                                |
+| `state.clock.elapsedTime`, `state.pointer`                     | `useThree().clock.elapsedTime` (the loop's time), `useThree().pointer`                                                                                                              |
+| `useFrame(cb, priority)`                                       | `useFrame(cb, { phase, priority })`; phases `input fixed update late render`                                                                                                        |
+| `<Canvas camera={{ position: [0, 0, 5] }}>`                    | the same, or a `Camera` you made. Defaults match R3F: fov 75, z = 5                                                                                                                 |
+| `<Canvas gl={...} shadows dpr={...} flat linear orthographic>` | the same. `gl` builds a WebGPURenderer; `shadows` has no `"soft"` on WebGPU (it uses PCF); every prop is reactive and may be an async memo; changing `shadows` recompiles materials |
+| `<Suspense>`                                                   | `<Loading fallback={...}>` from `solid-js`                                                                                                                                          |
+| `<ErrorBoundary>`                                              | `<Errored fallback={(error, reset) => ...}>`                                                                                                                                        |
+| `const gltf = useLoader(GLTFLoader, url)`                      | `const gltf = useLoader(GLTFLoader, url)` from `solid-tiga/resource`, read as `gltf()`                                                                                              |
+| `items.map((item) => <mesh key={item.id} />)`                  | `<For each={items()}>{(item) => <mesh />}</For>`                                                                                                                                    |
+| `position-x={1}` (pierced props)                               | not supported. Use `position={[1, y, z]}`                                                                                                                                           |
+| `dispose={null}`                                               | not supported. Use `<primitive object={...}>` for objects Tiga must not dispose                                                                                                     |
+| `onDoubleClick`, `onWheel`, `onContextMenu`                    | not there yet. Events are `onClick` and `onPointer{Down,Up,Move,Over,Out,Enter,Leave,Missed}`                                                                                       |
+| `event.nativeEvent`                                            | not there. Use `event.x`, `event.y`, `event.buttons`, `event.pointerType`                                                                                                           |
+| `invalidate()` after most changes in demand mode               | needed only for direct three changes; prop changes ask for a frame on their own                                                                                                     |
+| `<Html>` from drei, DOM inside the scene                       | a compile error. Put DOM next to `<Canvas>`, not inside a Tiga tag                                                                                                                  |
 
 ## What each prop does inside the renderer
 
@@ -113,8 +115,8 @@ return (
 - `<Canvas>` runs `useFrame` callbacks in phases, with a `flush()` after each. A signal written in
   `update` reaches three before `late` runs; there is no frame of lag.
 - `frameloop="always"` (default) runs every display frame. `frameloop="demand"` runs a frame only
-  when a prop changed, a node came or went, or the canvas resized. It also runs every frame for the
-  first two seconds after the canvas starts.
+  when a prop changed, a node came or went, or the canvas resized. For the first two seconds after
+  the canvas starts it also redraws every frame, without running `useFrame`.
 - In demand mode a resting loop runs no `useFrame`. A callback that waits for a flag never sees
   the flag change. Call `useThree().invalidate()` when you set it:
 

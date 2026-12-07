@@ -217,19 +217,41 @@ function unlink(child: Instance): void {
 // root was unlinked by removeNode. Solid can insert a removed node again after
 // this ran (an <Errored> reset shows the last content of a <Loading> again),
 // and revive() then needs the node whole.
-function disposeTree(instance: Instance): void {
-  for (const child of instance.children) disposeTree(child)
-  if (instance.disposed) return
+//
+// A dispose() that throws (three's OrbitControls, never connected) is caught,
+// so the rest of the subtree is still released; the failures are reported
+// once, as TIGA_E017, after the walk.
+function disposeTree(instance: Instance, failures: [string, unknown][] = []): [string, unknown][] {
+  for (const child of instance.children) disposeTree(child, failures)
+  if (instance.disposed) return failures
   instance.disposed = true
   if (
     instance.owned &&
     typeof instance.object?.dispose === "function" &&
     !instance.object.isScene
   ) {
-    instance.object.dispose()
-    stats.disposed++
+    try {
+      instance.object.dispose()
+      stats.disposed++
+    } catch (error) {
+      failures.push([instance.tag, error])
+    }
   }
   interactive.delete(instance)
+  return failures
+}
+
+/** Disposal runs in a microtask, with no <Errored> above it: report to the console. */
+function reportDisposeFailures(failures: [string, unknown][]): void {
+  if (failures.length === 0) return
+  const detail = failures
+    .map(([tag, error]) => `<${tag}>: ${error instanceof Error ? error.message : String(error)}`)
+    .join("; ")
+  const cause = failures.length === 1 ? failures[0]?.[1] : failures.map(([, error]) => error)
+  const error = new TigaError("TIGA_E017", detail)
+  ;(error as { cause?: unknown }).cause = cause
+  // oxlint-disable-next-line no-console
+  console.error(error)
 }
 
 /**
@@ -252,7 +274,7 @@ function scheduleDispose(instance: Instance): void {
   queueMicrotask(() => {
     if (!instance.pendingDispose) return
     instance.pendingDispose = false
-    disposeTree(instance)
+    reportDisposeFailures(disposeTree(instance))
   })
 }
 
@@ -526,6 +548,19 @@ export const setProp: Renderer<Instance>["setProp"] = renderer.setProp
 export const mergeProps: Renderer<Instance>["mergeProps"] = renderer.mergeProps
 export const applyRef: Renderer<Instance>["applyRef"] = renderer.applyRef
 export const ref: Renderer<Instance>["ref"] = renderer.ref
+
+/**
+ * Set props on a three object you hold, the way JSX props are set: vectors
+ * and colors through set(), a number on a vector through setScalar(), the rest
+ * assigned, with the same TIGA_E008 checks. As R3F's applyProps().
+ * Event handlers and `attach` have no meaning here and are ignored.
+ */
+export function applyProps(object: object, props: Record<string, unknown>): void {
+  const instance = new Instance("object", object)
+  for (const [name, value] of Object.entries(props)) {
+    if (name !== "attach" && name !== "args" && !isEventName(name)) applyProp(instance, name, value)
+  }
+}
 
 /**
  * Call `listener` whenever something visible changes under `root`: a prop

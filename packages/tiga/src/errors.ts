@@ -26,6 +26,7 @@ export type ErrorCode =
   | "TIGA_E014"
   | "TIGA_E015"
   | "TIGA_E016"
+  | "TIGA_E017"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -91,6 +92,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E016: (what) => ({
     message: what,
     fix: "Check the URL and that the server sends the file (open it in the browser). Inside <Errored>, call reset to load it again.",
+  }),
+  TIGA_E017: (what) => ({
+    message: `dispose() threw while Tiga released a removed subtree: ${what}`,
+    fix: "The rest of the subtree was still released. If the object needs setup before it can be disposed (OrbitControls needs connect()), do that setup, or report the bug to the class's library.",
   }),
 }
 

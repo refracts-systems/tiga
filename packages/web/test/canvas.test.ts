@@ -9,7 +9,7 @@ import {
   startCanvas,
   type StartCanvasOptions,
 } from "@solid-tiga/web"
-import { createFrameLoop, TigaError } from "solid-tiga"
+import { createFrameLoop, createTigaState, TigaError } from "solid-tiga"
 
 // startCanvas() is <Canvas> without the DOM: the start-up checks, the frame
 // loop, resizing and disposal. These tests drive it with the test adapter and a
@@ -109,11 +109,85 @@ describe("startCanvas", () => {
     t.stop()
   })
 
-  it("leaves an orthographic camera's frustum alone", async () => {
+  it("fits an orthographic frustum to the canvas in pixels, unless the camera is manual", async () => {
     const camera = new OrthographicCamera(-1, 1, 1, -1)
     const t = setup({ camera })
     await settle()
-    expect([camera.left, camera.right]).toEqual([-1, 1])
+    expect([camera.left, camera.right, camera.top, camera.bottom]).toEqual([-100, 100, 50, -50])
+    t.stop()
+
+    const manual = Object.assign(new OrthographicCamera(-1, 1, 1, -1), { manual: true })
+    const kept = setup({ camera: manual })
+    await settle()
+    expect([manual.left, manual.right]).toEqual([-1, 1])
+    kept.stop()
+  })
+
+  it("fits a camera swapped in through the accessor on the next frame", async () => {
+    let camera: PerspectiveCamera | OrthographicCamera = new PerspectiveCamera()
+    const t = setup({ camera: () => camera })
+    await settle()
+    t.adapter.advance(1)
+    const next = new OrthographicCamera()
+    camera = next
+    t.adapter.advance(1)
+    expect([next.left, next.right, next.top, next.bottom]).toEqual([-100, 100, 50, -50])
+    t.stop()
+  })
+
+  it("asks for a high-performance adapter and passes R3F's defaults to a renderer factory", async () => {
+    const asked: unknown[] = []
+    const gpu = {
+      requestAdapter: async (options: unknown) => (asked.push(options), {}),
+    } as unknown as GPU
+    const received: unknown[] = []
+    const renderer = fakeRenderer()
+    const t = setup({
+      gpu,
+      // An async factory, as in R3F's WebGPU recipe.
+      createRenderer: async (defaults) => {
+        received.push(defaults)
+        return renderer as unknown as WebGPURenderer
+      },
+    })
+    await settle()
+    await settle()
+    expect(asked).toEqual([{ powerPreference: "high-performance" }])
+    expect(received).toEqual([
+      { canvas: {}, antialias: true, alpha: true, powerPreference: "high-performance" },
+    ])
+    expect(t.created).toHaveLength(1)
+    t.stop()
+  })
+
+  it("feeds size, pointer and dpr changes to the useThree() state", async () => {
+    const loop = createFrameLoop()
+    const camera = new PerspectiveCamera()
+    const tiga = createTigaState({
+      scene: new Scene(),
+      camera,
+      loop,
+      renderer: () => undefined,
+      dpr: 2,
+    })
+    let dprRead = 0
+    const t = setup({
+      camera,
+      loop,
+      state: tiga,
+      size: () => {
+        dprRead++
+        return { width: 200, height: 100, dpr: tiga.dpr() }
+      },
+    })
+    await settle()
+    expect(tiga.state.size()).toEqual({ width: 200, height: 100, top: 0, left: 0 })
+    t.adapter.pointer({ type: "move", x: 150, y: 25 })
+    expect(tiga.state.pointer.toArray()).toEqual([0.5, 0.5])
+    const before = dprRead
+    tiga.state.setDpr(1)
+    expect(dprRead).toBe(before + 1)
+    expect(t.renderer.log.at(-2)).toBe("dpr 1")
     t.stop()
   })
 
@@ -323,6 +397,20 @@ describe("demand mode", () => {
     await settle()
     expect(next.errors).toEqual([])
     next.stop()
+  })
+
+  it("runs no frame callbacks for the reset guard's frames: they only draw", async () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    let callbacks = 0
+    loop.subscribe(() => void callbacks++)
+    const t = setup({ loop })
+    await settle()
+    t.adapter.advance(125)
+    // Every frame drew for the guard; only the asked-for ones (the first
+    // frame and the start-up resize) ran useFrame.
+    expect(renders(t.renderer)).toBeGreaterThanOrEqual(120)
+    expect(callbacks).toBeLessThanOrEqual(2)
+    t.stop()
   })
 
   it("asks for nothing after stop()", async () => {

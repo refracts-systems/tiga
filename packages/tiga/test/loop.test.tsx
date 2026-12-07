@@ -3,6 +3,7 @@ import { PerspectiveCamera, Scene, type Mesh } from "three"
 import { describe, expect, it } from "vitest"
 import {
   createFrameLoop,
+  createTigaState,
   observeRoot,
   render,
   rootOf,
@@ -128,13 +129,12 @@ function mount(
   dispose: () => void
 } {
   const scene = new Scene()
-  const state: TigaState = {
+  const { state } = createTigaState({
     scene,
     camera: new PerspectiveCamera(),
     loop,
-    renderer: undefined,
-    invalidate: (frames) => loop.invalidate(frames),
-  }
+    renderer: () => undefined,
+  })
   const root = rootOf(scene)
   observeRoot(root, () => loop.invalidate())
   const dispose = render(withTiga(state, code), root)

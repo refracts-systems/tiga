@@ -6,10 +6,12 @@ import {
   Mesh,
   MeshBasicMaterial,
   Object3D,
+  PerspectiveCamera,
   Scene,
   Texture,
 } from "three"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { OrbitControls } from "three/addons/controls/OrbitControls.js"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   catalogue,
   type ExtendedElements,
@@ -39,11 +41,12 @@ declare module "solid-tiga" {
     Controls: typeof Controls
     Marker: typeof Marker
     Texture: typeof Texture
+    OrbitControls: typeof OrbitControls
   }> {}
 }
 
 // Module state: the catalogue keeps these for every test in this file.
-extend({ Controls, Marker, Texture })
+extend({ Controls, Marker, Texture, OrbitControls })
 
 const microtask = (): Promise<void> => new Promise((resolve) => queueMicrotask(resolve))
 
@@ -100,6 +103,44 @@ describe("extend()", () => {
     flush()
     await microtask()
     expect(controls?.disposed).toBe(1)
+  })
+
+  it("still releases the subtree when a dispose() throws, and reports TIGA_E017", async () => {
+    // three's OrbitControls.dispose() throws when it was never connect()ed.
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {})
+    const [shown, setShown] = createSignal(true)
+    let geometry: BoxGeometry | undefined
+    const disposed = vi.fn<() => void>()
+    unmount = render(
+      () => (
+        <Show when={shown()}>
+          <group>
+            <orbitControls args={[new PerspectiveCamera()]} />
+            <mesh>
+              <boxGeometry
+                ref={(node: { object: BoxGeometry }) => {
+                  geometry = node.object
+                  geometry.addEventListener("dispose", disposed)
+                }}
+              />
+            </mesh>
+          </group>
+        </Show>
+      ),
+      rootOf(new Scene()),
+    )
+    flush()
+    expect(geometry).toBeDefined()
+    setShown(false)
+    flush()
+    await microtask()
+    expect(disposed).toHaveBeenCalledOnce()
+    expect(errors).toHaveBeenCalledOnce()
+    const reported = errors.mock.calls[0]?.[0] as TigaError
+    expect(reported.code).toBe("TIGA_E017")
+    expect(reported.message).toContain("<orbitControls>")
+    expect((reported.cause as Error).message).toContain("removeEventListener")
+    errors.mockRestore()
   })
 
   it("throws TIGA_E014 for a value that is not a class", () => {
