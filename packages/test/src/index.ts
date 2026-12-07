@@ -14,10 +14,13 @@ export interface TestAdapter extends PlatformAdapter {
   resize(): void
   /** Milliseconds on the fixed clock. */
   readonly now: number
+  /** Pointer ids the event system holds with capturePointer(), in order. */
+  readonly captured: readonly number[]
 }
 
 export function createTestAdapter(): TestAdapter {
   let now = 0
+  const captured = new Set<number>()
   let frameCallbacks: ((time: number) => void)[] = []
   const pointerListeners = new Set<(event: TigaPointerInput) => void>()
   const resizeListeners = new Set<() => void>()
@@ -40,6 +43,18 @@ export function createTestAdapter(): TestAdapter {
     onPointer(callback) {
       pointerListeners.add(callback)
       return () => pointerListeners.delete(callback)
+    },
+
+    get captured() {
+      return [...captured]
+    },
+
+    capturePointer(pointerId) {
+      captured.add(pointerId)
+    },
+
+    releasePointer(pointerId) {
+      captured.delete(pointerId)
     },
 
     requestFrame(callback) {

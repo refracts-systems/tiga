@@ -18,9 +18,26 @@ Phase 2.5, R3F parity: `<Canvas>` options, `useThree()` state, and a disposal fi
   stops the rest of a removed subtree from being disposed. The failure is reported once as
   `TIGA_E017` in the console.
 - `createEvents({ pointer })` writes the pointer into a Vector2 you pass.
+- R3F's other events: `onDoubleClick` and `onContextMenu` (only on objects under the last pointer
+  down, as in R3F), `onWheel` (`event.deltaX`, `event.deltaY`), `onPointerCancel` and
+  `onLostPointerCapture`. Events gain `nativeEvent`, `delta` (pixels from the last down, for click,
+  double click and context menu), `button`, `shiftKey`, `ctrlKey`, `altKey`, `metaKey`, `camera`
+  and `unprojectedPoint`.
+- Fix: only the main button clicks. A right click no longer fires `onClick` (and with it
+  `onPointerMissed`); it makes a context menu, as in the DOM.
+- Pointer capture: `event.target.setPointerCapture(event.pointerId)` sends that pointer's events to
+  the object even when the ray misses it, and keeps its hover, until it releases or the pointer
+  goes up or is cancelled. `TigaPointerInput` gains `wheel`, `dblclick` and `contextmenu` types,
+  and `PlatformAdapter` optional `capturePointer()` and `releasePointer()`.
+- Handlers that call a Solid 2 `action` with a `createOptimistic` guess show the guess at once,
+  also in demand mode, and the revert of a failed action asks for a frame. Reading a loading memo
+  in a handler gives its last value.
 
 ### @solid-tiga/web
 
+- The web adapter forwards `wheel` (passive, as in R3F), `dblclick` and `contextmenu` (not passive,
+  so `nativeEvent.preventDefault()` hides the browser menu), passes the DOM event as
+  `nativeEvent`, and captures the pointer on the canvas so a drag keeps going outside it.
 - A reload in a canvas's first two seconds no longer counts as a GPU reset (TIGA_E015 on the next
   load) when its frames were still running: `startCanvas()` forgets the start on `pagehide`, and
   takes `onPageHide` for other platforms and tests.
@@ -46,6 +63,9 @@ Phase 2.5, R3F parity: `<Canvas>` options, `useThree()` state, and a disposal fi
 
 ### Repo
 
+- Demo "Drag, wheel & actions": drag with pointer capture, wheel to scale, double click to reset,
+  right click to lock, and a color saved through an action with an optimistic guess that reverts
+  when the fake server refuses. It joins the demand fuzz test.
 - Demo "Canvas & useThree": shadows, `flat`, `dpr`, and a readout of size, viewport, dpr, pointer
   and clock, plus shadows, a shadow-radius slider and sensor bars from `createDeferred` (fake fetches). The demos' canvas has `shadows` on and its light casts them.
 - Roadmap: release stages (alpha until Phase 2.5 ends, beta for Phase 3, rc for the 0.1 release

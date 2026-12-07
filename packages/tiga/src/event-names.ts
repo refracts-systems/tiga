@@ -11,6 +11,11 @@ export const eventNames = [
   "onPointerEnter",
   "onPointerLeave",
   "onPointerMissed",
+  "onPointerCancel",
+  "onDoubleClick",
+  "onContextMenu",
+  "onWheel",
+  "onLostPointerCapture",
 ] as const
 
 export type EventName = (typeof eventNames)[number]

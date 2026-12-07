@@ -54,7 +54,13 @@ export {
 } from "./resource/loader.ts"
 export { createEvents, type EventsOptions, type ThreeEvent, type TigaEvents } from "./events.ts"
 export { eventNames, type EventName } from "./event-names.ts"
-export type { PlatformAdapter, Surface, SurfaceSize, TigaPointerInput } from "./platform.ts"
+export type {
+  PlatformAdapter,
+  Surface,
+  SurfaceSize,
+  TigaNativeEvent,
+  TigaPointerInput,
+} from "./platform.ts"
 export type {
   AttachFunction,
   ElementProps,

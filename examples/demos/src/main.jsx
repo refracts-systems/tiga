@@ -4,6 +4,7 @@
 import { createSignal, For, Show } from "solid-js"
 import { render } from "@solidjs/web"
 import * as demand from "./demos/demand.jsx"
+import * as drag from "./demos/drag.jsx"
 import * as error from "./demos/error.jsx"
 import * as events from "./demos/events.jsx"
 import * as extend from "./demos/extend.jsx"
@@ -15,7 +16,7 @@ import * as props from "./demos/props.jsx"
 import * as texture from "./demos/texture.jsx"
 import { Viewport } from "./viewport.jsx"
 
-const demos = [props, list, texture, mixed, extend, events, model, demand, parity, error]
+const demos = [props, list, texture, mixed, extend, events, model, demand, parity, drag, error]
 const fromHash = () => demos.find((demo) => `#${demo.id}` === location.hash) ?? demos[0]
 
 const [current, setCurrent] = createSignal(fromHash())

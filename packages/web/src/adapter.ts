@@ -11,13 +11,22 @@ const pointerTypes: Record<string, TigaPointerInput["pointerType"]> = {
   touch: "touch",
 }
 
-const pointerEvents: [string, TigaPointerInput["type"]][] = [
-  ["pointerdown", "down"],
-  ["pointermove", "move"],
-  ["pointerup", "up"],
-  ["pointercancel", "cancel"],
-  ["pointerleave", "leave"],
+// [DOM event, Tiga input, passive]. As in R3F, wheel is passive, so
+// nativeEvent.preventDefault() cannot stop the page scrolling; contextmenu
+// is not, so it can hide the browser menu.
+const pointerEvents: [string, TigaPointerInput["type"], boolean][] = [
+  ["pointerdown", "down", true],
+  ["pointermove", "move", true],
+  ["pointerup", "up", true],
+  ["pointercancel", "cancel", true],
+  ["pointerleave", "leave", true],
+  ["wheel", "wheel", true],
+  ["dblclick", "dblclick", false],
+  ["contextmenu", "contextmenu", false],
 ]
+
+// dblclick is a MouseEvent with no pointerId; the mouse's pointer id is 1.
+const mousePointerId = 1
 
 export function createWebAdapter(canvas: HTMLCanvasElement): PlatformAdapter {
   return {
@@ -43,24 +52,51 @@ export function createWebAdapter(canvas: HTMLCanvasElement): PlatformAdapter {
     },
 
     onPointer(callback) {
-      const listeners = pointerEvents.map(([domType, type]) => {
-        const listener = (event: PointerEvent): void => {
+      const listeners = pointerEvents.map(([domType, type, passive]) => {
+        const listener = (event: MouseEvent): void => {
           const box = canvas.getBoundingClientRect()
-          callback({
+          const input: TigaPointerInput = {
             type,
-            pointerId: event.pointerId,
-            pointerType: pointerTypes[event.pointerType] ?? "mouse",
+            pointerId: "pointerId" in event ? (event as PointerEvent).pointerId : mousePointerId,
+            pointerType:
+              "pointerType" in event
+                ? (pointerTypes[(event as PointerEvent).pointerType] ?? "mouse")
+                : "mouse",
             x: event.clientX - box.left,
             y: event.clientY - box.top,
             buttons: event.buttons,
-          })
+            button: event.button,
+            shiftKey: event.shiftKey,
+            ctrlKey: event.ctrlKey,
+            altKey: event.altKey,
+            metaKey: event.metaKey,
+            native: event,
+          }
+          if (event instanceof WheelEvent) {
+            input.deltaX = event.deltaX
+            input.deltaY = event.deltaY
+          }
+          callback(input)
         }
-        canvas.addEventListener(domType, listener as EventListener)
+        canvas.addEventListener(domType, listener as EventListener, { passive })
         return () => canvas.removeEventListener(domType, listener as EventListener)
       })
       return () => {
         for (const stop of listeners) stop()
       }
+    },
+
+    capturePointer(pointerId) {
+      // Throws when the pointer is no longer active (it went up already).
+      try {
+        canvas.setPointerCapture(pointerId)
+      } catch {
+        // Capture inside the canvas still works without it.
+      }
+    },
+
+    releasePointer(pointerId) {
+      if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId)
     },
 
     requestFrame(callback) {

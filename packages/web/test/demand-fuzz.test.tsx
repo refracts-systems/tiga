@@ -6,6 +6,7 @@ import { createTestAdapter } from "@solid-tiga/test"
 import { createCanvasSettings, startCanvas } from "@solid-tiga/web"
 import { observeRoot, render, rootOf, withTiga } from "solid-tiga"
 import * as demand from "../../../examples/demos/src/demos/demand.jsx"
+import * as drag from "../../../examples/demos/src/demos/drag.jsx"
 import * as events from "../../../examples/demos/src/demos/events.jsx"
 import * as list from "../../../examples/demos/src/demos/list.jsx"
 import * as parity from "../../../examples/demos/src/demos/parity.jsx"
@@ -43,7 +44,7 @@ function random(seed) {
   }
 }
 
-const scenes = [props, list, events, parity, demand]
+const scenes = [props, list, events, parity, drag, demand]
 
 async function app(start) {
   const adapter = createTestAdapter()
@@ -160,7 +161,19 @@ it.each(Array.from({ length: 40 }, (_, seed) => seed))(
       } else if (action === "frames") t.adapter.advance(1 + Math.floor(rand() * 20))
       else if (action === "pointer") {
         t.adapter.pointer({
-          type: pick(["move", "move", "down", "up", "leave"]),
+          type: pick([
+            "move",
+            "move",
+            "down",
+            "up",
+            "leave",
+            "wheel",
+            "dblclick",
+            "contextmenu",
+            "cancel",
+          ]),
+          deltaY: 100,
+          button: pick([0, 0, 2]),
           x: rand() * 400,
           y: rand() * 300,
         })
