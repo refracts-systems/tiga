@@ -124,6 +124,9 @@ export function Orbit() {
       enableDamping
       ref={(node) => {
         controls = node.object
+        // The controls move the camera directly, which no prop sees. In
+        // frameloop="demand", ask for a frame on every move (damping included).
+        controls.addEventListener("change", () => three.invalidate())
       }}
     />
   )

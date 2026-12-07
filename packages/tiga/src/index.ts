@@ -13,6 +13,7 @@ export {
   render,
   resetStats,
   rootOf,
+  observeRoot,
   setProp,
   spread,
   stats,

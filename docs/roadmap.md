@@ -51,7 +51,10 @@ Phase 1 is done.
 - [x] Frame loop with the five phases and a `flush()` after each; `useFrame`, `useThree`;
       `renderTest().advance()` runs it headless. Tested in `packages/tiga/test/loop.test.tsx`,
       including the solid-three#79 case (`late` sees what `update` wrote)
-- [ ] Demand mode: draw only when the graph changed
+- [x] Demand mode: `<Canvas frameloop="demand">` draws only when a prop changed, a node came or
+      went, or the canvas resized; `invalidate()` for direct three changes. Tested in
+      `packages/tiga/test/loop.test.tsx`, `packages/web/test/canvas.test.ts` and on Dawn; demo
+      `#demand`
 - [x] `extend()`, `primitive`, attach paths (dotted and dashed paths, array indexes, attach
       functions), with `TIGA_E012`–`TIGA_E014`. Tested in `packages/tiga/test/extend.test.tsx`
 - [x] Pointer events and raycasting: `onClick`, hover, `onPointerMissed`, `stopPropagation()`,
@@ -62,7 +65,7 @@ Phase 1 is done.
       GLTFLoader in `packages/tiga/test/loader.test.tsx`; demo `#model`
 - [x] Exit check: a glTF model with orbit controls and click-to-select, using only Tiga's API
       (`packages/test/test/exit-check.test.tsx`: `useLoader`, `extend(OrbitControls)`, a quarter
-      orbit, clicks read back from pixels). Phase 2 ends when demand mode lands
+      orbit, clicks read back from pixels)
 
 ## Phase 2 notes
 

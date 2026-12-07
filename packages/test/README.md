@@ -32,6 +32,9 @@ t.advance(60) // one second of frames: every phase, then the draw
 await t.render() // read the pixels
 ```
 
+With `renderTest(code, { frameloop: "demand" })`, `advance()` skips the frames nobody asked for and
+returns how many it ran, so a test can check that a still scene stays still.
+
 `t.click(x, y)` and `t.pointer(type, x, y)` send pointer input, in the same 0–1 coordinates as
 `pixel()`, to `onClick` and the other handlers; `t.missed` counts clicks that hit nothing:
 

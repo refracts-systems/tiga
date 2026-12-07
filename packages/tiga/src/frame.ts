@@ -33,4 +33,5 @@ export interface FrameState {
 
 export type FrameCallback = (state: FrameState) => void
 
-export type FrameLoopMode = "always" | "demand" | "never"
+/** `"always"`: a frame on every platform frame. `"demand"`: only when something changed. */
+export type FrameLoopMode = "always" | "demand"

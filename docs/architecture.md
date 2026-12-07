@@ -119,6 +119,16 @@ long as the calling component lives, and `useThree()` returns the scene, camera,
 loop; both read a context that `withTiga()` provides. `fixed` runs at most 5 steps a frame and drops
 the rest of a backlog, so a background tab does not come back to a burst of physics.
 
+**Demand mode.** `<Canvas frameloop="demand">` runs a frame only when one is pending. The renderer
+tells the root (`observeRoot()`) when it applies a prop whose value changed, recreates an object,
+or adds or removes a node; the platform turns that into `loop.invalidate()`. Equal values are
+skipped (`[1, 0, 0]` again), and event handlers and text never count. A signal written in
+`useFrame` reaches a prop in the phase's flush, which asks for the next frame, so animation through
+signals keeps the loop running and stops when the value stops changing. A direct three change (an
+OrbitControls camera) is invisible to the graph and calls `invalidate()`. `tick()` takes its
+pending frame at the start, so a change during the frame asks for another. A start draws every frame
+until it settles, for the GPU reset guard.
+
 ## What Tiga takes from Solid 2's graph
 
 | Solid 2 structure | What Tiga uses it for                                                                                                | Phase |

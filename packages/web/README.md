@@ -34,8 +34,10 @@ export function App() {
 
 Compile the file with `@solid-tiga/vite`, so the DOM and Tiga JSX in it each go to the right
 renderer. `<Canvas>` takes `camera` (default: perspective, 50° fov, at z = 5), `background`,
-`onCreated({ renderer, scene, camera })`, `onPointerMissed` (a click hit nothing), `class`, `id`
-and `aria-label`. Pointer input on the canvas reaches `onClick` and the other handlers on Tiga
+`onCreated({ renderer, scene, camera })`, `onPointerMissed` (a click hit nothing), `frameloop`,
+`class`, `id` and `aria-label`. With `frameloop="demand"` it draws only when a prop changed, a node
+came or went, or the canvas resized; call `useThree().invalidate()` after changing a three object
+directly. Pointer input on the canvas reaches `onClick` and the other handlers on Tiga
 elements. It throws `TIGA_E009` when
 the browser has no WebGPU and `TIGA_E010` when the device is lost, both to the nearest `<Errored>`.
 After a device loss it refuses that GPU adapter for an hour with `TIGA_E015`, so a reload does not

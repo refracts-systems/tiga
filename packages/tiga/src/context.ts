@@ -15,6 +15,12 @@ export interface TigaState {
   /** Undefined until the renderer has started. */
   readonly renderer: WebGPURenderer | undefined
   loop: FrameLoop
+  /**
+   * Ask for a frame in `frameloop="demand"` (the same as loop.invalidate()).
+   * Prop changes ask on their own; call it after changing a three object
+   * directly, such as `mesh.rotation.y += delta` or an OrbitControls "change".
+   */
+  invalidate(frames?: number): void
 }
 
 const TigaContext = createContext<TigaState | undefined>(undefined, { name: "Tiga" })
