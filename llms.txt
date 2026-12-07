@@ -20,6 +20,7 @@ Facts an agent gets wrong without being told:
 ## Docs
 
 - [AGENTS.md](https://raw.githubusercontent.com/refracts-systems/tiga/main/AGENTS.md): commands, hard rules, what is not built, Solid 2 rules for Tiga apps, tests, commit format
+- [Tiga skill](https://raw.githubusercontent.com/refracts-systems/tiga/main/packages/tiga/skills/solid-tiga/SKILL.md): what each prop does inside the renderer, and the React Three Fiber habits that break in Tiga; shipped in the npm package as `node_modules/solid-tiga/skills/solid-tiga/SKILL.md`
 - [Errors](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/errors.md): every `TIGA_E###` code, its cause and its fix
 - [Architecture](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/architecture.md): layers, packages, renderer rules, resources, platform adapters, frame phases, the compiler
 - [Troubleshooting](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/troubleshooting.md): WebGPU that does not start, falls back to WebGL, or loses its device

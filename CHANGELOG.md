@@ -4,6 +4,13 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased
 
+### Agent skill
+
+- `solid-tiga` ships `skills/solid-tiga/SKILL.md`: what each prop does inside the renderer, a
+  React Three Fiber to Tiga table, and the habits that break here (`useFrame` state, refs after an
+  `args` rebuild, pierced props, demand mode). `skill.test.tsx` checks its tags, error codes, paths
+  and two of its claims.
+
 ### Demand mode
 
 - `<Canvas frameloop="demand">` draws only when something changed: a prop applied with a new value,
