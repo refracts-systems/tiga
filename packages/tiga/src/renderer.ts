@@ -59,6 +59,8 @@ export class Instance {
   owned = true
   /** onClick, onPointerOver and the rest. Kept here; three never sees them. */
   handlers: Partial<Record<EventName, EventHandler>> = {}
+  /** On a root: called when anything under it changes. See observeRoot(). */
+  onChange: (() => void) | undefined = undefined
 
   constructor(tag: string, object: ThreeObject) {
     this.tag = tag
@@ -71,6 +73,13 @@ export const instanceOf: WeakMap<object, Instance> = new WeakMap()
 
 /** Instances with at least one event handler: the only objects the event system raycasts. */
 export const interactive: Set<Instance> = new Set()
+
+/** Tell the root above `node` that something visible changed: demand mode draws a frame. */
+function changed(node: Instance): void {
+  let root = node
+  while (root.parent) root = root.parent
+  root.onChange?.()
+}
 
 function track(instance: Instance): Instance {
   if (instance.object && typeof instance.object === "object")
@@ -388,6 +397,13 @@ function swapPrimitive(instance: Instance, object: unknown): void {
 
 const sameArgs = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
+/** Equal, or arrays of equal items: [1, 0, 0] and a new [1, 0, 0]. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
+  return a.every((item, i) => Object.is(item, b[i]))
+}
+
 const renderer: Renderer<Instance> = createRenderer<Instance>({
   createElement(tag, staticProps) {
     if (tag === PRIMITIVE) {
@@ -421,6 +437,13 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
     node.props["text"] = text
   },
   setProperty(node, name, value, prev) {
+    // An effect that reads several signals sets all of its props again when
+    // one changes, and `position={[x(), 0, 0]}` is a new array every time.
+    // A value equal to the one applied is skipped, so it costs no work and,
+    // in demand mode, no frame.
+    if (name !== "args" && name in node.props && sameValue(node.props[name], value)) return
+    // A handler swap changes nothing on screen; everything else here does.
+    if (!isEventName(name)) changed(node)
     if (node.tag === PRIMITIVE && name === "object") {
       swapPrimitive(node, value)
       return
@@ -465,7 +488,10 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
     const index = anchor == null ? parent.children.length : parent.children.indexOf(anchor)
     parent.children.splice(index, 0, node)
     node.parent = parent
-    if (node.tag !== TEXT && parent.tag !== TEXT) link(parent, node)
+    if (node.tag !== TEXT && parent.tag !== TEXT) {
+      link(parent, node)
+      changed(node)
+    }
   },
   removeNode(parent, node) {
     const index = parent.children.indexOf(node)
@@ -473,6 +499,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
     node.parent = undefined
     if (node.tag === TEXT) return
     unlink(node)
+    changed(parent)
     scheduleDispose(node)
   },
 })
@@ -499,6 +526,19 @@ export const setProp: Renderer<Instance>["setProp"] = renderer.setProp
 export const mergeProps: Renderer<Instance>["mergeProps"] = renderer.mergeProps
 export const applyRef: Renderer<Instance>["applyRef"] = renderer.applyRef
 export const ref: Renderer<Instance>["ref"] = renderer.ref
+
+/**
+ * Call `listener` whenever something visible changes under `root`: a prop
+ * applied, an args recreate, a node added or removed. Event handlers and text
+ * do not count. A platform's demand mode passes its loop's invalidate().
+ * Returns a function that stops it. One listener per root.
+ */
+export function observeRoot(root: Instance, listener: () => void): () => void {
+  root.onChange = listener
+  return () => {
+    if (root.onChange === listener) root.onChange = undefined
+  }
+}
 
 /** Wrap a three object you already own (usually the Scene) as a render() root. */
 export function rootOf(object: Object3D, tag = "root"): Instance {

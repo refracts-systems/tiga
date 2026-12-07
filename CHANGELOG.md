@@ -4,6 +4,28 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased
 
+### Demand mode
+
+- `<Canvas frameloop="demand">` draws only when something changed: a prop applied with a new value,
+  a node added or removed, a resize, or the background. A still scene runs no frames and costs no
+  GPU time. The graph asks for frames, so a signal written in `useFrame` keeps the loop going for
+  as long as its value changes, with no `invalidate()` call. Change a three object directly (an
+  OrbitControls camera, `mesh.rotation.y += delta`) and call `useThree().invalidate()`. The
+  default stays `"always"`.
+- The frame loop gains `mode`, `invalidate(frames?)`, `pending` and `onInvalidate()`;
+  `createFrameLoop({ mode })`. `TigaState` gains `invalidate()`, and `observeRoot(root, listener)`
+  reports changes under a `rootOf()` root.
+- A start keeps drawing every frame until it settles (two seconds), so the GPU reset guard does not
+  take a still scene for an unfinished start.
+- A prop set again to an equal value (a new `[1, 0, 0]` for the same position) is skipped, so an
+  effect that reads several signals no longer re-applies the props that did not change.
+- Breaking: `FrameLoopMode` is `"always" | "demand"`; `"never"` was typed but never ran.
+- `renderTest({ frameloop: "demand" })`: `advance()` skips frames nobody asked for and returns the
+  number it ran.
+- Demo "Demand mode": a frame counter that stops when the scene is still, a spin that keeps it
+  running, and a switch between `demand` and `always`. The shared orbit controls call
+  `invalidate()` on "change".
+
 ### Phase 2 exit check
 
 - `packages/test/test/exit-check.test.tsx`: a glTF model loaded with `useLoader`, `extend(OrbitControls)`,

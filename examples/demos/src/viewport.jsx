@@ -57,6 +57,7 @@ export function Viewport(props) {
           aria-label={props.label}
           camera={camera}
           background="#14161c"
+          frameloop={props.frameloop ?? "always"}
           onCreated={(state) => {
             renderer = state.renderer
             // Dev only: lets you test device loss from the console with

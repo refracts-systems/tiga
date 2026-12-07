@@ -2,11 +2,13 @@ import { createRenderEffect, createSignal, onSettled, untrack } from "solid-js"
 import {
   createEvents,
   createFrameLoop,
+  observeRoot,
   render,
   rootOf,
   TigaError,
   withTiga,
   type FrameLoop,
+  type FrameLoopMode,
   type PlatformAdapter,
   type SurfaceSize,
   type TigaElement,
@@ -49,6 +51,12 @@ export interface CanvasProps {
   camera?: Camera
   /** Scene background. Default: none, so the page shows through. */
   background?: ColorRepresentation
+  /**
+   * `"always"` (default) draws every display frame. `"demand"` draws only when
+   * a prop changed, a node was added or removed, the canvas resized, or
+   * `useThree().invalidate()` was called; a still scene costs no GPU time.
+   */
+  frameloop?: FrameLoopMode
   /** Called once the renderer is ready, before the first frame. */
   onCreated?: (state: CanvasState) => void
   /** A click hit no object with an onClick: clear a selection here. */
@@ -101,6 +109,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   let stopped = false
   let stopFrame = noop
   let stopResize = noop
+  // A frame is requested and has not run yet.
+  let scheduled = false
   const resetLog = options.resetLog ?? memoryGpuResetLog()
   const clock = options.now ?? Date.now
   // Set while this start is in its first gpuSettleMs of frames.
@@ -134,6 +144,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     stopFrame()
     stopResize()
     stopPointer()
+    stopInvalidate()
     renderer?.dispose()
     renderer = undefined
   }
@@ -153,15 +164,28 @@ export function startCanvas(options: StartCanvasOptions): () => void {
       camera.aspect = width / height
       camera.updateProjectionMatrix()
     }
+    loop.invalidate()
   }
 
   const draw = (): void => renderer?.render(scene, camera)
 
+  // In demand mode a frame runs only while one is pending. A start that has
+  // not settled keeps drawing anyway: the reset guard needs gpuSettleMs of
+  // frames to know the GPU survived, or the next load blocks it (TIGA_E015).
+  const wanted = (): boolean => loop.mode === "always" || loop.pending > 0 || starting !== undefined
+
+  const schedule = (): void => {
+    if (scheduled || stopped || !renderer) return
+    scheduled = true
+    stopFrame = adapter.requestFrame(frame)
+  }
+
   const frame = (now: number): void => {
+    scheduled = false
     if (!renderer) return
     try {
       // The phases, a flush() after each, then the draw.
-      loop.tick(now, draw)
+      if (wanted()) loop.tick(now, draw)
     } catch (error) {
       fail(error)
       return
@@ -170,8 +194,11 @@ export function startCanvas(options: StartCanvasOptions): () => void {
       starting.firstFrame ??= now
       if (now - starting.firstFrame >= gpuSettleMs) settle()
     }
-    stopFrame = adapter.requestFrame(frame)
+    if (wanted()) schedule()
   }
+
+  // A prop change, a resize, or useThree().invalidate().
+  const stopInvalidate = loop.onInvalidate(schedule)
 
   const start = async (): Promise<void> => {
     // Without an adapter three falls back to WebGL without saying so, and
@@ -232,7 +259,9 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     stopResize = adapter.onResize(resize)
     resize()
     options.onCreated?.({ renderer: next, scene, camera })
-    stopFrame = adapter.requestFrame(frame)
+    // The first frame, whatever the mode: changes made before the renderer
+    // existed asked for frames that could not run.
+    schedule()
   }
 
   start().catch(fail)
@@ -279,22 +308,31 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
     },
   )
 
+  const loop = createFrameLoop({ mode: untrack(() => props.frameloop) ?? "always" })
+  createRenderEffect(
+    () => props.frameloop,
+    (mode) => {
+      loop.mode = mode ?? "always"
+    },
+  )
+
   const scene = new Scene()
   createRenderEffect(
     () => props.background,
     (background) => {
       scene.background = background === undefined ? null : new Color(background)
+      loop.invalidate()
     },
   )
   // The camera is read once: swapping cameras is not supported yet.
   const camera = untrack(() => props.camera) ?? defaultCamera()
 
-  const loop = createFrameLoop()
   let renderer: WebGPURenderer | undefined
   const state = {
     scene,
     camera,
     loop,
+    invalidate: (frames?: number) => loop.invalidate(frames),
     get renderer() {
       return renderer
     },
@@ -303,9 +341,12 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
   // render() makes a Solid root owned by this component. It must run in the
   // body: onSettled may not create reactive roots. withTiga() lets useFrame()
   // and useThree() in the children reach this canvas.
+  const root = rootOf(scene)
+  // Demand mode: anything Tiga changes in the scene asks for a frame.
+  observeRoot(root, () => loop.invalidate())
   render(
     withTiga(state, () => props.children as TigaElement),
-    rootOf(scene),
+    root,
   )
 
   // An Error, wrapped so the signal stores it rather than calling it.

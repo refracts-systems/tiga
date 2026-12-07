@@ -3,6 +3,7 @@ import { PerspectiveCamera, Scene, type Mesh } from "three"
 import { describe, expect, it } from "vitest"
 import {
   createFrameLoop,
+  observeRoot,
   render,
   rootOf,
   TigaError,
@@ -118,18 +119,135 @@ describe("createFrameLoop", () => {
   })
 })
 
-function mount(code: () => TigaElement): {
+function mount(
+  code: () => TigaElement,
+  loop: FrameLoop = createFrameLoop(),
+): {
   state: TigaState
   loop: FrameLoop
   dispose: () => void
 } {
   const scene = new Scene()
-  const loop = createFrameLoop()
-  const state: TigaState = { scene, camera: new PerspectiveCamera(), loop, renderer: undefined }
-  const dispose = render(withTiga(state, code), rootOf(scene))
+  const state: TigaState = {
+    scene,
+    camera: new PerspectiveCamera(),
+    loop,
+    renderer: undefined,
+    invalidate: (frames) => loop.invalidate(frames),
+  }
+  const root = rootOf(scene)
+  observeRoot(root, () => loop.invalidate())
+  const dispose = render(withTiga(state, code), root)
   flush()
   return { state, loop, dispose }
 }
+
+/** Run frames while any are pending, at most `limit`; returns how many ran. */
+function drain(loop: FrameLoop, limit = 10): number {
+  let ran = 0
+  while (loop.pending > 0 && ran < limit) {
+    loop.tick(ran * 16, noDraw)
+    ran++
+  }
+  return ran
+}
+
+describe("demand mode", () => {
+  it("counts pending frames: repeated asks before a frame make one, invalidate(n) makes n", () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    const asked: number[] = []
+    loop.onInvalidate(() => void asked.push(loop.pending))
+    // The scene has never been drawn.
+    expect(loop.pending).toBe(1)
+    loop.tick(0, noDraw)
+    expect(loop.pending).toBe(0)
+    loop.invalidate()
+    loop.invalidate()
+    loop.invalidate()
+    expect(loop.pending).toBe(1)
+    loop.invalidate(3)
+    expect(loop.pending).toBe(3)
+    loop.invalidate(500)
+    expect(loop.pending).toBe(60)
+    expect(asked).toEqual([1, 1, 1, 3, 60])
+  })
+
+  it("asks for a frame when a prop changes, a node mounts or unmounts, but not for a handler", () => {
+    const [x, setX] = createSignal(0)
+    const [shown, setShown] = createSignal(true)
+    // Wrapped: createSignal(fn) would make a derived signal.
+    const [handler, setHandler] = createSignal({ click: () => {} })
+    const { loop, dispose } = mount(
+      () => (
+        <group position={[x(), 0, 0]} onClick={handler().click}>
+          <Show when={shown()}>
+            <mesh />
+          </Show>
+        </group>
+      ),
+      createFrameLoop({ mode: "demand" }),
+    )
+    drain(loop)
+    expect(loop.pending).toBe(0)
+
+    setHandler({ click: () => {} })
+    flush()
+    expect(loop.pending).toBe(0)
+
+    setX(1)
+    flush()
+    expect(loop.pending).toBe(1)
+    drain(loop)
+
+    setShown(false)
+    flush()
+    expect(loop.pending).toBe(1)
+    drain(loop)
+
+    setShown(true)
+    flush()
+    expect(loop.pending).toBe(1)
+    dispose()
+  })
+
+  it("keeps running while useFrame writes a changing signal, and stops when it settles", () => {
+    const [angle, setAngle] = createSignal(0)
+    function Spinner(): TigaElement {
+      // Turns for five frames, then holds still.
+      useFrame(({ frame }) => setAngle(Math.min(frame + 1, 5) * 0.1))
+      return <mesh rotation={[0, angle(), 0]} />
+    }
+    const { loop, dispose } = mount(() => <Spinner />, createFrameLoop({ mode: "demand" }))
+    // Frames 0 to 4 write a new angle, each asking for the next frame. Frame 5
+    // writes the angle frame 4 wrote, so nothing asks for frame 6.
+    expect(drain(loop, 50)).toBe(6)
+    expect(loop.pending).toBe(0)
+    dispose()
+  })
+
+  it("needs invalidate() after a direct three change", () => {
+    let mesh: Mesh | undefined
+    let state: TigaState | undefined
+    function Grab(): TigaElement {
+      state = useThree()
+      return <mesh ref={(node: { object: Mesh }) => (mesh = node.object)} />
+    }
+    const { loop, dispose } = mount(() => <Grab />, createFrameLoop({ mode: "demand" }))
+    drain(loop)
+    mesh?.rotation.set(0, 1, 0)
+    expect(loop.pending).toBe(0)
+    state?.invalidate()
+    expect(loop.pending).toBe(1)
+    dispose()
+  })
+
+  it("asks for a frame when the mode changes", () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    loop.tick(0, noDraw)
+    loop.mode = "always"
+    expect(loop.pending).toBe(1)
+  })
+})
 
 describe("useFrame and useThree", () => {
   it("useFrame runs every frame while its component is mounted", () => {

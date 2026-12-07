@@ -272,6 +272,70 @@ const amd = { info: { vendor: "amd", architecture: "gcn-5", device: "" } }
 const lose = (t: ReturnType<typeof setup>, reason = "unknown"): void =>
   t.renderer.onDeviceLost({ reason, message: "DXGI_ERROR_DEVICE_HUNG" })
 
+const renders = (renderer: FakeRenderer): number =>
+  renderer.log.filter((entry) => entry === "render").length
+
+describe("demand mode", () => {
+  it("draws only frames that were asked for, once the start settles", async () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    const t = setup({ loop })
+    await settle()
+    // The reset guard draws every frame until the start settles (2 s).
+    t.adapter.advance(125)
+    const start = renders(t.renderer)
+    t.adapter.advance(5)
+    expect(renders(t.renderer)).toBe(start)
+    loop.invalidate()
+    t.adapter.advance(5)
+    expect(renders(t.renderer)).toBe(start + 1)
+    loop.invalidate(3)
+    t.adapter.advance(5)
+    expect(renders(t.renderer)).toBe(start + 4)
+    t.resize({ width: 300, height: 300, dpr: 1 })
+    t.adapter.advance(5)
+    expect(renders(t.renderer)).toBe(start + 5)
+    t.stop()
+  })
+
+  it("draws every frame again once switched to always", async () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    const t = setup({ loop })
+    await settle()
+    t.adapter.advance(125)
+    const start = renders(t.renderer)
+    loop.mode = "always"
+    t.adapter.advance(5)
+    expect(renders(t.renderer)).toBe(start + 5)
+    t.stop()
+  })
+
+  it("keeps drawing until the start settles, so a still scene is not taken for a hang", async () => {
+    const resetLog = memoryGpuResetLog()
+    const t = setup({ loop: createFrameLoop({ mode: "demand" }), resetLog, gpu: gpuWith(amd) })
+    await settle()
+    t.adapter.advance(125)
+    expect(resetLog.load().starting).toBeUndefined()
+    const drawn = renders(t.renderer)
+    t.adapter.advance(10)
+    expect(renders(t.renderer)).toBe(drawn)
+    t.stop()
+    const next = setup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    expect(next.errors).toEqual([])
+    next.stop()
+  })
+
+  it("asks for nothing after stop()", async () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    const t = setup({ loop })
+    await settle()
+    t.stop()
+    loop.invalidate()
+    t.adapter.advance(5)
+    expect(renders(t.renderer)).toBe(0)
+  })
+})
+
 describe("GPU reset guard", () => {
   it("names the adapter in TIGA_E010 and refuses that adapter with TIGA_E015 next time", async () => {
     const resetLog = memoryGpuResetLog()

@@ -3,6 +3,7 @@
 // canvas also show disposal between demos.
 import { createSignal, For, Show } from "solid-js"
 import { render } from "@solidjs/web"
+import * as demand from "./demos/demand.jsx"
 import * as error from "./demos/error.jsx"
 import * as events from "./demos/events.jsx"
 import * as extend from "./demos/extend.jsx"
@@ -13,7 +14,7 @@ import * as props from "./demos/props.jsx"
 import * as texture from "./demos/texture.jsx"
 import { Viewport } from "./viewport.jsx"
 
-const demos = [props, list, texture, mixed, extend, events, model, error]
+const demos = [props, list, texture, mixed, extend, events, model, demand, error]
 const fromHash = () => demos.find((demo) => `#${demo.id}` === location.hash) ?? demos[0]
 
 const [current, setCurrent] = createSignal(fromHash())
@@ -35,7 +36,7 @@ function App() {
         </nav>
       </header>
       <section class="stage">
-        <Viewport label={current().title}>
+        <Viewport label={current().title} frameloop={current().frameloop?.()}>
           <Show when={current()} keyed>
             {(demo) => <demo.Scene />}
           </Show>

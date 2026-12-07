@@ -185,4 +185,31 @@ describe("renderTest", { timeout: 30_000 }, () => {
     expect(t.pixel(0.5, 0.5)).toEqual([0, 255, 0, 255])
     await t.dispose()
   })
+
+  it("runs only the frames a change asked for in demand mode", async () => {
+    const [selected, setSelected] = createSignal(false)
+    let updates = 0
+    function Counter(): TigaElement {
+      useFrame(() => void updates++)
+      return null as unknown as TigaElement
+    }
+    const t = await renderTest(
+      () => (
+        <mesh onClick={() => setSelected((value) => !value)}>
+          <boxGeometry args={[2, 2, 2]} />
+          <meshBasicMaterial color={selected() ? "lime" : "red"} />
+          <Counter />
+        </mesh>
+      ),
+      { frameloop: "demand" },
+    )
+    // The first frame, then nothing: the scene is still.
+    expect(t.advance(10)).toBe(1)
+    t.click()
+    expect(t.advance(10)).toBe(1)
+    expect(updates).toBe(2)
+    await t.render()
+    expect(t.pixel(0.5, 0.5)).toEqual([0, 255, 0, 255])
+    await t.dispose()
+  })
 })

@@ -2,11 +2,13 @@ import { flush } from "solid-js"
 import {
   createEvents,
   createFrameLoop,
+  observeRoot,
   render,
   rootOf,
   TigaError,
   withTiga,
   type FrameLoop,
+  type FrameLoopMode,
   type TigaElement,
   type TigaPointerInput,
 } from "solid-tiga"
@@ -37,6 +39,11 @@ export interface RenderTestOptions {
   camera?: Camera
   /** Scene background. Default black. */
   background?: ColorRepresentation
+  /**
+   * `"demand"` makes advance() skip frames nobody asked for, as <Canvas
+   * frameloop="demand"> does. Default `"always"`.
+   */
+  frameloop?: FrameLoopMode
 }
 
 /** What the renderer holds on the GPU, from three's `renderer.info.memory`. */
@@ -57,8 +64,9 @@ export interface RenderTest {
   /**
    * Run `count` frames of the loop, `step` milliseconds apart on a fixed clock
    * (default 1000 / 60): every phase, then the draw. Read pixels with render().
+   * In demand mode a frame nobody asked for is skipped. Returns the frames run.
    */
-  advance(count?: number, step?: number): void
+  advance(count?: number, step?: number): number
   /**
    * Send one pointer input to the scene's onClick, onPointerOver and other
    * handlers. x and y run from 0 to 1, as in pixel(). Handlers run before it
@@ -174,7 +182,7 @@ export async function renderTest(
   const target = new RenderTarget(width, height)
   let pixels: Uint8Array | undefined
 
-  const loop = createFrameLoop()
+  const loop = createFrameLoop({ mode: options.frameloop ?? "always" })
   let now = 0
   const draw = (): void => {
     renderer.setRenderTarget(target)
@@ -198,7 +206,10 @@ export async function renderTest(
       buttons: type === "down" || type === "move" ? 1 : 0,
     })
 
-  const unmount = render(withTiga({ scene, camera, renderer, loop }, code), rootOf(scene))
+  const root = rootOf(scene)
+  observeRoot(root, () => loop.invalidate())
+  const invalidate = (frames?: number): void => loop.invalidate(frames)
+  const unmount = render(withTiga({ scene, camera, renderer, loop, invalidate }, code), root)
   flush()
 
   return {
@@ -219,10 +230,15 @@ export async function renderTest(
     },
 
     advance(count = 1, step = 1000 / 60) {
+      let ran = 0
       for (let i = 0; i < count; i++) {
-        loop.tick(now, draw)
+        if (loop.mode === "always" || loop.pending > 0) {
+          loop.tick(now, draw)
+          ran++
+        }
         now += step
       }
+      return ran
     },
 
     async render() {

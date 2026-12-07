@@ -80,7 +80,6 @@ Do not call these; they are in the spec, not in the code. Each lands in the phas
 | API                                                 | Phase |
 | --------------------------------------------------- | ----- |
 | docs site                                           | 0.1   |
-| `frameloop="demand"`, `invalidate()`                | 2     |
 | NativeScript adapter                                | 4     |
 | devtools, `tiga-mcp`                                | 5     |
 | node materials (`solid-tiga/tsl`), `solid-tiga/gpu` | 6     |
@@ -92,18 +91,19 @@ Each rule below cost a failed run while building `examples/demos`. Solid 2's dev
 diagnostic in brackets; its repair guide is
 `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md`.
 
-| Do                                                                                                                                                   | Not                                                           | Otherwise                                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
-| Put DOM and Tiga tags in a `.jsx` file compiled by `@solid-tiga/vite`; bridge them with a component                                                  | a `<div>` directly inside a `<mesh>`                          | compile error                                                 |
-| Call `render(..., rootOf(scene))` in the component body                                                                                              | in `onSettled`                                                | `[PRIMITIVE_IN_FORBIDDEN_SCOPE]`                              |
-| Write signals in event handlers, `onSettled`, or a timer; mark state written from a boundary fallback `{ ownedWrite: true }`                         | in a component body, a fallback, or an effect inside render() | `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, then `[REACTIVITY_HALTED]` |
-| Return nothing or a cleanup from an effect's apply: `(v) => { setX(v) }`                                                                             | `(v) => setX(v)`, which returns the value                     | "invalid cleanup value", then `[REACTIVITY_HALTED]`           |
-| Read props in JSX or a memo                                                                                                                          | at the top of a component body                                | `[STRICT_READ_UNTRACKED]`, and the value never updates        |
-| Show a held async change: `latest(source)` on the control, `isPending(() => source())` for a busy state                                              | leave the screen unchanged while a load holds the write       | `[SILENT_HOLD]`                                               |
-| Give vectors one number per `set()` argument, or one number for every axis (`scale={2}`)                                                             | `scale={[2]}`, a string position                              | `TIGA_E008`                                                   |
-| Check `requestAdapter()`, `backend.isWebGPUBackend` and `onDeviceLost` when you set up a renderer yourself                                           | trust `WebGPURenderer` to fail loudly                         | a blank canvas; see `docs/troubleshooting.md`                 |
-| Take the three object from a ref's node: `<mesh ref={(node) => (mesh = node.object)}>`, then `useFrame(({ delta }) => { mesh.rotation.y += delta })` | `ref={(m) => m.rotation...}` as in R3F                        | `undefined` reads: the ref gets a `RendererNode`              |
-| Call `useFrame()` and `useThree()` in the body of a component inside `<Canvas>` or `renderTest()`                                                    | in an event handler or effect, or under a plain `render()`    | `TIGA_E011`                                                   |
+| Do                                                                                                                                                       | Not                                                           | Otherwise                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| Put DOM and Tiga tags in a `.jsx` file compiled by `@solid-tiga/vite`; bridge them with a component                                                      | a `<div>` directly inside a `<mesh>`                          | compile error                                                 |
+| Call `render(..., rootOf(scene))` in the component body                                                                                                  | in `onSettled`                                                | `[PRIMITIVE_IN_FORBIDDEN_SCOPE]`                              |
+| Write signals in event handlers, `onSettled`, or a timer; mark state written from a boundary fallback `{ ownedWrite: true }`                             | in a component body, a fallback, or an effect inside render() | `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, then `[REACTIVITY_HALTED]` |
+| Return nothing or a cleanup from an effect's apply: `(v) => { setX(v) }`                                                                                 | `(v) => setX(v)`, which returns the value                     | "invalid cleanup value", then `[REACTIVITY_HALTED]`           |
+| Read props in JSX or a memo                                                                                                                              | at the top of a component body                                | `[STRICT_READ_UNTRACKED]`, and the value never updates        |
+| Show a held async change: `latest(source)` on the control, `isPending(() => source())` for a busy state                                                  | leave the screen unchanged while a load holds the write       | `[SILENT_HOLD]`                                               |
+| Give vectors one number per `set()` argument, or one number for every axis (`scale={2}`)                                                                 | `scale={[2]}`, a string position                              | `TIGA_E008`                                                   |
+| Check `requestAdapter()`, `backend.isWebGPUBackend` and `onDeviceLost` when you set up a renderer yourself                                               | trust `WebGPURenderer` to fail loudly                         | a blank canvas; see `docs/troubleshooting.md`                 |
+| Take the three object from a ref's node: `<mesh ref={(node) => (mesh = node.object)}>`, then `useFrame(({ delta }) => { mesh.rotation.y += delta })`     | `ref={(m) => m.rotation...}` as in R3F                        | `undefined` reads: the ref gets a `RendererNode`              |
+| Call `useFrame()` and `useThree()` in the body of a component inside `<Canvas>` or `renderTest()`                                                        | in an event handler or effect, or under a plain `render()`    | `TIGA_E011`                                                   |
+| Under `frameloop="demand"`, call `useThree().invalidate()` after changing a three object directly (`mesh.rotation.y += delta`, OrbitControls `"change"`) | expect a direct change to draw                                | the canvas keeps the old frame                                |
 
 ## Tests
 

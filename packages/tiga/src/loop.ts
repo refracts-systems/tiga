@@ -1,11 +1,22 @@
 import { flush } from "solid-js"
-import { framePhases, type FrameCallback, type FramePhase, type FrameState } from "./frame.ts"
+import {
+  framePhases,
+  type FrameCallback,
+  type FrameLoopMode,
+  type FramePhase,
+  type FrameState,
+} from "./frame.ts"
 
 // The frame loop: five phases per frame, a flush() after each phase and after
 // each fixed step. The loop owns no clock and no renderer. A platform calls
 // tick() from its own frame callback (requestAnimationFrame, a NativeScript
 // view, a test's advance()) and passes the default draw, so the same loop runs
 // in a browser, on a device and in Node.
+//
+// In "demand" mode the loop also counts the frames something asked for. A
+// prop change in the scene, a resize or invalidate() asks for one; the
+// platform runs tick() only while frames are pending. The loop never
+// schedules frames itself: onInvalidate() tells the platform to.
 
 export interface SubscribeOptions {
   /** Default `"update"`. */
@@ -28,6 +39,22 @@ export interface FrameLoop {
   tick(now: number, draw: () => void): void
   /** The state passed to the last frame's callbacks. */
   readonly state: Readonly<FrameState>
+  /**
+   * `"always"` runs a frame on every platform frame; `"demand"` only when one
+   * was asked for. Setting it asks for a frame.
+   */
+  mode: FrameLoopMode
+  /**
+   * Ask for `frames` more frames (default 1, at most 60). Repeated calls before
+   * a frame do not add up: three calls ask for one frame, not three. Tiga calls
+   * it for every prop change and every node added or removed under a root, so
+   * call it yourself only after changing a three object directly.
+   */
+  invalidate(frames?: number): void
+  /** Frames asked for and not run yet. tick() takes one at its start. */
+  readonly pending: number
+  /** Call `listener` on every invalidate(). Returns a function that stops it. */
+  onInvalidate(listener: () => void): () => void
 }
 
 export interface FrameLoopOptions {
@@ -39,6 +66,8 @@ export interface FrameLoopOptions {
    * Default 5.
    */
   maxFixedSteps?: number
+  /** Default `"always"`. */
+  mode?: FrameLoopMode
 }
 
 interface Subscriber {
@@ -56,6 +85,10 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
   let last = 0
   let backlog = 0
   let order = 0
+  let mode: FrameLoopMode = options.mode ?? "always"
+  // One frame to start with: the scene has never been drawn.
+  let pending = 1
+  const listeners = new Set<() => void>()
 
   const run = (phase: FramePhase, frame: FrameState): void => {
     // A copy: a callback may unsubscribe itself, or mount something that subscribes.
@@ -67,6 +100,29 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
   return {
     get state() {
       return state
+    },
+
+    get mode() {
+      return mode
+    },
+    set mode(next) {
+      if (next === mode) return
+      mode = next
+      this.invalidate()
+    },
+
+    get pending() {
+      return pending
+    },
+
+    invalidate(frames = 1) {
+      pending = Math.max(pending, Math.min(60, Math.max(1, Math.floor(frames))))
+      for (const listener of listeners) listener()
+    },
+
+    onInvalidate(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
     },
 
     subscribe(callback, { phase = "update", priority = 0 } = {}) {
@@ -81,6 +137,9 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
     },
 
     tick(now, draw) {
+      // Taken at the start, so a change made during this frame (a signal
+      // written in useFrame) asks for the next one.
+      if (pending > 0) pending--
       start ??= now
       state.delta = state.frame === 0 ? 0 : Math.max(0, (now - last) / 1000)
       state.time = (now - start) / 1000
