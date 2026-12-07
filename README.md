@@ -10,7 +10,7 @@ WebGPU first. "Tiga" is Indonesian for "three".
 > **Status: alpha, 0.0.1-alpha.3.** Phases 1 and 2 are done: the renderer core, resources, headless
 > tests and the Vite plugin; `<Canvas>`, the frame loop and `useFrame` (0.0.1-alpha.1); `extend()`,
 > `<primitive>`, attach paths and pointer events (0.0.1-alpha.2); `useLoader()`, demand mode and a
-> GPU reset guard (0.0.1-alpha.3). The NativeScript adapter is next. Expect breaking changes. See [docs/roadmap.md](docs/roadmap.md) and
+> GPU reset guard (0.0.1-alpha.3). R3F parity (Phase 2.5) is next, then measurement. Expect breaking changes. See [docs/roadmap.md](docs/roadmap.md) and
 > [CHANGELOG.md](CHANGELOG.md). Agents: start at [llms.txt](llms.txt).
 
 ## Install
