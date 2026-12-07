@@ -91,6 +91,12 @@ export interface StartCanvasOptions {
   /** Wall clock for the reset log, in ms. Default: Date.now. */
   now?: () => number
   /**
+   * Calls the listener when the page goes away (a reload, a link). Default:
+   * the window's "pagehide" event. A start whose frames were still running
+   * then was healthy, so a reload in the first two seconds is not a reset.
+   */
+  onPageHide?: (listener: () => void) => () => void
+  /**
    * Called with TIGA_E009, TIGA_E010, or whatever init() or a frame callback
    * threw. The loop has stopped by then.
    */
@@ -98,6 +104,17 @@ export interface StartCanvasOptions {
 }
 
 const noop = (): void => {}
+
+// A start counts as running at a page exit when it ran this many frames and
+// the last one ended this recently. A GPU hang stalls frames within one or two.
+const healthyFrames = 10
+const healthyGapMs = 250
+
+function onWindowHide(listener: () => void): () => void {
+  if (typeof globalThis.addEventListener !== "function") return noop
+  globalThis.addEventListener("pagehide", listener)
+  return () => globalThis.removeEventListener("pagehide", listener)
+}
 
 /**
  * Start a renderer and a frame loop on a canvas. Returns a function that stops
@@ -118,6 +135,9 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   let scheduled = false
   const resetLog = options.resetLog ?? memoryGpuResetLog()
   const clock = options.now ?? Date.now
+  // Frames this start ran, and when the last one ran (wall clock).
+  let framesRun = 0
+  let lastFrameAt = Number.NEGATIVE_INFINITY
   // Set while this start is in its first gpuSettleMs of frames.
   let starting: { adapter: string; firstFrame: number | undefined } | undefined
   const settle = (): void => {
@@ -136,6 +156,11 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     pointer: options.state?.state.pointer,
   })
   const stopDpr = options.state?.onDpr(() => resize()) ?? noop
+  // A page that leaves while its frames still run did not hang: a hung GPU
+  // stalls them. So a reload in the first two seconds leaves no reset behind.
+  const stopPageHide = (options.onPageHide ?? onWindowHide)(() => {
+    if (framesRun >= healthyFrames && clock() - lastFrameAt < healthyGapMs) settle()
+  })
   const stopPointer = adapter.onPointer((input) => {
     try {
       events.handle(input)
@@ -152,6 +177,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     stopResize()
     stopPointer()
     stopDpr()
+    stopPageHide()
     stopInvalidate()
     renderer?.dispose()
     renderer = undefined
@@ -216,6 +242,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
       fail(error)
       return
     }
+    framesRun++
+    lastFrameAt = clock()
     if (starting) {
       starting.firstFrame ??= now
       if (now - starting.firstFrame >= gpuSettleMs) settle()

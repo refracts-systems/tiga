@@ -342,6 +342,20 @@ describe("startCanvas", () => {
 })
 
 // An adapter as Chrome reports a Radeon integrated GPU.
+const noop = (): void => {}
+
+/** A stand-in for the window's pagehide event. */
+function pageHide() {
+  let listener: () => void = noop
+  return {
+    onPageHide: (next: () => void) => {
+      listener = next
+      return () => {}
+    },
+    hide: () => listener(),
+  }
+}
+
 const amd = { info: { vendor: "amd", architecture: "gcn-5", device: "" } }
 const lose = (t: ReturnType<typeof setup>, reason = "unknown"): void =>
   t.renderer.onDeviceLost({ reason, message: "DXGI_ERROR_DEVICE_HUNG" })
@@ -441,6 +455,43 @@ describe("GPU reset guard", () => {
     expect(String(second.errors[0])).toContain("amd gcn-5 reset 5 min ago")
     // Refused before any GPU work: no renderer was created.
     expect(second.renderer.log).toEqual([])
+  })
+
+  it("leaves no reset behind when the page reloads while its frames still run", async () => {
+    const resetLog = memoryGpuResetLog()
+    let now = 1_000_000
+    const { onPageHide, hide } = pageHide()
+    const first = setup({ gpu: gpuWith(amd), resetLog, now: () => now, onPageHide })
+    await settle()
+    for (let i = 0; i < 30; i++) {
+      now += 16
+      first.adapter.advance()
+    }
+    // A reload half a second in: the page never ran stop(), but pagehide fired.
+    hide()
+    expect(resetLog.load().starting).toBeUndefined()
+    const next = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    expect(next.errors).toEqual([])
+    next.stop()
+  })
+
+  it("still counts a start whose frames stalled before the page went away", async () => {
+    const resetLog = memoryGpuResetLog()
+    let now = 1_000_000
+    const { onPageHide, hide } = pageHide()
+    const first = setup({ gpu: gpuWith(amd), resetLog, now: () => now, onPageHide })
+    await settle()
+    for (let i = 0; i < 30; i++) {
+      now += 16
+      first.adapter.advance()
+    }
+    // The GPU hangs: no frame for a second, then the user reloads.
+    now += 1000
+    hide()
+    const next = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    expect(codeOf(next.errors[0])).toBe("TIGA_E015")
   })
 
   it("starts again after clearGpuResets() or once the hour is over", async () => {
