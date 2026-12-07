@@ -64,7 +64,10 @@ export interface CanvasProps extends CanvasSettingsProps {
 
 export interface StartCanvasOptions {
   canvas: HTMLCanvasElement
-  adapter: Pick<PlatformAdapter, "requestFrame" | "onResize" | "onPointer">
+  adapter: Pick<
+    PlatformAdapter,
+    "requestFrame" | "onResize" | "onPointer" | "capturePointer" | "releasePointer"
+  >
   /** `navigator.gpu`; undefined when the browser has no WebGPU. */
   gpu: GPU | undefined
   scene: Scene
@@ -154,6 +157,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     size: options.size,
     onPointerMissed: (input) => options.onPointerMissed?.(input),
     pointer: options.state?.state.pointer,
+    capturePointer: adapter.capturePointer?.bind(adapter),
+    releasePointer: adapter.releasePointer?.bind(adapter),
   })
   const stopDpr = options.state?.onDpr(() => resize()) ?? noop
   // A page that leaves while its frames still run did not hang: a hung GPU

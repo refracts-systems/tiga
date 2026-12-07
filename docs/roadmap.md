@@ -95,7 +95,7 @@ The API is sorted into three groups. Only the first is built here; the second is
 - [x] `<Canvas>` props: `shadows`, `dpr`, `camera` as props (`{ position, fov }`) or an instance,
       `orthographic`, `flat` and `linear` (color management), `gl` as renderer options or a factory
 - [x] Reactive `useThree()` state: `size`, `viewport`, `pointer`, `clock`, `setDpr()`
-- [ ] Events: `onDoubleClick`, `onContextMenu`, `onWheel`; `event.nativeEvent`, `event.delta`,
+- [x] Events: `onDoubleClick`, `onContextMenu`, `onWheel`; `event.nativeEvent`, `event.delta`,
       pointer capture for drags
 - [ ] Pierced props: `position-x`, `material-color`, typed and checked like other props
 - [ ] `dispose={null}`: keep an element's object (and its subtree) out of disposal

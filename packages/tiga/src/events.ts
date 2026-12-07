@@ -2,15 +2,15 @@ import { flush } from "solid-js"
 import {
   Raycaster,
   Vector2,
+  Vector3,
   type Camera,
   type Face,
   type Intersection,
   type Object3D,
   type Ray,
-  type Vector3,
 } from "three"
 import type { EventName } from "./event-names.ts"
-import type { TigaPointerInput } from "./platform.ts"
+import type { TigaNativeEvent, TigaPointerInput } from "./platform.ts"
 import { instanceOf, interactive, type Instance } from "./renderer.ts"
 
 // Pointer events for Tiga elements: onClick={...} on a mesh. A platform
@@ -27,11 +27,29 @@ import { instanceOf, interactive, type Instance } from "./renderer.ts"
 //   walk up and the objects behind.
 // - A click is a down and an up on the same object with the pointer moved
 //   less than `clickDistance` pixels, so dragging orbit controls selects
-//   nothing.
+//   nothing. Double click and context menu come from the platform, and as in
+//   R3F reach only objects that were under the pointer at its last down.
+// - Wheel, double click and context menu change no hover state.
+// - An object that calls event.target.setPointerCapture(event.pointerId) gets
+//   that pointer's events even when the ray misses it, and keeps its hover,
+//   until it releases or the pointer goes up or is cancelled. Then it gets
+//   onLostPointerCapture.
+//
+// Handlers run synchronously with a flush() before and after, so a signal a
+// handler writes (a hover color, or a guess from createOptimistic inside an
+// action) reaches three before the next frame. Tiga never awaits what a
+// handler returns: a rejected action is the handler's to catch.
+
+/** The capture methods R3F puts on event.target, bound to the object whose handler runs. */
+export interface PointerCaptureTarget {
+  setPointerCapture(pointerId: number): void
+  releasePointerCapture(pointerId: number): void
+  hasPointerCapture(pointerId: number): boolean
+}
 
 /** What a handler receives. */
 export interface ThreeEvent<T = Object3D> {
-  /** "click", "pointerdown", "pointerover" and so on. */
+  /** "click", "pointerdown", "wheel", "dblclick", "contextmenu" and so on. */
   type: string
   /** The object the ray hit: a mesh, possibly deep inside eventObject. */
   object: Object3D
@@ -45,6 +63,9 @@ export interface ThreeEvent<T = Object3D> {
   /** Every hit under the pointer, nearest first. */
   intersections: Intersection[]
   ray: Ray
+  camera: Camera
+  /** The pointer unprojected at NDC depth 0, in world space, as in R3F. */
+  unprojectedPoint: Vector3
   /** The pointer in normalized device coordinates, -1 to 1. */
   pointer: Vector2
   pointerId: number
@@ -53,6 +74,26 @@ export interface ThreeEvent<T = Object3D> {
   x: number
   y: number
   buttons: number
+  /** The button that changed: 0 main, 2 secondary. */
+  button: number
+  /** Modifier keys held, for multi-select and the like. */
+  shiftKey: boolean
+  ctrlKey: boolean
+  altKey: boolean
+  metaKey: boolean
+  /**
+   * Pixels from the last pointer down, for click, double click and context
+   * menu; 0 for every other event. As in R3F.
+   */
+  delta: number
+  /** Wheel distance; 0 for other events. */
+  deltaX: number
+  deltaY: number
+  /** The platform's event: a DOM PointerEvent, MouseEvent or WheelEvent on the web. */
+  nativeEvent: TigaNativeEvent
+  /** Pointer capture for eventObject. */
+  target: PointerCaptureTarget
+  currentTarget: PointerCaptureTarget
   /** Stop this event: no ancestors, no objects behind. */
   stopPropagation(): void
   readonly stopped: boolean
@@ -63,12 +104,15 @@ export interface EventsOptions {
   camera: () => Camera
   /** The surface size in the same pixels as the input. */
   size: () => { width: number; height: number }
-  /** A click hit no object with an onClick. */
+  /** A click, double click or context menu hit no object with that handler. */
   onPointerMissed?: (input: TigaPointerInput) => void
   /** Written in place with the pointer in normalized device coordinates: useThree().pointer. */
   pointer?: Vector2 | undefined
   /** Pixels the pointer may move between down and up and still click. Default 6. */
   clickDistance?: number
+  /** The platform's capture, so input keeps coming after the pointer leaves the surface. */
+  capturePointer?: ((pointerId: number) => void) | undefined
+  releasePointer?: ((pointerId: number) => void) | undefined
 }
 
 export interface TigaEvents {
@@ -78,7 +122,7 @@ export interface TigaEvents {
 
 interface Target {
   instance: Instance
-  hit: Intersection
+  hit: Intersection | undefined
 }
 
 interface Down {
@@ -97,7 +141,14 @@ const domType: Record<EventName, string> = {
   onPointerEnter: "pointerenter",
   onPointerLeave: "pointerleave",
   onPointerMissed: "pointermissed",
+  onPointerCancel: "pointercancel",
+  onDoubleClick: "dblclick",
+  onContextMenu: "contextmenu",
+  onWheel: "wheel",
+  onLostPointerCapture: "lostpointercapture",
 }
+
+const clickLike = new Set<EventName>(["onClick", "onDoubleClick", "onContextMenu"])
 
 function attachedTo(object: Object3D, root: Object3D): boolean {
   for (let node: Object3D | null = object; node; node = node.parent) {
@@ -113,6 +164,11 @@ function visible(object: Object3D, root: Object3D): boolean {
   return true
 }
 
+/** For platforms that pass no event of their own. */
+function syntheticEvent(type: string): TigaNativeEvent {
+  return { type, preventDefault() {}, stopPropagation() {} }
+}
+
 /** Create the event system for one scene. <Canvas> and renderTest() each make one. */
 export function createEvents(options: EventsOptions): TigaEvents {
   const { scene } = options
@@ -121,7 +177,13 @@ export function createEvents(options: EventsOptions): TigaEvents {
   const pointer = options.pointer ?? new Vector2()
   // Per pointer: what is hovered, and whether it stopped propagation on enter.
   const hovered = new Map<number, Map<Instance, boolean>>()
+  // Per pointer: the down a click is waiting for. Cleared by the up.
   const downs = new Map<number, Down>()
+  // Per pointer: the last down, kept for double click and context menu,
+  // which the platform sends after the up.
+  const lastDown = new Map<number, Down>()
+  // Per pointer: the objects holding it, with the hit they captured on.
+  const captured = new Map<number, Map<Instance, Intersection | undefined>>()
 
   const intersect = (input: TigaPointerInput): Intersection[] => {
     const { width, height } = options.size()
@@ -147,8 +209,11 @@ export function createEvents(options: EventsOptions): TigaEvents {
     })
   }
 
-  /** From each hit up to the scene, every Instance with a handler, once, nearest first. */
-  const targetsOf = (hits: Intersection[]): Target[] => {
+  /**
+   * From each hit up to the scene, every Instance with a handler, once,
+   * nearest first; then the objects holding this pointer that the ray missed.
+   */
+  const targetsOf = (hits: Intersection[], pointerId: number): Target[] => {
     const targets: Target[] = []
     const seen = new Set<Instance>()
     for (const hit of hits) {
@@ -160,7 +225,30 @@ export function createEvents(options: EventsOptions): TigaEvents {
         }
       }
     }
+    for (const [instance, hit] of captured.get(pointerId) ?? []) {
+      if (!seen.has(instance) && interactive.has(instance)) targets.push({ instance, hit })
+    }
     return targets
+  }
+
+  const release = (pointerId: number, instance: Instance, input: TigaPointerInput): void => {
+    const holders = captured.get(pointerId)
+    if (!holders?.has(instance)) return
+    holders.delete(instance)
+    if (holders.size === 0) {
+      captured.delete(pointerId)
+      options.releasePointer?.(pointerId)
+    }
+    const lost = makeEvent("onLostPointerCapture", input, [], { stopped: false })
+    if (interactive.has(instance))
+      instance.handlers.onLostPointerCapture?.(lost(instance, undefined))
+  }
+
+  const releaseAll = (input: TigaPointerInput): boolean => {
+    const holders = captured.get(input.pointerId)
+    if (!holders) return false
+    for (const instance of Array.from(holders.keys())) release(input.pointerId, instance, input)
+    return true
   }
 
   const makeEvent = (
@@ -169,29 +257,64 @@ export function createEvents(options: EventsOptions): TigaEvents {
     hits: Intersection[],
     state: { stopped: boolean },
   ) => {
-    return (instance: Instance, hit: Intersection | undefined): ThreeEvent => ({
-      type: domType[name],
-      object: hit?.object ?? instance.object,
-      eventObject: instance.object,
-      point: hit?.point,
-      distance: hit?.distance,
-      uv: hit?.uv,
-      face: hit?.face,
-      intersections: hits,
-      ray: raycaster.ray,
-      pointer: pointer.clone(),
-      pointerId: input.pointerId,
-      pointerType: input.pointerType,
-      x: input.x,
-      y: input.y,
-      buttons: input.buttons,
-      stopPropagation() {
-        state.stopped = true
-      },
-      get stopped() {
-        return state.stopped
-      },
-    })
+    const camera = options.camera()
+    const ndc = pointer.clone()
+    const unprojectedPoint = new Vector3(ndc.x, ndc.y, 0).unproject(camera)
+    const down = lastDown.get(input.pointerId)
+    const delta =
+      clickLike.has(name) && down ? Math.round(Math.hypot(input.x - down.x, input.y - down.y)) : 0
+    const nativeEvent = input.native ?? syntheticEvent(domType[name])
+    return (instance: Instance, hit: Intersection | undefined): ThreeEvent => {
+      const target: PointerCaptureTarget = {
+        setPointerCapture(pointerId) {
+          let holders = captured.get(pointerId)
+          if (!holders) {
+            holders = new Map()
+            captured.set(pointerId, holders)
+            options.capturePointer?.(pointerId)
+          }
+          holders.set(instance, hit)
+        },
+        releasePointerCapture: (pointerId) => release(pointerId, instance, input),
+        hasPointerCapture: (pointerId) => captured.get(pointerId)?.has(instance) ?? false,
+      }
+      return {
+        type: domType[name],
+        object: hit?.object ?? instance.object,
+        eventObject: instance.object,
+        point: hit?.point,
+        distance: hit?.distance,
+        uv: hit?.uv,
+        face: hit?.face,
+        intersections: hits,
+        ray: raycaster.ray,
+        camera,
+        unprojectedPoint,
+        pointer: ndc.clone(),
+        pointerId: input.pointerId,
+        pointerType: input.pointerType,
+        x: input.x,
+        y: input.y,
+        buttons: input.buttons,
+        button: input.button ?? 0,
+        shiftKey: input.shiftKey ?? false,
+        ctrlKey: input.ctrlKey ?? false,
+        altKey: input.altKey ?? false,
+        metaKey: input.metaKey ?? false,
+        delta,
+        deltaX: input.deltaX ?? 0,
+        deltaY: input.deltaY ?? 0,
+        nativeEvent,
+        target,
+        currentTarget: target,
+        stopPropagation() {
+          state.stopped = true
+        },
+        get stopped() {
+          return state.stopped
+        },
+      }
+    }
   }
 
   /** Call `name` on each target in order until one stops it. Returns who got it. */
@@ -214,7 +337,6 @@ export function createEvents(options: EventsOptions): TigaEvents {
     return reached
   }
 
-  /** Over and enter for new targets, move for all, out and leave for the ones left behind. */
   /**
    * Out and leave for what the pointer left, then over and enter for what it
    * reached, then move. An object that stopped propagation when it was
@@ -264,12 +386,21 @@ export function createEvents(options: EventsOptions): TigaEvents {
     }
   }
 
-  const click = (input: TigaPointerInput, targets: Target[], hits: Intersection[]): void => {
-    const down = downs.get(input.pointerId)
-    downs.delete(input.pointerId)
-    if (!down || Math.hypot(input.x - down.x, input.y - down.y) > clickDistance) return
-    const clicked = deliver("onClick", targets, input, hits, down.targets)
-    // onPointerMissed on an object: a click landed, and not on this object.
+  /**
+   * A click, double click or context menu: the targets under the last down,
+   * then onPointerMissed on every object it missed, and on the canvas when no
+   * object took it.
+   */
+  const clickTo = (
+    name: "onClick" | "onDoubleClick" | "onContextMenu",
+    down: Down,
+    input: TigaPointerInput,
+    targets: Target[],
+    hits: Intersection[],
+  ): void => {
+    if (Math.hypot(input.x - down.x, input.y - down.y) > clickDistance) return
+    const reached = deliver(name, targets, input, hits, down.targets)
+    // onPointerMissed on an object: it landed, and not on this object.
     const under = new Set(targets.map((target) => target.instance))
     const missed = makeEvent("onPointerMissed", input, hits, { stopped: false })
     // A copy: a handler may unmount an object, which edits the set.
@@ -280,7 +411,7 @@ export function createEvents(options: EventsOptions): TigaEvents {
         instance.handlers.onPointerMissed(missed(instance, undefined))
       }
     }
-    if (![...clicked].some((instance) => instance.handlers.onClick)) {
+    if (![...reached].some((instance) => instance.handlers[name])) {
       options.onPointerMissed?.(input)
     }
   }
@@ -288,26 +419,61 @@ export function createEvents(options: EventsOptions): TigaEvents {
   return {
     handle(input) {
       flush()
-      if (input.type === "leave" || input.type === "cancel") {
+      if (input.type === "leave") {
+        // An object holding the pointer keeps its hover until it lets go.
         const before = hovered.get(input.pointerId)
-        hovered.delete(input.pointerId)
-        downs.delete(input.pointerId)
-        if (before) leave(input, before, new Set(), [])
+        const holders = new Set(captured.get(input.pointerId)?.keys())
+        if (before) leave(input, before, holders, [])
+        if (holders.size === 0) {
+          hovered.delete(input.pointerId)
+          downs.delete(input.pointerId)
+        }
         flush()
         return
       }
       const hits = intersect(input)
-      const targets = targetsOf(hits)
-      hover(input, targets, hits)
-      if (input.type === "down") {
-        const reached = deliver("onPointerDown", targets, input, hits)
-        // Every target under the pointer may click, not only the ones that
-        // had an onPointerDown.
-        for (const { instance } of targets) reached.add(instance)
-        downs.set(input.pointerId, { x: input.x, y: input.y, targets: reached })
-      } else if (input.type === "up") {
-        deliver("onPointerUp", targets, input, hits)
-        click(input, targets, hits)
+      const targets = targetsOf(hits, input.pointerId)
+      switch (input.type) {
+        case "wheel":
+          deliver("onWheel", targets, input, hits)
+          break
+        case "dblclick":
+        case "contextmenu": {
+          const down = lastDown.get(input.pointerId)
+          const name = input.type === "dblclick" ? "onDoubleClick" : "onContextMenu"
+          if (down) clickTo(name, down, input, targets, hits)
+          break
+        }
+        case "cancel": {
+          deliver("onPointerCancel", targets, input, hits)
+          downs.delete(input.pointerId)
+          releaseAll(input)
+          const before = hovered.get(input.pointerId)
+          hovered.delete(input.pointerId)
+          if (before) leave(input, before, new Set(), [])
+          break
+        }
+        default: {
+          hover(input, targets, hits)
+          if (input.type === "down") {
+            const reached = deliver("onPointerDown", targets, input, hits)
+            // Every target under the pointer may click, not only the ones
+            // that had an onPointerDown.
+            for (const { instance } of targets) reached.add(instance)
+            const down = { x: input.x, y: input.y, targets: reached }
+            downs.set(input.pointerId, down)
+            lastDown.set(input.pointerId, down)
+          } else if (input.type === "up") {
+            deliver("onPointerUp", targets, input, hits)
+            const down = downs.get(input.pointerId)
+            downs.delete(input.pointerId)
+            // As in the DOM, only the main button clicks; a secondary one
+            // makes a context menu instead.
+            if (down && (input.button ?? 0) === 0) clickTo("onClick", down, input, targets, hits)
+            // Capture ends with the up. A holder the ray misses loses its hover.
+            if (releaseAll(input)) hover(input, targetsOf(hits, input.pointerId), hits)
+          }
+        }
       }
       flush()
     },

@@ -46,7 +46,17 @@ export type EventProps<I> = {
   onPointerOut?: (event: ThreeEvent<I>) => void
   onPointerEnter?: (event: ThreeEvent<I>) => void
   onPointerLeave?: (event: ThreeEvent<I>) => void
-  /** A click landed somewhere else. */
+  /** The platform cancelled the pointer (a touch turned into a scroll, say). */
+  onPointerCancel?: (event: ThreeEvent<I>) => void
+  /** Both down and up hit this object, twice in a row. */
+  onDoubleClick?: (event: ThreeEvent<I>) => void
+  /** A secondary click on this object. `event.nativeEvent.preventDefault()` hides the browser menu. */
+  onContextMenu?: (event: ThreeEvent<I>) => void
+  /** `event.deltaY` and `event.deltaX` carry the wheel distance. */
+  onWheel?: (event: ThreeEvent<I>) => void
+  /** This object held the pointer (setPointerCapture) and lost it: the pointer went up, or released. */
+  onLostPointerCapture?: (event: ThreeEvent<I>) => void
+  /** A click, double click or context menu landed somewhere else. */
   onPointerMissed?: (event: ThreeEvent<I>) => void
 }
 
