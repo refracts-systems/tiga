@@ -54,6 +54,10 @@ platform package. All packages release at one version.
 - **Catalogue:** `extend({ Name })` adds a class at runtime under the tag `name`; the
   `TigaElements` interface carries its types. `<primitive object>` shows an object Tiga did not
   build: a new `object` moves props and children to it, and disposal never touches it.
+- **Batches:** Solid binds one dynamic JSX prop per element. Mass / shared updates use a different
+  unit: `useInstances(items, opts)` owns one `InstancedMesh` and writes matrices in a single
+  `useFrame`; `createInstances()` pairs `<Instances>` / `<Instance>` for declarative slots on the
+  same GPU batch. Per-object `<mesh>` props stay the model for individuals.
 - **Order:** an Object3D child is spliced before its next Object3D sibling, so JSX order is scene
   order.
 - **Disposal:** one microtask after `removeNode`, if nothing inserted the node again, Tiga disposes

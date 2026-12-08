@@ -1,5 +1,5 @@
 import { createSignal, flush } from "solid-js"
-import { InstancedMesh, PerspectiveCamera, Scene } from "three"
+import { PerspectiveCamera, Scene, type InstancedMesh } from "three"
 import { describe, expect, it } from "vitest"
 import {
   createFrameLoop,

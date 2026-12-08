@@ -15,6 +15,9 @@ bug and performance fixes only unless a benchmark forces a break. Still publishe
 - Coalesce root `onChange` / `invalidate` so many prop updates in one Solid flush notify once.
 - Skip `TIGA_E008` `toArray` / unknown-color checks when `NODE_ENV === "production"`.
 - `clearChangeBatch()` at frame and event boundaries (loop + events).
+- `createInstances()` — paired `<Instances>` / `<Instance>` over one `InstancedMesh` (`TIGA_E019`).
+- `useInstances(items, opts)` — list-driven `InstancedMesh` with one `useFrame` sync (no N JSX
+  bindings).
 
 ### @solid-tiga/*
 
