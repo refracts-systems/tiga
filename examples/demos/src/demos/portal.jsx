@@ -5,6 +5,8 @@
 //   portal is still a Scene. Swap the target with the panel — the portal
 //   follows the accessor.
 // - Click the torus; the panel shows the portal scene id (not the root scene).
+// - Changing the container unmounts and remounts the portal tree, so spin angle
+//   lives outside Torus and is restored on each mount.
 import { createSignal, onSettled } from "solid-js"
 import { createPortal, extend, useFrame, useThree } from "solid-tiga"
 import { CylinderGeometry, Group, TorusKnotGeometry } from "three"
@@ -14,6 +16,8 @@ extend({ CylinderGeometry, TorusKnotGeometry })
 const [side, setSide] = createSignal("left")
 const [clicks, setClicks] = createSignal(0)
 const [portalSceneId, setPortalSceneId] = createSignal("")
+/** Survives portal remounts when the target pedestal changes. */
+let spinY = 0
 
 const left = new Group()
 left.position.set(-1.4, 0, 0)
@@ -32,11 +36,16 @@ function Torus() {
     setPortalSceneId(three.scene.uuid.slice(0, 8))
   })
   useFrame(({ delta }) => {
-    if (mesh) mesh.rotation.y += delta
+    if (!mesh) return
+    spinY += delta
+    mesh.rotation.y = spinY
   })
   return (
     <mesh
-      ref={(node) => (mesh = node.object)}
+      ref={(node) => {
+        mesh = node.object
+        mesh.rotation.y = spinY
+      }}
       position={[0, 0.9, 0]}
       onClick={() => setClicks((n) => n + 1)}
     >
