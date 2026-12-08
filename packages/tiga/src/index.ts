@@ -56,6 +56,7 @@ export {
   type InstanceTransform,
   type InstancesProps,
 } from "./instances.tsx"
+export { useInstances, type InstanceItem, type UseInstancesOptions } from "./use-instances.ts"
 export {
   useLoader,
   type LoadedBy,
