@@ -14,6 +14,7 @@ export {
   resetStats,
   rootOf,
   observeRoot,
+  clearChangeBatch,
   applyProps,
   setProp,
   spread,

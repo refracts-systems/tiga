@@ -6,6 +6,7 @@ import {
   type FramePhase,
   type FrameState,
 } from "./frame.ts"
+import { clearChangeBatch } from "./renderer.ts"
 
 // The frame loop: five phases per frame, a flush() after each phase and after
 // each fixed step. The loop owns no clock and no renderer. A platform calls
@@ -116,7 +117,10 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
     },
 
     invalidate(frames = 1) {
-      pending = Math.max(pending, Math.min(60, Math.max(1, Math.floor(frames))))
+      const next = Math.max(pending, Math.min(60, Math.max(1, Math.floor(frames))))
+      // Coalesce: N prop updates in one flush share one ask when pending is set.
+      if (next === pending) return
+      pending = next
       for (const listener of listeners) listener()
     },
 
@@ -144,6 +148,8 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       state.delta = state.frame === 0 ? 0 : Math.max(0, (now - last) / 1000)
       state.time = (now - start) / 1000
       last = now
+      // A new frame may ask for another; drop the previous flush's coalesce.
+      clearChangeBatch()
       // Writes made between frames (DOM events, timers) land before input reads.
       flush()
 

@@ -5,6 +5,7 @@
 import { createSignal, flush, For } from "solid-js"
 import { beforeAll, describe, expect, it } from "vitest"
 import { renderTest } from "@solid-tiga/test"
+import { clearChangeBatch } from "solid-tiga"
 import { appendCsv, resetCsv } from "../lib/report.ts"
 import { gridPositions } from "../lib/scene.tsx"
 import { SAMPLE_FRAMES, statsExtra, summarize, WARMUP_FRAMES } from "../lib/stats.ts"
@@ -121,6 +122,8 @@ describe("profile breakdown", () => {
       flush()
       const samples: number[] = []
       for (let i = 0; i < PROP_SAMPLES; i++) {
+        // Frame boundary: each sample measures N bindings → one onChange.
+        clearChangeBatch()
         const start = process.hrtime.bigint()
         setTick((i + 1) * 0.001)
         flush()

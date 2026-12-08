@@ -74,11 +74,28 @@ export const instanceOf: WeakMap<object, Instance> = new WeakMap()
 /** Instances with at least one event handler: the only objects the event system raycasts. */
 export const interactive: Set<Instance> = new Set()
 
+/**
+ * Roots that already ran `onChange` since the last frame boundary.
+ * Many `setProperty` calls in one Solid flush share one notify.
+ */
+const changeDirty = new Set<Instance>()
+
+/**
+ * Clear coalesced change notifies. The frame loop and event system call this
+ * at each boundary so the next flush can ask for a frame again.
+ */
+export function clearChangeBatch(): void {
+  changeDirty.clear()
+}
+
 /** Tell the root above `node` that something visible changed: demand mode draws a frame. */
 function changed(node: Instance): void {
   let root = node
   while (root.parent) root = root.parent
-  root.onChange?.()
+  if (!root.onChange) return
+  if (changeDirty.has(root)) return
+  changeDirty.add(root)
+  root.onChange()
 }
 
 function track(instance: Instance): Instance {
@@ -318,6 +335,9 @@ function resolvePierce(
   return { root, key, current }
 }
 
+/** Finite-axis checks for TIGA_E008: development and test only (allocates toArray). */
+const checkPropValues: boolean = process.env.NODE_ENV !== "production"
+
 /** Write one prop onto a resolved root/key, with set() / assign and TIGA_E008. */
 function writeProp(
   instance: Instance,
@@ -332,7 +352,7 @@ function writeProp(
     // Vector3, Euler, Color and friends: mutate in place, never replace.
     // A single number sets every axis (scale={2}), as in R3F. A Color takes a
     // number as hex, so it keeps set().
-    if (target.isColor && typeof value === "string" && !isColorString(value)) {
+    if (checkPropValues && target.isColor && typeof value === "string" && !isColorString(value)) {
       throw new TigaError("TIGA_E008", describeProp(instance, name, value))
     }
     if (Array.isArray(value)) target.set(...value)
@@ -344,8 +364,9 @@ function writeProp(
       target.setScalar(value)
     } else target.set(value)
     // A short array or a string leaves an axis undefined or NaN, and three
-    // draws nothing without saying why. Say why.
+    // draws nothing without saying why. Say why (dev/test only: toArray alloc).
     if (
+      checkPropValues &&
       typeof target.toArray === "function" &&
       !isFinitePart(target.toArray(), target.isEuler === true)
     ) {
