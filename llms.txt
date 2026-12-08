@@ -27,7 +27,7 @@ Facts an agent gets wrong without being told:
 
 ## Examples
 
-- [Demos](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/README.md): five demos in one Vite app: reactive props, keyed list and disposal, shared texture, DOM and Tiga in one file, a planted error
+- [Demos](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/README.md): twelve hash-routed scenes in one Vite app (`#props` … `#error`); table maps each hash to the file and the pattern it teaches
 - [Viewport](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/viewport.jsx): `<Canvas>` inside `<Errored>` with a retry button, and GPU counters from `onCreated`
 - [Shared texture demo](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/demos/texture.jsx): `useResource` with `<Loading>`, `isPending` and `latest`
 
