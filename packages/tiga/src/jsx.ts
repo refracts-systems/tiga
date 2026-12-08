@@ -58,11 +58,15 @@ type UnionToIntersection<U> = (U extends unknown ? (k: U) => void : never) exten
  */
 type PiercedProps<T> = [NestableKeys<T>] extends [never]
   ? unknown
-  : UnionToIntersection<{
-      [K in NestableKeys<T>]: {
-        [P in DataKeys<NonNullable<T[K]>> as `${K & string}-${P}`]?: PropValue<NonNullable<T[K]>[P]>
-      }
-    }[NestableKeys<T>]>
+  : UnionToIntersection<
+      {
+        [K in NestableKeys<T>]: {
+          [P in DataKeys<NonNullable<T[K]>> as `${K & string}-${P}`]?: PropValue<
+            NonNullable<T[K]>[P]
+          >
+        }
+      }[NestableKeys<T>]
+    >
 
 /** Pointer events, on elements whose object is an Object3D. */
 export type EventProps<I> = {
@@ -93,13 +97,13 @@ export type ElementProps<C extends Constructor, I = InstanceType<C>> = (I extend
   : unknown) & {
   [K in Exclude<DataKeys<I>, Reserved>]?: PropValue<I[K]>
 } & PiercedProps<I> & {
-  args?: ConstructorParameters<C>
-  attach?: string | AttachFunction<I>
-  /** Keep this element's object and its shadow subtree out of automatic disposal (R3F / gltfjsx). */
-  dispose?: null
-  ref?: (node: RendererNode<I>) => void
-  children?: TigaElement
-}
+    args?: ConstructorParameters<C>
+    attach?: string | AttachFunction<I>
+    /** Keep this element's object and its shadow subtree out of automatic disposal (R3F / gltfjsx). */
+    dispose?: null
+    ref?: (node: RendererNode<I>) => void
+    children?: TigaElement
+  }
 
 /**
  * Attach a child by hand: put `self` into `parent` and return how to take it

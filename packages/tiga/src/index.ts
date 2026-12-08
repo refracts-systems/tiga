@@ -47,6 +47,7 @@ export {
   type Viewport,
 } from "./state.ts"
 export { buildGraph, useGraph, type ObjectMap } from "./graph.ts"
+export { createPortal } from "./portal.ts"
 export {
   useLoader,
   type LoadedBy,

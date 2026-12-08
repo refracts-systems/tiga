@@ -1,12 +1,5 @@
 import { createDeferred, createMemo, createSignal, flush, isPending } from "solid-js"
-import {
-  BoxGeometry,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  PerspectiveCamera,
-  Scene,
-} from "three"
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from "three"
 import { afterEach, describe, expect, it } from "vitest"
 import {
   buildGraph,

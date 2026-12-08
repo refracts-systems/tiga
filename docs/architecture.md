@@ -118,7 +118,9 @@ before `render` leaves `late` one frame behind, the lag reproduced in solid-thre
 `loop.tick(now, draw)` from its own frame callback: `<Canvas>` from `requestAnimationFrame`,
 `renderTest()` from `advance()` on a fixed clock. `useFrame(callback, phase)` subscribes for as
 long as the calling component lives, and `useThree()` returns the scene, camera, renderer and
-loop; both read a context that `withTiga()` provides. `fixed` runs at most 5 steps a frame and drops
+loop; both read a context that `withTiga()` provides. `createPortal(children, container)` mounts a
+second `render()` root into another Object3D (injecting a Scene when needed) under that context
+with `scene` swapped; FBO / multi-pass portals wait for Phase 7. `fixed` runs at most 5 steps a frame and drops
 the rest of a backlog, so a background tab does not come back to a burst of physics.
 
 **Demand mode.** `<Canvas frameloop="demand">` runs a frame only when one is pending. The renderer

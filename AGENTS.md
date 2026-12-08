@@ -77,14 +77,13 @@ The core package is `solid-tiga` (npm rejects `tiga` as too close to `ti-ga`). I
 
 Do not call these; they are in the spec, not in the code. Each lands in the phase named.
 
-| API                                                                                    | Phase |
-| -------------------------------------------------------------------------------------- | ----- |
-| docs site                                                                              | 0.1   |
-| R3F parity: `createPortal` (dispose, useGraph, useLoader array/preload, pierced props done) | 2.5   |
-| NativeScript adapter                                                                   | 4     |
-| devtools, `tiga-mcp`                                                                   | 5     |
-| node materials (`solid-tiga/tsl`), `solid-tiga/gpu`                                    | 6     |
-| `@solid-tiga/tanstack`, helpers, physics, post                                         | 7     |
+| API                                                 | Phase |
+| --------------------------------------------------- | ----- |
+| docs site                                           | 0.1   |
+| NativeScript adapter                                | 4     |
+| devtools, `tiga-mcp`                                | 5     |
+| node materials (`solid-tiga/tsl`), `solid-tiga/gpu` | 6     |
+| `@solid-tiga/tanstack`, helpers, physics, post      | 7     |
 
 ## Writing a Tiga app with Solid 2
 

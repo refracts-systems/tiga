@@ -99,11 +99,13 @@ The API is sorted into three groups. Only the first is built here; the second is
       pointer capture for drags
 - [x] Pierced props: `position-x`, `material-color`, typed and checked like other props
 - [x] `dispose={null}`: keep an element's object (and its subtree) out of disposal
-- [ ] `createPortal(children, object)`: render into another scene or object (HUD, render targets)
+- [x] `createPortal(children, object)`: render into another scene or object (parenting; FBO / HUD
+      multi-pass is Phase 7)
 - [x] `useGraph(object)`: `{ nodes, materials }` by name, for glTF models
 - [x] `useLoader` with an array of URLs, and `preload()`
-- [ ] Skill and `llms.txt`: the R3F → Tiga table shrinks to what stays different
-- [ ] Exit check: a typical R3F scene ported to Tiga, with every line that had to change listed
+- [x] Skill and `llms.txt`: the R3F → Tiga table shrinks to what stays different
+- [x] Exit check: a typical R3F scene ported to Tiga, with every line that had to change listed
+      (`packages/test/test/r3f-parity-exit-check.test.tsx`, `docs/r3f-port.md`)
 
 **Different on purpose (document, do not copy):**
 

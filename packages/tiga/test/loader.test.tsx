@@ -273,9 +273,7 @@ describe("useLoader", () => {
     const scene = new Scene()
     const [page, setPage] = createSignal(1)
     function Pair() {
-      const pair = useLoader(Flaky, () =>
-        page() === 1 ? ["a.bin", "b.bin"] : ["b.bin", "c.bin"],
-      )
+      const pair = useLoader(Flaky, () => (page() === 1 ? ["a.bin", "b.bin"] : ["b.bin", "c.bin"]))
       return (
         <group name={pair()[0]!.url}>
           <group name={pair()[1]!.url} />
