@@ -118,6 +118,8 @@ The API is sorted into three groups. Only the first is built here; the second is
 **Later (Phase 7 helpers, not the renderer):** drei components (`<Html>`, `<Environment>`,
 `<Instances>` / `createInstances`, controls as components), XR, `performance.regress`. Mass
 updates in 0.1 use `InstancedMesh` + `useFrame` + `<primitive>` (see skill / architecture).
+Parked implementation of `createInstances` / `useInstances` (tests + Dawn bench): branch
+`phase7/instances-helpers` (tip `9a70da1`).
 
 ## Phase 3: measure
 
