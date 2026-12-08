@@ -119,7 +119,10 @@ function SceneHost() {
 }
 
 function ReactiveHost() {
-  createPortal(() => <MoverMesh />, () => containerOf())
+  createPortal(
+    () => <MoverMesh />,
+    () => containerOf(),
+  )
   return null
 }
 
