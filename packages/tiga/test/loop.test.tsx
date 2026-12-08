@@ -169,7 +169,44 @@ describe("demand mode", () => {
     expect(loop.pending).toBe(3)
     loop.invalidate(500)
     expect(loop.pending).toBe(60)
-    expect(asked).toEqual([1, 1, 1, 3, 60])
+    // Same pending value does not re-notify listeners (coalesced).
+    expect(asked).toEqual([1, 3, 60])
+  })
+
+  it("notifies observeRoot once when many props update in one flush", () => {
+    const [x, setX] = createSignal(0)
+    let changes = 0
+    const scene = new Scene()
+    const loop = createFrameLoop({ mode: "demand" })
+    const { state } = createTigaState({
+      scene,
+      camera: new PerspectiveCamera(),
+      loop,
+      renderer: () => undefined,
+    })
+    const root = rootOf(scene)
+    observeRoot(root, () => {
+      changes++
+      loop.invalidate()
+    })
+    const dispose = render(
+      withTiga(state, () => (
+        <>
+          <mesh position={[x(), 0, 0]} />
+          <mesh position={[x(), 1, 0]} />
+          <mesh position={[x(), 2, 0]} />
+        </>
+      )),
+      root,
+    )
+    flush()
+    const afterMount = changes
+    drain(loop)
+    setX(1)
+    flush()
+    // Three position bindings, one onChange.
+    expect(changes - afterMount).toBe(1)
+    dispose()
   })
 
   it("asks for a frame when a prop changes, a node mounts or unmounts, but not for a handler", () => {

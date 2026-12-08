@@ -84,21 +84,19 @@ Tiga p50 / R3F p50 ≈ 1.57× at 5k and ≈ 1.31× at 10k on this host. At 10k, 
 Harness: `benchmarks/profile/profile.bench.tsx`. Warm-up 120 + 600 samples where applicable.
 Units: p50 ms per frame or per prop flush; raycast column is ms per click.
 
-| N      | frame-empty | frame-static | prop-apply (signal+flush) | raycast / click |
-| ------ | ----------- | ------------ | ------------------------- | --------------- |
-| 0      | 0.444       | —            | —                         | —               |
-| 1 000  | —           | 1.783        | 3.684                     | 1.362           |
-| 5 000  | —           | 6.965        | 21.992                    | 14.568          |
-| 10 000 | —           | 14.759       | 44.548                    | 25.311          |
+**After** = coalesced root `onChange` / `invalidate` + `TIGA_E008` `toArray` checks only when
+`NODE_ENV !== "production"` (bench run with `NODE_ENV=production`).
 
-At 10k meshes:
+| N      | frame-static (after) | prop-apply (before) | prop-apply (after) | Δ    | raycast / click (after) |
+| ------ | -------------------- | ------------------- | ------------------ | ---- | ----------------------- |
+| 1 000  | 1.790                | 3.684               | 2.620              | −29% | 1.125                   |
+| 5 000  | 6.508                | 21.992              | 16.296             | −26% | 9.768                   |
+| 10 000 | 11.270               | 44.548              | 41.294             | −7%  | 23.489                  |
 
-1. Empty frame loop ≈ 0.4 ms (phases + flush + empty draw).
-2. Static N meshes ≈ 15 ms (retain and draw N Object3Ds).
-3. Prop apply ≈ 45 ms for one shared signal → `flush()` → N position bindings (~3× a static frame). This is the cost of updating JSX props every frame (for example from `useFrame`).
-4. Raycast ≈ 25 ms per click when every mesh has a handler; cost tracks interactive object count.
-
-Updating a large grid through Solid props each frame pays prop-apply plus draw. Mutating three objects from a `ref` inside `useFrame`, or using `InstancedMesh`, avoids the N-binding flush path (see `AGENTS.md`).
+Empty frame loop remains ≈ 0.4 ms. Prop apply is still ~3× a static frame at 10k: Solid’s N
+render effects and `Vector3.set` dominate; coalesce + skipping prod `toArray` help most at
+1k–5k. Updating a large grid through JSX props each frame still pays that path; `ref` +
+`useFrame` mutation or `InstancedMesh` avoids N bindings (see `AGENTS.md`).
 
 ## GPU / touch (manual)
 

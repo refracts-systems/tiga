@@ -1,4 +1,5 @@
 import { flush } from "solid-js"
+import { clearChangeBatch } from "./renderer.ts"
 import {
   Raycaster,
   Vector2,
@@ -418,6 +419,7 @@ export function createEvents(options: EventsOptions): TigaEvents {
 
   return {
     handle(input) {
+      clearChangeBatch()
       flush()
       if (input.type === "leave") {
         // An object holding the pointer keeps its hover until it lets go.

@@ -69,6 +69,10 @@ Fix: `pnpm add -D webgpu`. On Linux: `sudo apt-get install -y mesa-vulkan-driver
 position leaves NaN, and an unknown color name is ignored with a console warning. The object then
 draws wrong or not at all, with no error. Tiga checks the result and throws instead.
 
+In production (`NODE_ENV === "production"`) the post-`set()` `toArray` / finite-axis scan and the
+unknown color-name check are skipped so hot prop paths do not allocate; invalid values then behave
+as three does (silent NaN / ignored color). Development and test builds still throw.
+
 Fix: pass one number per `set()` argument (`position={[x, y, z]}`), one number for every axis
 (`scale={2}`), or a color three knows: a CSS name (`"orange"`), a hex string (`"#f2994a"`) or
 number (`0xf2994a`), or `rgb()` / `hsl()`.

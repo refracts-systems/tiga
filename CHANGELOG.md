@@ -10,9 +10,15 @@ browser GPU and touch pages, and the first published table in
 bug and performance fixes only unless a benchmark forces a break. Still published under the
 `next` tag.
 
-### solid-tiga / @solid-tiga/*
+### solid-tiga
 
-- No public API changes from alpha.4. Lockstep version bump to beta.
+- Coalesce root `onChange` / `invalidate` so many prop updates in one Solid flush notify once.
+- Skip `TIGA_E008` `toArray` / unknown-color checks when `NODE_ENV === "production"`.
+- `clearChangeBatch()` at frame and event boundaries (loop + events).
+
+### @solid-tiga/*
+
+- Lockstep version bump to beta with `solid-tiga`.
 
 ### benchmarks
 
