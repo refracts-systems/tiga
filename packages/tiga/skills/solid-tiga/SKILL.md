@@ -25,6 +25,15 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
    - Wrong: `ref={(mesh) => mesh.rotation.set(0, 1, 0)}`
    - Right: `ref={(node) => (mesh = node.object)}`, or keep `node` and read `node.object` when
      `args` can change (see `args` below).
+4. **Many similar objects are a batch, not N `<mesh>` prop bindings.**
+   - Per-object JSX (`<For>{() => <mesh position={[x(),0,0]} />}</For>`) is one Solid effect per
+     dynamic prop per element — correct for individuals, wrong unit for shared mass updates.
+   - Shared list state: `useInstances(() => items(), { limit })` then `<primitive object={mesh} />`
+     — one `useFrame` writes the instance buffer.
+   - Declarative slots (mount/identity + events later): `const [Instances, Instance] =
+     createInstances()` with `<Instance position={…} />` under `<Instances>`; GPU is one
+     `InstancedMesh`, sync is one frame callback. Hot per-frame shared state still prefers
+     `useInstances`.
 
 ## R3F → Tiga
 
