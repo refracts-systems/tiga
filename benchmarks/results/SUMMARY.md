@@ -22,8 +22,7 @@ Dawn: `pnpm test:bench` → per-frame `advance(1)` after warm-up.
 Browser: `pnpm -C benchmarks/r3f dev:tiga|dev:r3f` → `?n=5000` / `?n=10000`.
 
 Raw CSVs: [`scale.csv`](scale.csv), [`raycast.csv`](raycast.csv), [`instancing.csv`](instancing.csv),
-[`use-instances.csv`](use-instances.csv), [`profile.csv`](profile.csv), [`r3f.csv`](r3f.csv),
-[`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
+[`profile.csv`](profile.csv), [`r3f.csv`](r3f.csv), [`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
 
 ## Scale (Dawn) — individual meshes
 
@@ -54,25 +53,9 @@ p50 ms/frame after warm-up 120 + 600 samples.
 | individual | 50 000 | 60.736 | 78.291 | 87.993 |
 | instanced  | 50 000 | 0.562  | 1.239  | 1.631  |
 
-At 50k, instanced p50 is ~108× lower than individual (0.56 vs 60.7 ms).
-
-## `useInstances` (Dawn) — API vs N meshes
-
-Same protocol as above; `useInstances` writes one `InstancedMesh` from a reactive list
-(`benchmarks/instancing/use-instances.bench.tsx`, commit `6374c48`).
-
-| mode               | N      | p50    | p95    | p99    | geometries |
-| ------------------ | ------ | ------ | ------ | ------ | ---------- |
-| individual meshes  | 1 000  | 0.794  | 1.993  | 2.736  | 36         |
-| `useInstances`     | 1 000  | 0.361  | 0.544  | 0.811  | 1          |
-| individual meshes  | 5 000  | 5.378  | 7.700  | 8.902  | 25         |
-| `useInstances`     | 5 000  | 0.626  | 0.993  | 1.468  | 1          |
-| individual meshes  | 10 000 | 10.188 | 13.489 | 15.654 | 36         |
-| `useInstances`     | 10 000 | 1.563  | 2.195  | 2.807  | 1          |
-
-At 10k, `useInstances` p50 is ~6.5× lower than N meshes (1.56 vs 10.2 ms). Raw
-`InstancedMesh` via `<primitive>` stays cheaper still (see table above); the API pays one
-`useFrame` pass to sync matrices from the list.
+At 50k, instanced p50 is ~108× lower than individual (0.56 vs 60.7 ms). Phase 3 measures the
+GPU unit (`InstancedMesh` via `<primitive>`), not a helper API. Declarative instance helpers
+wait for Phase 7; 0.1 teaches `useFrame` + matrix writes instead.
 
 ## Raycast (Dawn) — 5000 center clicks
 
@@ -115,7 +98,7 @@ Units: p50 ms per frame or per prop flush; raycast column is ms per click.
 Empty frame loop remains ≈ 0.4 ms. Prop apply is still ~3× a static frame at 10k: Solid’s N
 render effects and `Vector3.set` dominate; coalesce + skipping prod `toArray` help most at
 1k–5k. Updating a large grid through JSX props each frame still pays that path; `ref` +
-`useFrame` mutation or `InstancedMesh` avoids N bindings (see `AGENTS.md`).
+`useFrame` mutation or one `InstancedMesh` avoids N bindings (see skill / architecture).
 
 ## GPU / touch (manual)
 

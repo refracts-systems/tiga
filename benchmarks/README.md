@@ -11,7 +11,7 @@ Phase 3 measures Tiga; it does not grow the public API. Exit check: the publishe
 | Scale      | `scale/`              | Thousands of Object3Ds / meshes: frame time, memory (`gpu()`)    |
 | GPU        | `gpu/` + `browser/`   | Real adapters (not only Dawn / lavapipe): startup, sustained FPS |
 | Touch      | `touch/` + `browser/` | Multi-touch / mobile-like input vs mouse on the same scenes      |
-| Instancing | `instancing/`         | InstancedMesh / `useInstances` vs one mesh per instance          |
+| Instancing | `instancing/`         | InstancedMesh via `<primitive>` vs one mesh per instance         |
 | R3F parity | `r3f/`                | Same scenes in Tiga and R3F, side by side numbers                |
 
 ## Layout
@@ -22,7 +22,7 @@ benchmarks/
   lib/               # shared timing, scene builders, CSV writers
   raycast/           # Dawn: pointer / raycast cost
   scale/             # Dawn: thousands of objects
-  instancing/        # Dawn: InstancedMesh / useInstances vs many meshes
+  instancing/        # Dawn: InstancedMesh vs many meshes
   gpu/               # manual GPU procedure (points at browser/)
   touch/             # manual touch procedure (points at browser/)
   browser/           # Vite pages for gpu + touch
