@@ -4,10 +4,15 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased
 
-Phase 2.5, R3F parity: `<Canvas>` options, `useThree()` state, and a disposal fix.
+R3F parity for **0.0.1-alpha.4**: `<Canvas>` options, `useThree()` state, pierced props,
+`dispose={null}`, `useGraph`, `useLoader` arrays/preload, `createPortal`, and the port exit check.
 
 ### solid-tiga
 
+- `createPortal(children, container)`: mount Tiga JSX into another Object3D or Scene (call in a
+  component body; non-Scene containers get an injected Scene). Keeps `useThree` / `useFrame` from
+  the enclosing canvas with `scene` set to the portal scene. Parenting only; FBO / HUD multi-pass
+  is Phase 7.
 - `dispose={null}`: skip automatic disposal for that element and its shadow subtree (R3F / gltfjsx).
 - `useGraph(object | (() => Object3D))`: accessor `{ nodes, materials }` by name; async scene inputs
   hold the previous graph until a new scene commits. Also `buildGraph()`.
@@ -85,6 +90,10 @@ Phase 2.5, R3F parity: `<Canvas>` options, `useThree()` state, and a disposal fi
 
 ### Repo
 
+- R3F parity exit check: `packages/test/test/r3f-parity-exit-check.test.tsx` (shadows, glTF,
+  `useGraph`, orbit, hover/click, `createPortal`) and `docs/r3f-port.md` listing every R3F line
+  that had to change. Skill and `llms.txt` R3F tables shrink to intentional differences. Demo
+  `createPortal` swaps a torus between two pedestals.
 - Demo "Drag, wheel & actions": drag with pointer capture, wheel to scale, double click to reset,
   right click to lock, and a color saved through an action with an optimistic guess that reverts
   when the fake server refuses. It joins the demand fuzz test.
