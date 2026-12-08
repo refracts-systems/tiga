@@ -88,5 +88,6 @@ function availableStorage(): Storage | undefined {
 export function adapterName(adapter: GPUAdapter): string {
   const info = (adapter as { info?: Partial<GPUAdapterInfo> }).info ?? {}
   const parts = [info.vendor, info.architecture, info.device].filter(Boolean)
-  return parts.length > 0 ? parts.join(" ") : "unknown adapter"
+  // Chrome often leaves vendor and architecture empty: then every adapter shares this name.
+  return parts.length > 0 ? parts.join(" ") : "(unnamed by the browser)"
 }

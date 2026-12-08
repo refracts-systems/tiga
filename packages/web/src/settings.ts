@@ -148,6 +148,11 @@ function recompile(scene: Scene): void {
   })
 }
 
+/** The CSS background for a canvas's `background` prop, in sRGB. */
+export function backgroundStyle(background: ColorRepresentation | undefined): string {
+  return background === undefined ? "" : new Color(background).getStyle()
+}
+
 /**
  * Apply <Canvas>'s props. Call in a component body: it creates render effects.
  * For platform packages and tests.
@@ -181,11 +186,26 @@ export function createCanvasSettings(
     },
   )
 
+  // `background` is the canvas's CSS background, under a transparent clear
+  // (see backgroundStyle). WebGPU tone maps everything it draws, a cleared
+  // scene.background too: ACES turned #14161c into near black, while R3F's
+  // WebGL clear shows the colour as given. Only an opaque renderer
+  // (`gl={{ alpha: false }}`) gets scene.background, tone mapped.
+  let background: ColorRepresentation | undefined
+  let ownBackground: Color | null = null
+  const applyBackground = (): void => {
+    const next =
+      renderer?.alpha === false && background !== undefined ? new Color(background) : null
+    // A child's <color attach="background"> is not ours to clear.
+    if (scene.background === ownBackground) scene.background = next
+    ownBackground = next
+    loop.invalidate()
+  }
   createRenderEffect(
     () => props.background,
-    (background) => {
-      scene.background = background === undefined ? null : new Color(background)
-      loop.invalidate()
+    (value) => {
+      background = value
+      applyBackground()
     },
   )
 
@@ -272,6 +292,7 @@ export function createCanvasSettings(
       applyRenderer(target)
       // Nothing has compiled against this renderer yet.
       applyShadows(target, shadows)
+      applyBackground()
     },
     detach() {
       renderer = undefined

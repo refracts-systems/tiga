@@ -10,11 +10,13 @@ import {
   PerspectiveCamera,
   SRGBColorSpace,
   VSMShadowMap,
+  Color,
   type Camera,
 } from "three"
 import type { WebGPURenderer } from "three/webgpu"
 import { afterEach, describe, expect, it } from "vitest"
 import {
+  backgroundStyle,
   createCanvasSettings,
   type CanvasSettings,
   type CanvasSettingsProps,
@@ -29,6 +31,7 @@ function fakeRenderer() {
     toneMapping: NoToneMapping,
     toneMappingExposure: 1,
     outputColorSpace: SRGBColorSpace,
+    alpha: true,
   }
 }
 
@@ -160,5 +163,40 @@ describe("createCanvasSettings", () => {
     const settings = mount({ camera: { aspect: 2 } })
     flush()
     expect((settings.camera() as Camera & { manual?: boolean }).manual).toBe(true)
+  })
+
+  it("leaves the background to CSS under a transparent clear, which tone mapping cannot darken", () => {
+    const [background, setBackground] = createSignal<string | undefined>("#14161c")
+    const settings = mount({
+      get background() {
+        return background()
+      },
+    })
+    flush()
+    settings.attach(fakeRenderer() as unknown as WebGPURenderer)
+    expect(settings.scene.background).toBeNull()
+    expect(backgroundStyle("#14161c")).toBe("rgb(20,22,28)")
+    expect(backgroundStyle(undefined)).toBe("")
+    // A child's <color attach="background"> stays.
+    const own = new Color("red")
+    settings.scene.background = own
+    setBackground("#000")
+    flush()
+    expect(settings.scene.background).toBe(own)
+  })
+
+  it("puts the background in the scene for an opaque renderer", () => {
+    const [background, setBackground] = createSignal<string | undefined>("#14161c")
+    const settings = mount({
+      get background() {
+        return background()
+      },
+    })
+    flush()
+    settings.attach({ ...fakeRenderer(), alpha: false } as unknown as WebGPURenderer)
+    expect((settings.scene.background as Color).getHexString()).toBe("14161c")
+    setBackground(undefined)
+    flush()
+    expect(settings.scene.background).toBeNull()
   })
 })

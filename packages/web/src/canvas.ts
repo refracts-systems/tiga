@@ -18,6 +18,7 @@ import { OrthographicCamera, PerspectiveCamera, type Camera, type Scene } from "
 import { WebGPURenderer } from "three/webgpu"
 import { createWebAdapter } from "./adapter.ts"
 import {
+  backgroundStyle,
   createCanvasSettings,
   type CanvasSettingsProps,
   type RendererDefaults,
@@ -100,6 +101,12 @@ export interface StartCanvasOptions {
    */
   onPageHide?: (listener: () => void) => () => void
   /**
+   * Whether the page is hidden, and a way to hear when that changes. Default:
+   * the document's visibilityState. A hidden page runs no frames, so the reset
+   * guard waits until it is shown.
+   */
+  visibility?: PageVisibility
+  /**
    * Called with TIGA_E009, TIGA_E010, or whatever init() or a frame callback
    * threw. The loop has stopped by then.
    */
@@ -112,6 +119,31 @@ const noop = (): void => {}
 // the last one ended this recently. A GPU hang stalls frames within one or two.
 const healthyFrames = 10
 const healthyGapMs = 250
+
+export interface PageVisibility {
+  hidden(): boolean
+  onChange(listener: () => void): () => void
+}
+
+function documentVisibility(): PageVisibility {
+  const doc = globalThis.document as Document | undefined
+  if (typeof doc?.addEventListener !== "function")
+    return { hidden: () => false, onChange: () => noop }
+  return {
+    hidden: () => doc.visibilityState === "hidden",
+    onChange(listener) {
+      doc.addEventListener("visibilitychange", listener)
+      return () => doc.removeEventListener("visibilitychange", listener)
+    },
+  }
+}
+
+/** "40 s ago", "12 min ago". */
+function ago(ms: number): string {
+  return ms < 60_000
+    ? `${Math.max(0, Math.round(ms / 1000))} s ago`
+    : `${Math.round(ms / 60_000)} min ago`
+}
 
 function onWindowHide(listener: () => void): () => void {
   if (typeof globalThis.addEventListener !== "function") return noop
@@ -150,6 +182,36 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     delete state.starting
     resetLog.save(state)
   }
+  // A hidden page runs no frames, so it could never finish its start: it
+  // writes no record until it is shown, and gives its record up when hidden.
+  // Otherwise a background tab (Vite reloads every open tab) would leave a
+  // record that the visible tab takes for a crash.
+  const visibility = options.visibility ?? documentVisibility()
+  let healthy = false
+  let unguarded: string | undefined
+  const guard = (name: string): void => {
+    if (healthy || stopped) return
+    if (visibility.hidden()) {
+      unguarded = name
+      return
+    }
+    unguarded = undefined
+    const state = resetLog.load()
+    state.starting = { adapter: name, time: clock() }
+    resetLog.save(state)
+    starting = { adapter: name, firstFrame: undefined }
+  }
+  const stopVisibility = visibility.onChange(() => {
+    if (visibility.hidden()) {
+      if (!starting) return
+      const name = starting.adapter
+      settle()
+      unguarded = name
+    } else if (unguarded) {
+      guard(unguarded)
+      schedule()
+    }
+  })
   // Pointer events need no renderer: raycasting runs on the CPU.
   const events = createEvents({
     scene,
@@ -183,6 +245,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     stopPointer()
     stopDpr()
     stopPageHide()
+    stopVisibility()
     stopInvalidate()
     renderer?.dispose()
     renderer = undefined
@@ -251,7 +314,10 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     lastFrameAt = clock()
     if (starting) {
       starting.firstFrame ??= now
-      if (now - starting.firstFrame >= gpuSettleMs) settle()
+      if (now - starting.firstFrame >= gpuSettleMs) {
+        healthy = true
+        settle()
+      }
     }
     if (wanted()) schedule()
   }
@@ -284,12 +350,10 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     const time = clock()
     if (last !== undefined && time - last < gpuResetBlockMs) {
       resetLog.save(state)
-      const minutes = Math.max(1, Math.round((time - last) / 60_000))
-      throw new TigaError("TIGA_E015", `${name} reset ${minutes} min ago`)
+      throw new TigaError("TIGA_E015", `${name} reset ${ago(time - last)}`)
     }
-    state.starting = { adapter: name, time }
     resetLog.save(state)
-    starting = { adapter: name, firstFrame: undefined }
+    guard(name)
     const defaults: RendererDefaults = { canvas, antialias: true, alpha: true, powerPreference }
     const next = await (options.createRenderer?.(defaults) ?? new WebGPURenderer(defaults))
     // A no-op when a factory already awaited it.
@@ -354,6 +418,15 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
   // Pointer and touch input goes to the scene, not to page scrolling.
   canvas.style.touchAction = "none"
 
+  // The background shows through the transparent clear, before the first
+  // frame too, so a reload does not flash a second colour.
+  createRenderEffect(
+    () => props.background,
+    (background) => {
+      canvas.style.background = backgroundStyle(background)
+    },
+  )
+
   createRenderEffect(
     () => [props.class, props.id, props["aria-label"]] as const,
     ([className, id, label]) => {
@@ -383,9 +456,10 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
   // An Error, wrapped so the signal stores it rather than calling it.
   const [failure, setFailure] = createSignal<{ error: unknown } | undefined>(undefined)
 
-  onSettled(() => {
+  let stopStart = noop
+  const begin = (): void => {
     const adapter = createWebAdapter(canvas)
-    return startCanvas({
+    stopStart = startCanvas({
       canvas,
       adapter,
       gpu: "gpu" in navigator ? navigator.gpu : undefined,
@@ -410,11 +484,27 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
         setFailure({ error })
       },
     })
+  }
+  onSettled(() => {
+    begin()
+    return () => stopStart()
   })
 
+  // <Errored>'s reset() runs this again on the same canvas, with the failure
+  // still set: that is the retry ("Try anyway"), so start again.
+  let thrown: { error: unknown } | undefined
   return () => {
     const failed = failure()
-    if (failed) throw failed.error
+    if (failed && failed !== thrown) {
+      thrown = failed
+      throw failed.error
+    }
+    if (failed) {
+      queueMicrotask(() => {
+        setFailure(undefined)
+        begin()
+      })
+    }
     return canvas
   }
 }
