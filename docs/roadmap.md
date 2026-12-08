@@ -97,7 +97,7 @@ The API is sorted into three groups. Only the first is built here; the second is
 - [x] Reactive `useThree()` state: `size`, `viewport`, `pointer`, `clock`, `setDpr()`
 - [x] Events: `onDoubleClick`, `onContextMenu`, `onWheel`; `event.nativeEvent`, `event.delta`,
       pointer capture for drags
-- [ ] Pierced props: `position-x`, `material-color`, typed and checked like other props
+- [x] Pierced props: `position-x`, `material-color`, typed and checked like other props
 - [ ] `dispose={null}`: keep an element's object (and its subtree) out of disposal
 - [ ] `createPortal(children, object)`: render into another scene or object (HUD, render targets)
 - [ ] `useGraph(object)`: `{ nodes, materials }` by name, for glTF models

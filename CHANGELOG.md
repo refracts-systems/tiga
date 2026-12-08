@@ -8,6 +8,9 @@ Phase 2.5, R3F parity: `<Canvas>` options, `useThree()` state, and a disposal fi
 
 ### solid-tiga
 
+- Pierced props: `position-x`, `material-color` and other dashed paths resolve like R3F, each as its
+  own Solid binding (an async memo holds only that leaf). Typed at depth 2 on element props. A path
+  that does not exist throws `TIGA_E018`.
 - `useThree()` gains R3F's state: `size()` and `viewport()` (accessors, so `const { size } = useThree()`
   keeps tracking), `pointer` (a Vector2 in normalized device coordinates, written in place),
   `clock` (the loop's time, deterministic under `renderTest()`; three's Clock is deprecated) and

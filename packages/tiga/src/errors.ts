@@ -27,6 +27,7 @@ export type ErrorCode =
   | "TIGA_E015"
   | "TIGA_E016"
   | "TIGA_E017"
+  | "TIGA_E018"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -96,6 +97,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E017: (what) => ({
     message: `dispose() threw while Tiga released a removed subtree: ${what}`,
     fix: "The rest of the subtree was still released. If the object needs setup before it can be disposed (OrbitControls needs connect()), do that setup, or report the bug to the class's library.",
+  }),
+  TIGA_E018: (where) => ({
+    message: `cannot set pierced prop ${where}`,
+    fix: "Name a path that exists on the object (position-x, material-color). Mount a child material before material-color, or use a whole prop such as position={[x, y, z]}.",
   }),
 }
 

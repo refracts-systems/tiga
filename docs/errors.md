@@ -172,3 +172,12 @@ before its first frame.
 
 Fix: give the object the setup its `dispose()` expects (`controls.connect(element)`), or report the
 bug to the library that owns the class.
+
+## TIGA_E018
+
+**A pierced prop path could not be resolved.** Dashed props such as `position-x` and
+`material-color` walk into the object like R3F. The message names the element, the prop and where
+the walk stopped (for example `material` was `null`, so `color` had nowhere to go).
+
+Fix: name a path that exists (`position-x`, `material-color`). Mount a child material before
+`material-color`, or use a whole prop such as `position={[x, y, z]}`.
