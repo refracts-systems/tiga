@@ -50,14 +50,6 @@ export {
 export { buildGraph, useGraph, type ObjectMap } from "./graph.ts"
 export { createPortal } from "./portal.ts"
 export {
-  createInstances,
-  type InstanceProps,
-  type InstanceSlot,
-  type InstanceTransform,
-  type InstancesProps,
-} from "./instances.tsx"
-export { useInstances, type InstanceItem, type UseInstancesOptions } from "./use-instances.ts"
-export {
   useLoader,
   type LoadedBy,
   type LoaderClass,
