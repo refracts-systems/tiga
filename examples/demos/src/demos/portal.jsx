@@ -6,8 +6,10 @@
 //   follows the accessor.
 // - Click the torus; the panel shows the portal scene id (not the root scene).
 import { createSignal, onSettled } from "solid-js"
-import { createPortal, useFrame, useThree } from "solid-tiga"
-import { Group } from "three"
+import { createPortal, extend, useFrame, useThree } from "solid-tiga"
+import { CylinderGeometry, Group, TorusKnotGeometry } from "three"
+
+extend({ CylinderGeometry, TorusKnotGeometry })
 
 const [side, setSide] = createSignal("left")
 const [clicks, setClicks] = createSignal(0)
