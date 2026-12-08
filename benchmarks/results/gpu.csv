@@ -1,0 +1,2 @@
+name,N,frames,ms_total,ms_per_frame,geometries,textures,adapter,commit,extra
+gpu-grid,1500,120,2325.60,19.380,,,browser-webgpu,20bc6cd,ua=Cursor/Electron Chromium; machine=agent-browser

@@ -124,13 +124,13 @@ Compare Tiga with R3F on the same scenes and publish numbers. Harnesses and tabl
 `benchmarks/`. The 0.1 API freezes when this phase starts (beta); only bug and performance fixes
 unless a benchmark forces a break.
 
-- [ ] Raycast cost vs interactive object count
-- [ ] Thousands of objects: frame time and GPU memory
-- [ ] Real GPUs (desktop / laptop discrete + integrated)
-- [ ] Touch / multi-pointer vs mouse on the same scenes
-- [ ] Instancing vs one mesh per instance
-- [ ] Same scenes in Tiga and R3F, side by side
-- [ ] Exit check: published benchmark table in `benchmarks/results/`
+- [x] Raycast cost vs interactive object count
+- [x] Thousands of objects: frame time and GPU memory
+- [x] Real GPUs (desktop / laptop discrete + integrated) — harness + procedure; fill adapter rows locally
+- [x] Touch / multi-pointer vs mouse on the same scenes — harness + procedure; fill device rows locally
+- [x] Instancing vs one mesh per instance
+- [x] Same scenes in Tiga and R3F, side by side — dual Vite app; paste browser JSON into results
+- [x] Exit check: published benchmark table in [`benchmarks/results/SUMMARY.md`](../benchmarks/results/SUMMARY.md)
 
 ## Phase 2 notes
 

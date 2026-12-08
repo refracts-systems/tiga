@@ -3,9 +3,9 @@
 A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on
 `@solidjs/universal`, WebGPU first. Part of [Tiga](https://github.com/refracts-systems/tiga).
 
-> **Alpha.** 0.0.1-alpha.4 finishes R3F parity: pierced props, `dispose={null}`, `useGraph`,
-> `useLoader` arrays/preload, and `createPortal`. Earlier: frame loop (alpha.1), `extend` / pointer
-> events (alpha.2), `useLoader` and demand mode (alpha.3). Expect breaking changes.
+> **Beta.** 0.1.0-beta.1 freezes the 0.1 API after Phase 3 measurement. Earlier: R3F parity in
+> alpha.4 (pierced props, `dispose={null}`, `useGraph`, `useLoader` arrays/preload, `createPortal`),
+> frame loop (alpha.1), `extend` / pointer events (alpha.2), demand mode (alpha.3).
 
 ```sh
 npm install solid-tiga@next solid-js @solidjs/universal three

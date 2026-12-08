@@ -1,6 +1,8 @@
 packages:
   - packages/*
   - examples/*
+  - benchmarks/r3f
+  - benchmarks/browser
 
 # One version per dependency across the repo. Solid's packages and three move
 # together, so they are pinned exactly and bumped in one commit.

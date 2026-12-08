@@ -2,6 +2,23 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## 0.1.0-beta.1 (2026-12-08)
+
+Phase 3 measurement: Dawn scale / raycast / instancing benches, Tiga vs R3F Vite compare app,
+browser GPU and touch pages, and the first published table in
+[`benchmarks/results/SUMMARY.md`](benchmarks/results/SUMMARY.md). The 0.1 API freezes here;
+bug and performance fixes only unless a benchmark forces a break. Still published under the
+`next` tag.
+
+### solid-tiga / @solid-tiga/*
+
+- No public API changes from alpha.4. Lockstep version bump to beta.
+
+### benchmarks
+
+- `pnpm test:bench` runs Node + Dawn harnesses under `benchmarks/{scale,raycast,instancing}/`.
+- `benchmarks/r3f/` dual app (Tiga + R3F) and `benchmarks/browser/` for manual GPU / touch rows.
+
 ## 0.0.1-alpha.4 (2026-12-08)
 
 R3F parity: `<Canvas>` options, `useThree()` state, pierced props, `dispose={null}`, `useGraph`,

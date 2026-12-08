@@ -1,6 +1,6 @@
 {
   "name": "@solid-tiga/web",
-  "version": "0.0.1-alpha.4",
+  "version": "0.1.0-beta.1",
   "description": "Browser platform adapter for Tiga.",
   "keywords": [
     "browser",

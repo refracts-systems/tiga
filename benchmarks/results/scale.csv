@@ -1,0 +1,6 @@
+name,N,frames,ms_total,ms_per_frame,geometries,textures,adapter,commit,extra
+scale-boxes,1000,600,976.08,1.522,36,2,dawn,20bc6cd,warmup=120;samples=600;mean=1.627;p50=1.522;p95=2.722;p99=3.503;max=5.206
+scale-boxes,5000,600,4216.07,6.822,25,2,dawn,20bc6cd,warmup=120;samples=600;mean=7.027;p50=6.822;p95=9.159;p99=12.419;max=23.690
+scale-boxes,10000,600,6427.97,10.422,36,2,dawn,20bc6cd,warmup=120;samples=600;mean=10.713;p50=10.422;p95=14.104;p99=16.327;max=18.288
+scale-boxes,25000,600,14717.78,23.462,25,2,dawn,20bc6cd,warmup=120;samples=600;mean=24.530;p50=23.462;p95=31.566;p99=34.338;max=53.469
+scale-boxes,50000,600,27956.27,45.563,36,2,dawn,20bc6cd,warmup=120;samples=600;mean=46.594;p50=45.563;p95=56.528;p99=66.887;max=79.265

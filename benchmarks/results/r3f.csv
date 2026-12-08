@@ -1,0 +1,5 @@
+name,N,frames,ms_total,ms_per_frame,geometries,textures,adapter,commit,extra
+r3f-compare-tiga,5000,600,22021.90,35.900,,,browser-webgpu,20bc6cd,"warmup=120;samples=600;mean=36.703;p50=35.900;p95=44.700;p99=50.300;max=61.900;metric=raf-interval"
+r3f-compare-r3f,5000,600,14398.40,22.900,,,browser-webgl,20bc6cd,"warmup=120;samples=600;mean=23.997;p50=22.900;p95=33.300;p99=34.200;max=40.800;metric=raf-interval"
+r3f-compare-tiga,10000,600,31789.40,52.200,,,browser-webgpu,20bc6cd,"warmup=120;samples=600;mean=52.982;p50=52.200;p95=63.100;p99=75.300;max=80.600;metric=raf-interval"
+r3f-compare-r3f,10000,600,24335.40,39.800,,,browser-webgl,20bc6cd,"warmup=120;samples=600;mean=40.559;p50=39.800;p95=49.500;p99=59.100;max=111.800;metric=raf-interval"

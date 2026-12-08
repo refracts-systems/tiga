@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-tiga/
+dist-r3f/
 coverage/
 *.log
 .DS_Store

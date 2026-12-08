@@ -29,5 +29,13 @@
       "@solid-tiga/nativescript": ["./packages/nativescript/src/index.ts"]
     }
   },
-  "include": ["packages/*/src", "packages/*/test", "scripts", "vitest.config.ts"]
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "benchmarks/lib",
+    "benchmarks/**/*.bench.tsx",
+    "scripts",
+    "vitest.config.ts",
+    "vitest.bench.config.ts"
+  ]
 }

@@ -1,0 +1,29 @@
+{
+  "name": "@solid-tiga/bench-r3f",
+  "private": true,
+  "description": "Phase 3: same scene in Tiga and R3F for side-by-side timing.",
+  "type": "module",
+  "scripts": {
+    "dev:tiga": "vite --config vite.tiga.config.ts",
+    "dev:r3f": "vite --config vite.r3f.config.ts",
+    "build:tiga": "vite build --config vite.tiga.config.ts",
+    "build:r3f": "vite build --config vite.r3f.config.ts"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.4.0",
+    "@solid-tiga/web": "workspace:*",
+    "@solidjs/web": "catalog:",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "solid-js": "catalog:",
+    "solid-tiga": "workspace:*",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@solid-tiga/vite": "workspace:*",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "vite": "catalog:"
+  }
+}
