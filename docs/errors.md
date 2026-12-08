@@ -185,3 +185,11 @@ the walk stopped (for example `material` was `null`, so `color` had nowhere to g
 
 Fix: name a path that exists (`position-x`, `material-color`). Mount a child material before
 `material-color`, or use a whole prop such as `position={[x, y, z]}`.
+
+## TIGA_E019
+
+**`<Instance>` was rendered outside its `<Instances>` provider.** `createInstances()` returns a
+paired provider and slot component; the slot registers with that pair's context only.
+
+Fix: `const [Instances, Instance] = createInstances()` and render `<Instance>` only under that
+`<Instances>`. For shared array state without per-slot JSX, use `useInstances` instead.
