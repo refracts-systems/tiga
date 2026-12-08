@@ -344,6 +344,24 @@ describe("startCanvas", () => {
 // An adapter as Chrome reports a Radeon integrated GPU.
 const noop = (): void => {}
 
+/** A stand-in for document.visibilityState and its change event. */
+function visibility(hidden: boolean) {
+  let listener: () => void = noop
+  const set = (next: boolean): void => {
+    hidden = next
+    listener()
+  }
+  return {
+    hidden: () => hidden,
+    onChange: (next: () => void) => {
+      listener = next
+      return noop
+    },
+    show: () => set(false),
+    hide: () => set(true),
+  }
+}
+
 /** A stand-in for the window's pagehide event. */
 function pageHide() {
   let listener: () => void = noop
@@ -455,6 +473,51 @@ describe("GPU reset guard", () => {
     expect(String(second.errors[0])).toContain("amd gcn-5 reset 5 min ago")
     // Refused before any GPU work: no renderer was created.
     expect(second.renderer.log).toEqual([])
+  })
+
+  it("writes no start record from a hidden page, so another tab is not blocked", async () => {
+    const resetLog = memoryGpuResetLog()
+    const page = visibility(true)
+    // A background tab: Vite reloaded it, and its frames never run.
+    const background = setup({ gpu: gpuWith(amd), resetLog, visibility: page })
+    await settle()
+    expect(resetLog.load().starting).toBeUndefined()
+    // The tab in front starts normally.
+    const front = setup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    expect(front.errors).toEqual([])
+    front.stop()
+    // Shown later, the background tab guards its start then.
+    page.show()
+    expect(resetLog.load().starting?.adapter).toBe("amd gcn-5")
+    background.adapter.advance(125)
+    expect(resetLog.load().starting).toBeUndefined()
+    background.stop()
+  })
+
+  it("gives up its start record when hidden before the start settles", async () => {
+    const resetLog = memoryGpuResetLog()
+    const page = visibility(false)
+    const t = setup({ gpu: gpuWith(amd), resetLog, visibility: page })
+    await settle()
+    t.adapter.advance(3)
+    expect(resetLog.load().starting).toBeDefined()
+    page.hide()
+    expect(resetLog.load().starting).toBeUndefined()
+    t.stop()
+  })
+
+  it("says how long ago in seconds under a minute", async () => {
+    const resetLog = memoryGpuResetLog()
+    let now = 1_000_000
+    const first = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    first.adapter.advance()
+    lose(first)
+    now += 40_000
+    const second = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    expect(String(second.errors[0])).toContain("amd gcn-5 reset 40 s ago")
   })
 
   it("leaves no reset behind when the page reloads while its frames still run", async () => {

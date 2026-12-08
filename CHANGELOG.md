@@ -41,6 +41,20 @@ Phase 2.5, R3F parity: `<Canvas>` options, `useThree()` state, and a disposal fi
 - A reload in a canvas's first two seconds no longer counts as a GPU reset (TIGA_E015 on the next
   load) when its frames were still running: `startCanvas()` forgets the start on `pagehide`, and
   takes `onPageHide` for other platforms and tests.
+- Fix: `background` shows the colour you pass. WebGPU tone maps everything it draws, a cleared
+  `scene.background` too, so with the ACES default `#14161c` came out near black, and each
+  reload flashed from the CSS colour to that. `<Canvas>` now sets the canvas's CSS background
+  and clears transparent, as R3F's WebGL clear shows the colour as given; `scene.background` is
+  left to `<color attach="background">`. An opaque renderer (`gl={{ alpha: false }}`) still
+  gets `scene.background`. `backgroundStyle()` gives the CSS colour.
+- A hidden tab no longer guards its start: Vite reloads background tabs too, their frames never
+  run, and their start record used to block every other tab with TIGA_E015. A canvas hidden
+  before its start settles gives the record up and guards again when shown. `startCanvas()` takes
+  `visibility` for other platforms and tests.
+- Fix: resetting the `<Errored>` around a failed `<Canvas>` (the demos' "Try anyway") starts the
+  canvas again; before, it threw the same error again.
+- TIGA_E015 says the age in seconds under a minute, and an adapter Chrome leaves unnamed reads
+  "(unnamed by the browser)".
 - In demand mode the reset guard's frames in the first two seconds only redraw: they no longer
   run `useFrame`, so a still scene runs no callbacks after it loads.
 - `<Canvas>` takes R3F's options: `camera` as props or an instance, `orthographic`, `dpr` (default

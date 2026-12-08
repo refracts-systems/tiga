@@ -33,7 +33,8 @@ export function App() {
 ```
 
 Compile the file with `@solid-tiga/vite`, so the DOM and Tiga JSX in it each go to the right
-renderer. `<Canvas>` takes `camera` (default: perspective, 75° fov, at z = 5), `background`,
+renderer. `<Canvas>` takes `camera` (default: perspective, 75° fov, at z = 5), `background` (the canvas's CSS
+background under a transparent clear, so tone mapping does not darken it),
 `onCreated({ renderer, scene, camera })`, `onPointerMissed` (a click hit nothing), `frameloop`,
 `orthographic`, `dpr`, `shadows`, `flat`, `linear`, `gl` (as in R3F; `camera` may also be props),
 `class`, `id` and `aria-label`. Every prop is reactive and may come from an async memo; the old

@@ -15,6 +15,7 @@ export {
 } from "./canvas.ts"
 export {
   applyShadows,
+  backgroundStyle,
   createCanvasSettings,
   type CameraProps,
   type CanvasSettings,
