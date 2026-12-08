@@ -11,6 +11,10 @@ import { render, rootOf } from "./renderer.ts"
 // a Scene). The container must sit in the drawn scene graph for the children
 // to appear and receive pointer events — parenting only; FBO / HUD multi-pass
 // is Phase 7.
+//
+// universal's render() ends with flush(). Solid 2 treats flush inside an effect
+// apply as a no-op (FLUSH_IN_EFFECT_CALLBACK) and can leave the graph corrupt,
+// so the mount is deferred to a microtask.
 
 /**
  * Render `children` into `container`. If `container` is not a `Scene`, Tiga
@@ -37,12 +41,18 @@ export function createPortal(
     () => get(),
     (target) => {
       const { scene: portalScene, injected } = resolvePortalScene(target)
-      // render() creates a root; Solid 2 forbids that in an effect apply unless
-      // it is parented. Own it under the calling component so unmount cleans up.
-      const unmount = runWithOwner(owner, () =>
-        render(withTiga(portalState(parent, portalScene), children), rootOf(portalScene)),
-      )
+      let unmount: (() => void) | undefined
+      let alive = true
+      // Defer past the effect apply: render() flushes, which is a no-op (and
+      // unsafe) while the outer flush is still running effects.
+      queueMicrotask(() => {
+        if (!alive) return
+        unmount = runWithOwner(owner, () =>
+          render(withTiga(portalState(parent, portalScene), children), rootOf(portalScene)),
+        )
+      })
       return () => {
+        alive = false
         unmount?.()
         if (injected) target.remove(portalScene)
       }

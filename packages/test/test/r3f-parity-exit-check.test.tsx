@@ -133,6 +133,9 @@ describe("R3F parity exit check", { timeout: 30_000 }, () => {
     )
     t.scene.add(markerHost)
     t.renderer.shadowMap.enabled = true
+    // createPortal mounts on a microtask (render() must not flush inside the effect).
+    await new Promise((resolve) => queueMicrotask(resolve))
+    flush()
     await loaded(t)
     await t.render()
     const plain = t.pixel(0.5, 0.5)
