@@ -4,20 +4,20 @@ One Solid 2 + Vite app (`@solid-tiga/vite`) with twelve scenes on one `<Canvas>`
 routes match `src/demos/*.jsx` (`#props`, `#model`, …). Agents: open a demo file for the
 pattern it teaches; shared shell is `src/viewport.jsx` + `src/main.jsx`.
 
-| Hash       | File           | What to copy from it                                      |
-| ---------- | -------------- | --------------------------------------------------------- |
-| `#props`   | `props.jsx`    | signals → single props; `useFrame` spin                   |
-| `#list`    | `list.jsx`     | keyed `<For>`, disposal on remove                         |
-| `#texture` | `texture.jsx`  | `useResource`, `<Loading>`, `isPending` / `latest`        |
-| `#mixed`   | `mixed.jsx`    | DOM + SVG + Tiga tags in one file                         |
-| `#extend`  | `extend.jsx`   | `extend()`, `<primitive>`, attach paths                   |
-| `#events`  | `events.jsx`   | hover / click / `onPointerMissed`                         |
-| `#model`   | `model.jsx`    | `useLoader` preload, `useGraph`, `dispose={null}`, pierce |
-| `#portal`  | `portal.jsx`   | `createPortal(() => …, container)`                        |
-| `#demand`  | `demand.jsx`   | `frameloop="demand"` + `invalidate()`                     |
-| `#parity`  | `parity.jsx`   | `<Canvas>` options, `useThree()` size/viewport            |
-| `#drag`    | `drag.jsx`     | pointer capture, wheel, optimistic `action`               |
-| `#error`   | `error.jsx`    | planted `TIGA_E001` inside `<Errored>`                    |
+| Hash       | File          | What to copy from it                                      |
+| ---------- | ------------- | --------------------------------------------------------- |
+| `#props`   | `props.jsx`   | signals → single props; `useFrame` spin                   |
+| `#list`    | `list.jsx`    | keyed `<For>`, disposal on remove                         |
+| `#texture` | `texture.jsx` | `useResource`, `<Loading>`, `isPending` / `latest`        |
+| `#mixed`   | `mixed.jsx`   | DOM + SVG + Tiga tags in one file                         |
+| `#extend`  | `extend.jsx`  | `extend()`, `<primitive>`, attach paths                   |
+| `#events`  | `events.jsx`  | hover / click / `onPointerMissed`                         |
+| `#model`   | `model.jsx`   | `useLoader` preload, `useGraph`, `dispose={null}`, pierce |
+| `#portal`  | `portal.jsx`  | `createPortal(() => …, container)`                        |
+| `#demand`  | `demand.jsx`  | `frameloop="demand"` + `invalidate()`                     |
+| `#parity`  | `parity.jsx`  | `<Canvas>` options, `useThree()` size/viewport            |
+| `#drag`    | `drag.jsx`    | pointer capture, wheel, optimistic `action`               |
+| `#error`   | `error.jsx`   | planted `TIGA_E001` inside `<Errored>`                    |
 
 ## Run
 
