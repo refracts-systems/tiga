@@ -1,22 +1,22 @@
 # Phase 3 benchmark summary
 
-Updated with an extreme / steady-state protocol (`0.1.0-beta.1` trees). Commit `20bc6cd`.
+Results for `0.1.0-beta.1`. Extreme / steady-state protocol. Profile rows from commit `0a97000`;
+earlier Dawn / browser rows from `4148de7` tree measurements (see CSVs for per-row `commit`).
 
-## Method (serious protocol)
+## Method
 
-Aligned with common WebGPU / engine harness practice (warm-up + multi-second sample +
-percentiles, not a single mean over a short burst):
+Warm-up + multi-second samples + percentiles (not a short mean-only burst):
 
-| knob             | value                                                                  | why                                                                                                 |
-| ---------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| warm-up          | 120 frames                                                             | discard JIT, first shader compile, first uploads                                                    |
-| samples          | 600 frames (~10 s at 60 Hz)                                            | steady-state; enough for p95/p99                                                                    |
-| report           | **p50** (also mean, p95, p99, max)                                     | p50 = typical; p99/max = hitches                                                                    |
-| Dawn canvas      | 256×256                                                                | fixed size; not 64×64 toy                                                                           |
-| browser          | `dpr=1`, `antialias=false`, `flat`, `powerPreference=high-performance` | same knobs on both stacks                                                                           |
-| capacity ladder  | stop past p50 > 100 ms                                                 | see [endel/webgpu-webgl-benchmarks](https://github.com/endel/webgpu-webgl-benchmarks) style ladders |
-| metric (browser) | rAF interval ms                                                        | wall frame pacing under the browser; **not** GPU timestamp queries                                  |
-| backends         | Tiga = WebGPU, R3F = WebGL                                             | not a pure API A/B; read with that caveat                                                           |
+| knob             | value                                                                  | why                                              |
+| ---------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |
+| warm-up          | 120 frames                                                             | discard JIT, first shader compile, first uploads |
+| samples          | 600 frames (~10 s at 60 Hz)                                            | steady-state; enough for p95/p99                 |
+| report           | p50 (also mean, p95, p99, max)                                         | p50 = typical cost; p99/max = hitches            |
+| Dawn canvas      | 256×256                                                                | fixed size across Dawn runs                      |
+| browser          | `dpr=1`, `antialias=false`, `flat`, `powerPreference=high-performance` | same knobs on both stacks                        |
+| capacity ladder  | stop past p50 > 100 ms                                                 | capacity ceiling for scale sweeps                |
+| metric (browser) | rAF interval ms                                                        | wall frame pacing; not GPU timestamp queries     |
+| backends         | Tiga = WebGPU, R3F = WebGL                                             | different APIs; compare with that constraint     |
 
 Dawn: `pnpm test:bench` → per-frame `advance(1)` after warm-up.  
 Browser: `pnpm -C benchmarks/r3f dev:tiga|dev:r3f` → `?n=5000` / `?n=10000`.
@@ -36,7 +36,7 @@ p50 ms/frame after warm-up 120 + 600 samples.
 | 25 000 | 23.462 | 31.566 | 34.338 | 53.469 | 25         |
 | 50 000 | 45.563 | 56.528 | 66.887 | 79.265 | 36         |
 
-Ceiling: 50k still under 100 ms p50 on this host (no early stop).
+50k stayed under 100 ms p50 on this host (ladder did not stop early).
 
 ## Instancing (Dawn) — individual vs `InstancedMesh`
 
@@ -53,7 +53,7 @@ Ceiling: 50k still under 100 ms p50 on this host (no early stop).
 | individual | 50 000 | 60.736 | 78.291 | 87.993 |
 | instanced  | 50 000 | 0.562  | 1.239  | 1.631  |
 
-At 50k, instancing is ~**108×** faster on p50 (0.56 vs 60.7 ms).
+At 50k, instanced p50 is ~108× lower than individual (0.56 vs 60.7 ms).
 
 ## Raycast (Dawn) — 5000 center clicks
 
@@ -66,7 +66,7 @@ Warm-up 120 + 60 frame samples for scene cost; click cost is wall ms for 5000 `c
 | 10 000 | 95865.58         | 0    | 12.217    |
 | 25 000 | 212693.42        | 5000 | 17.182    |
 
-## R3F compare (browser, extreme protocol)
+## R3F compare (browser)
 
 Same grid, warm-up 120 + 600 rAF samples, fixed DPR/antialias. Tiga WebGPU vs R3F WebGL.
 
@@ -77,41 +77,32 @@ Same grid, warm-up 120 + 600 rAF samples, fixed DPR/antialias. Tiga WebGPU vs R3
 | tiga  | 10 000 | 52.20 | 63.10 | 75.30 | 80.60  | browser-webgpu |
 | r3f   | 10 000 | 39.80 | 49.50 | 59.10 | 111.80 | browser-webgl  |
 
-On this agent browser: Tiga p50 is **higher** (slower) than R3F at both N — ~1.57× at 5k, ~1.31× at 10k.
-R3F’s max hitch at 10k (111.8) is worse than Tiga’s (80.6). Different backends; not a pure renderer
-overhead claim until both run WebGPU (or both WebGL) on the same adapter.
+Tiga p50 / R3F p50 ≈ 1.57× at 5k and ≈ 1.31× at 10k on this host. At 10k, R3F max (111.8) exceeds Tiga max (80.6). Backends differ (WebGPU vs WebGL); equal-backend runs are needed before attributing the gap to the renderer alone.
 
-## Profile breakdown (Dawn) — where the time goes
+## Profile breakdown (Dawn)
 
-Isolating harness in `benchmarks/profile/profile.bench.tsx` (commit `4148de7`+). Same warm-up /
-600 samples where applicable. Units: **p50 ms** (frame or one prop flush); raycast is **ms per
-click**.
+Harness: `benchmarks/profile/profile.bench.tsx`. Warm-up 120 + 600 samples where applicable.
+Units: p50 ms per frame or per prop flush; raycast column is ms per click.
 
-| N | frame-empty | frame-static | prop-apply (signal+flush) | raycast / click |
-| --- | --- | --- | --- | --- |
-| 0 | 0.444 | — | — | — |
-| 1 000 | — | 1.783 | 3.684 | 1.362 |
-| 5 000 | — | 6.965 | 21.992 | 14.568 |
-| 10 000 | — | 14.759 | 44.548 | 25.311 |
+| N      | frame-empty | frame-static | prop-apply (signal+flush) | raycast / click |
+| ------ | ----------- | ------------ | ------------------------- | --------------- |
+| 0      | 0.444       | —            | —                         | —               |
+| 1 000  | —           | 1.783        | 3.684                     | 1.362           |
+| 5 000  | —           | 6.965        | 21.992                    | 14.568          |
+| 10 000 | —           | 14.759       | 44.548                    | 25.311          |
 
-Reading (at 10k meshes):
+At 10k meshes:
 
-1. **Empty frame loop** is cheap (~0.4 ms) — phases + flush + empty draw are not the story.
-2. **Static N meshes** (~15 ms) is mostly “keep N Object3Ds in the scene and draw them”.
-3. **Prop apply is the dominant reactive cost** (~45 ms): one shared signal → `flush()` → N
-   position bindings. ~**3×** a static frame at the same N. This is the path a `useFrame` that
-   writes JSX props pays every frame.
-4. **Raycast** is expensive when interactive (~25 ms/click at 10k with handlers on every mesh).
-   Scale with interactive object count, not with “is the loop slow”.
+1. Empty frame loop ≈ 0.4 ms (phases + flush + empty draw).
+2. Static N meshes ≈ 15 ms (retain and draw N Object3Ds).
+3. Prop apply ≈ 45 ms for one shared signal → `flush()` → N position bindings (~3× a static frame). This is the cost of updating JSX props every frame (for example from `useFrame`).
+4. Raycast ≈ 25 ms per click when every mesh has a handler; cost tracks interactive object count.
 
-Implication for the R3F disappointment: a grid that updates through Solid props each frame pays
-**prop-apply + draw**. Instancing (or mutating three objects in `useFrame` without JSX props)
-avoids the N-binding flush. See AGENTS: take the object from `ref` and rotate it in `useFrame`.
+Updating a large grid through Solid props each frame pays prop-apply plus draw. Mutating three objects from a `ref` inside `useFrame`, or using `InstancedMesh`, avoids the N-binding flush path (see `AGENTS.md`).
 
 ## GPU / touch (manual)
 
-Earlier harness rows remain in [`gpu.csv`](gpu.csv) / [`touch.csv`](touch.csv). Re-run locally on
-discrete vs integrated GPUs for production claims.
+Harness rows in [`gpu.csv`](gpu.csv) and [`touch.csv`](touch.csv). Fill additional discrete / integrated adapter rows from local runs.
 
 ## How to refresh
 
