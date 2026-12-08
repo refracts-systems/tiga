@@ -7,11 +7,10 @@ WebGPU first. "Tiga" is Indonesian for "three".
   <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 12 kB gzip, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
 </p>
 
-> **Status: alpha, 0.0.1-alpha.4.** Phases 1 and 2 are done; R3F parity (Phase 2.5) is in: pierced
-> props, `dispose={null}`, `useGraph`, `useLoader` arrays/preload, `createPortal`, `<Canvas>`
-> options and reactive `useThree()` state. Earlier: frame loop (alpha.1), `extend` / pointer events
-> (alpha.2), `useLoader` and demand mode (alpha.3). Measurement is next. Expect breaking changes.
-> See [docs/roadmap.md](docs/roadmap.md) and [CHANGELOG.md](CHANGELOG.md). Agents: start at
+> **Status: beta, 0.1.0-beta.1.** Phases 1–2.5 are done; Phase 3 published the first benchmark
+> table in [`benchmarks/results/SUMMARY.md`](benchmarks/results/SUMMARY.md). The 0.1 API is
+> frozen — bug and performance fixes only unless a benchmark forces a break. See
+> [docs/roadmap.md](docs/roadmap.md) and [CHANGELOG.md](CHANGELOG.md). Agents: start at
 > [llms.txt](llms.txt).
 
 ## Install

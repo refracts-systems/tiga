@@ -1,0 +1,24 @@
+{
+  "name": "@solid-tiga/bench-browser",
+  "private": true,
+  "description": "Phase 3: manual GPU adapter and touch benches in the browser.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:gpu": "vite --open /gpu.html",
+    "dev:touch": "vite --open /touch.html",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@solid-tiga/web": "workspace:*",
+    "@solidjs/web": "catalog:",
+    "solid-js": "catalog:",
+    "solid-tiga": "workspace:*",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@solid-tiga/vite": "workspace:*",
+    "vite": "catalog:"
+  }
+}

@@ -6,6 +6,7 @@
     "build": "pnpm --filter \"./packages/*\" --if-present run build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:bench": "vitest run --config vitest.bench.config.ts",
     "lint": "oxlint --deny-warnings",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
