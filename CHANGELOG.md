@@ -8,6 +8,11 @@ Phase 2.5, R3F parity: `<Canvas>` options, `useThree()` state, and a disposal fi
 
 ### solid-tiga
 
+- `dispose={null}`: skip automatic disposal for that element and its shadow subtree (R3F / gltfjsx).
+- `useGraph(object | (() => Object3D))`: accessor `{ nodes, materials }` by name; async scene inputs
+  hold the previous graph until a new scene commits. Also `buildGraph()`.
+- `useLoader` accepts an array of URLs (`() => Loaded[]`), holds the previous list while refetching,
+  and gains `useLoader.preload` / `useLoader.clear` for cache warming.
 - Pierced props: `position-x`, `material-color` and other dashed paths resolve like R3F, each as its
   own Solid binding (an async memo holds only that leaf). Typed at depth 2 on element props. A path
   that does not exist throws `TIGA_E018`.

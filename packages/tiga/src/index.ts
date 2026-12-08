@@ -46,6 +46,7 @@ export {
   type TigaStateOptions,
   type Viewport,
 } from "./state.ts"
+export { buildGraph, useGraph, type ObjectMap } from "./graph.ts"
 export {
   useLoader,
   type LoadedBy,

@@ -95,6 +95,8 @@ export type ElementProps<C extends Constructor, I = InstanceType<C>> = (I extend
 } & PiercedProps<I> & {
   args?: ConstructorParameters<C>
   attach?: string | AttachFunction<I>
+  /** Keep this element's object and its shadow subtree out of automatic disposal (R3F / gltfjsx). */
+  dispose?: null
   ref?: (node: RendererNode<I>) => void
   children?: TigaElement
 }
@@ -111,6 +113,8 @@ export type PrimitiveProps = EventProps<Object3D> & {
   /** undefined or null shows nothing until the object arrives. */
   object: object | null | undefined
   attach?: string | AttachFunction
+  /** Keep this element's object and its shadow subtree out of automatic disposal (R3F / gltfjsx). */
+  dispose?: null
   ref?: (node: RendererNode) => void
   children?: TigaElement
 } & Record<string, unknown>

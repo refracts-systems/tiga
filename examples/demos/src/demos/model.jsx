@@ -1,68 +1,69 @@
-// Demo 8: a glTF model through useLoader(), with orbit controls and
-// click-to-select: the Phase 2 exit check, by hand.
-// - useLoader(GLTFLoader, url) is pending until the file arrives, so
-//   <Loading> shows a wireframe stand-in; a file that fails every retry
-//   throws TIGA_E016 to <Errored>, which reports it in the panel.
-// - <primitive> shows the loaded scene. Its onClick receives the mesh the ray
-//   hit (event.object), so one handler selects any part of the model.
-// - onPointerMissed on the primitive clears the selection; an orbit drag is
-//   not a click.
-import { createEffect, createSignal, Errored, Loading, onCleanup } from "solid-js"
-import { useLoader } from "solid-tiga"
+// Demo 8: glTF with Phase 2.5 APIs — preload, useGraph, dispose={null}, pierce.
+// - useLoader.preload warms robot.glb before the demo mounts.
+// - useLoader + useGraph(() => gltf().scene) indexes parts by name.
+// - Named meshes are rebuilt under <group dispose={null}> so remounting the
+//   demo does not dispose the cached geometries (gltfjsx pattern).
+// - position-x on the group is a pierced prop (Solid fine-grained).
+// - Click a part to select; click away to clear; drag to orbit.
+import { createEffect, createMemo, createSignal, Errored, For, Loading, onCleanup } from "solid-js"
+import { useGraph, useLoader } from "solid-tiga"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { Orbit } from "./extend.jsx"
 
 const base = import.meta.env.BASE_URL
+const robotUrl = `${base}models/robot.glb`
+useLoader.preload(GLTFLoader, robotUrl)
+
 const [broken, setBroken] = createSignal(false)
 const [selected, setSelected] = createSignal()
 const [hovered, setHovered] = createSignal()
 const [failure, setFailure] = createSignal()
+const [offsetX, setOffsetX] = createSignal(0)
 
 // The <Errored> reset, kept so the panel can load again after a failure.
 let retry
 
-const url = () => `${base}models/${broken() ? "missing.glb" : "robot.glb"}`
+const url = () => (broken() ? `${base}models/missing.glb` : robotUrl)
 
 export const id = "model"
 export const title = "glTF model"
 export const summary =
-  "useLoader() loads a glTF file once and shares it; <primitive> shows it. Click a part to select it, click away to clear, drag to orbit."
+  "preload + useGraph + dispose={null}: rebuild named meshes from the cache, pierce position-x, click to select."
 
-function Robot() {
-  const gltf = useLoader(GLTFLoader, url)
-  // Parts share materials in the file. Give each mesh its own copy, so
-  // highlighting one part does not light up the others.
+function Part(props) {
+  // Own material copy so highlighting one part does not light the others.
+  const material = props.object.material.clone()
   createEffect(
-    () => gltf().scene,
-    (scene) => {
-      scene.traverse((object) => {
-        if (object.isMesh && !object.userData.ownMaterial) {
-          object.material = object.material.clone()
-          object.userData.ownMaterial = true
-        }
-      })
+    () => [selected(), hovered()],
+    ([chosen, over]) => {
+      let glow = 0
+      if (props.name === over) glow = 0.25
+      if (props.name === chosen) glow = 0.6
+      material.emissive.setRGB(glow, glow * 0.6, 0)
     },
   )
-  createEffect(
-    () => [gltf().scene, selected(), hovered()],
-    ([scene, chosen, over]) => {
-      scene.traverse((object) => {
-        if (!object.isMesh) return
-        let glow = 0
-        if (object.name === over) glow = 0.25
-        if (object.name === chosen) glow = 0.6
-        object.material.emissive.setRGB(glow, glow * 0.6, 0)
-      })
-    },
-  )
+  // Match the glTF node's world pose (hierarchy flattened into one group).
+  const pose = () => {
+    props.object.updateWorldMatrix(true, false)
+    const position = props.object.getWorldPosition(props.object.position.clone())
+    const quaternion = props.object.getWorldQuaternion(props.object.quaternion.clone())
+    const scale = props.object.getWorldScale(props.object.scale.clone())
+    return { position, quaternion, scale }
+  }
   return (
-    <primitive
-      object={gltf().scene}
-      position={[0, -1.4, 0]}
-      onClick={(event) => setSelected(event.object.name)}
-      onPointerMissed={() => setSelected(undefined)}
-      onPointerMove={(event) => {
-        setHovered(event.object.name)
+    <mesh
+      name={props.name}
+      geometry={props.object.geometry}
+      material={material}
+      ref={(node) => {
+        const { position, quaternion, scale } = pose()
+        node.object.position.copy(position)
+        node.object.quaternion.copy(quaternion)
+        node.object.scale.copy(scale)
+      }}
+      onClick={() => setSelected(props.name)}
+      onPointerMove={() => {
+        setHovered(props.name)
         document.body.style.cursor = "pointer"
       }}
       onPointerOut={() => {
@@ -70,6 +71,20 @@ function Robot() {
         document.body.style.cursor = ""
       }}
     />
+  )
+}
+
+function Robot() {
+  const gltf = useLoader(GLTFLoader, url)
+  const graph = useGraph(() => gltf().scene)
+  const parts = createMemo(() =>
+    Object.entries(graph().nodes).filter(([, object]) => object.isMesh),
+  )
+
+  return (
+    <group dispose={null} position-x={offsetX()} position-y={-1.4} onPointerMissed={() => setSelected(undefined)}>
+      <For each={parts()}>{([name, object]) => <Part name={name} object={object} />}</For>
+    </group>
   )
 }
 
@@ -93,8 +108,6 @@ export function Scene() {
       <Errored
         fallback={(error, reset) => {
           retry = reset
-          // The fallback renders in an owned scope, where Solid 2 forbids
-          // signal writes; report the error to the panel a microtask later.
           const message = String(error()?.message ?? error())
           queueMicrotask(() => setFailure(message))
           return null
@@ -113,7 +126,20 @@ export function Panel() {
     <div class="controls">
       <p>
         Selected: <b data-testid="selected">{selected() ?? "nothing"}</b>
+        {hovered() ? ` · hover ${hovered()}` : ""}
       </p>
+      <label>
+        <span>position-x (pierced)</span>
+        <input
+          type="range"
+          min="-1.5"
+          max="1.5"
+          step="0.05"
+          value={offsetX()}
+          onInput={(event) => setOffsetX(Number(event.currentTarget.value))}
+        />
+        <output>{offsetX().toFixed(2)}</output>
+      </label>
       <label>
         <span>load a missing file</span>
         <input
