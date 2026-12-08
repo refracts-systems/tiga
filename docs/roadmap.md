@@ -115,8 +115,9 @@ The API is sorted into three groups. Only the first is built here; the second is
 - `<Suspense>` and `<ErrorBoundary>` are Solid's `<Loading>` and `<Errored>`.
 - `frameloop="never"` with `advance()`: dropped in 0.0.1-alpha.3; back only if a platform needs it.
 
-**Later (Phase 7 helpers, not the renderer):** drei components (`<Html>`, `<Environment>`, controls
-as components), XR, `performance.regress`.
+**Later (Phase 7 helpers, not the renderer):** drei components (`<Html>`, `<Environment>`,
+`<Instances>` / `createInstances`, controls as components), XR, `performance.regress`. Mass
+updates in 0.1 use `InstancedMesh` + `useFrame` + `<primitive>` (see skill / architecture).
 
 ## Phase 3: measure
 

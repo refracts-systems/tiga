@@ -15,9 +15,8 @@ bug and performance fixes only unless a benchmark forces a break. Still publishe
 - Coalesce root `onChange` / `invalidate` so many prop updates in one Solid flush notify once.
 - Skip `TIGA_E008` `toArray` / unknown-color checks when `NODE_ENV === "production"`.
 - `clearChangeBatch()` at frame and event boundaries (loop + events).
-- `createInstances()` — paired `<Instances>` / `<Instance>` over one `InstancedMesh` (`TIGA_E019`).
-- `useInstances(items, opts)` — list-driven `InstancedMesh` with one `useFrame` sync (no N JSX
-  bindings).
+- Skill / architecture: mass updates are one `InstancedMesh` + `useFrame` + `<primitive>`;
+  drei-shaped `<Instances>` helpers stay Phase 7 (not 0.1 core). `TIGA_E019` reserved unused.
 
 ### @solid-tiga/*
 
@@ -26,6 +25,7 @@ bug and performance fixes only unless a benchmark forces a break. Still publishe
 ### benchmarks
 
 - `pnpm test:bench` runs Node + Dawn harnesses under `benchmarks/{scale,raycast,instancing}/`.
+- Instancing table compares N meshes vs raw `InstancedMesh` via `<primitive>`.
 - `benchmarks/r3f/` dual app (Tiga + R3F) and `benchmarks/browser/` for manual GPU / touch rows.
 
 ## 0.0.1-alpha.4 (2026-12-08)
