@@ -1,6 +1,6 @@
+import { createEffect, createMemo, onCleanup } from "solid-js"
 import { TigaError } from "../errors.ts"
-import { createResourceCache, type ResourceCache } from "./cache.ts"
-import { useResource } from "./use-resource.ts"
+import { createResourceCache, type ResourceCache, type ResourceHandle } from "./cache.ts"
 
 // useLoader(GLTFLoader, url): three's loaders behind the ref-counted resource
 // cache. One cache per loader class, keyed by URL, so two components that load
@@ -130,23 +130,111 @@ function cacheFor<L extends LoaderClass>(
   return cache as ResourceCache<LoadedBy<L>>
 }
 
+/** Preload retains: released only by `useLoader.clear`. */
+const preloads = new WeakMap<LoaderClass, Map<string, ResourceHandle<unknown>>>()
+
+function preloadMap(Loader: LoaderClass): Map<string, ResourceHandle<unknown>> {
+  let map = preloads.get(Loader)
+  if (!map) {
+    map = new Map()
+    preloads.set(Loader, map)
+  }
+  return map
+}
+
+type UrlInput = string | string[] | (() => string) | (() => string[])
+
+/** Warm the cache before a component mounts. Release with `useLoader.clear`. */
+function preloadLoader<L extends LoaderClass>(
+  Loader: L,
+  url: string | string[],
+  options: LoaderOptions<L> = {},
+): void {
+  const cache = cacheFor(Loader, options)
+  const map = preloadMap(Loader)
+  for (const key of Array.isArray(url) ? url : [url]) {
+    if (map.has(key)) continue
+    map.set(key, cache.acquire(key) as ResourceHandle<unknown>)
+  }
+}
+
+/** Drop preload retains for `url` so unused entries can dispose. */
+function clearLoader<L extends LoaderClass>(Loader: L, url: string | string[]): void {
+  const map = preloads.get(Loader)
+  if (!map) return
+  for (const key of Array.isArray(url) ? url : [url]) {
+    const handle = map.get(key)
+    if (!handle) continue
+    map.delete(key)
+    handle.release()
+  }
+}
+
+function useLoaderImpl<L extends LoaderClass>(
+  Loader: L,
+  url: UrlInput,
+  options: LoaderOptions<L> = {},
+): (() => LoadedBy<L>) | (() => LoadedBy<L>[]) {
+  const cache = cacheFor(Loader, options)
+  let committed: ResourceHandle<LoadedBy<L>>[] | undefined
+  const batch = createMemo(async () => {
+    const raw = typeof url === "function" ? url() : url
+    const multi = Array.isArray(raw)
+    const keys = multi ? raw : [raw]
+    const handles = keys.map((key) => cache.acquire(key))
+    onCleanup(() => {
+      for (const handle of handles) {
+        if (!committed?.includes(handle)) handle.release()
+      }
+    })
+    await Promise.all(handles.map((handle) => handle.promise))
+    return { handles, multi }
+  })
+  createEffect(
+    () => batch(),
+    (next) => {
+      committed = next.handles
+      return () => {
+        for (const handle of next.handles) handle.release()
+      }
+    },
+  )
+  return () => {
+    const { handles, multi } = batch()
+    const values = handles.map((handle) => handle.value as LoadedBy<L>)
+    return multi ? values : values[0]!
+  }
+}
+
 /**
  * Load a file with a three.js loader inside a component:
  *
  *     const gltf = useLoader(GLTFLoader, "/models/robot.glb")
  *     <primitive object={gltf().scene} />
  *
- * The accessor is pending until the file has loaded, so a `<Loading>`
- * boundary shows its fallback; a load that fails every retry throws TIGA_E016
- * to `<Errored>`. Components that load the same URL with the same loader
- * share one result; it is disposed when the last of them unmounts. A
- * three object has one parent, so show a shared model once, or clone it.
+ * Pass an array of URLs to load several files; the accessor returns an array
+ * and holds the previous list until every new URL has loaded. The accessor is
+ * pending until the file has loaded, so a `<Loading>` boundary shows its
+ * fallback; a load that fails every retry throws TIGA_E016 to `<Errored>`.
+ * Components that load the same URL with the same loader share one result; it
+ * is disposed when the last of them unmounts. A three object has one parent,
+ * so show a shared model once, or clone it.
  */
-export function useLoader<L extends LoaderClass>(
-  Loader: L,
-  url: string | (() => string),
-  options: LoaderOptions<L> = {},
-): () => LoadedBy<L> {
-  const key = typeof url === "function" ? url : () => url
-  return useResource(cacheFor(Loader, options), key)
-}
+export const useLoader: {
+  <L extends LoaderClass>(
+    Loader: L,
+    url: string | (() => string),
+    options?: LoaderOptions<L>,
+  ): () => LoadedBy<L>
+  <L extends LoaderClass>(
+    Loader: L,
+    url: string[] | (() => string[]),
+    options?: LoaderOptions<L>,
+  ): () => LoadedBy<L>[]
+  preload: <L extends LoaderClass>(
+    Loader: L,
+    url: string | string[],
+    options?: LoaderOptions<L>,
+  ) => void
+  clear: <L extends LoaderClass>(Loader: L, url: string | string[]) => void
+} = Object.assign(useLoaderImpl, { preload: preloadLoader, clear: clearLoader })

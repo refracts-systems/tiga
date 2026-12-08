@@ -267,4 +267,81 @@ describe("useLoader", () => {
     move(51)
     expect(moves).toEqual(["body", "body"])
   })
+
+  it("loads an array of URLs and holds the previous pair while refetching", async () => {
+    const { Flaky, calls, values } = flaky(0)
+    const scene = new Scene()
+    const [page, setPage] = createSignal(1)
+    function Pair() {
+      const pair = useLoader(Flaky, () =>
+        page() === 1 ? ["a.bin", "b.bin"] : ["b.bin", "c.bin"],
+      )
+      return (
+        <group name={pair()[0]!.url}>
+          <group name={pair()[1]!.url} />
+        </group>
+      )
+    }
+    unmount = render(
+      () => (
+        <Loading fallback={null}>
+          <Pair />
+        </Loading>
+      ),
+      rootOf(scene),
+    )
+    await waitFor(
+      () =>
+        scene.getObjectByName("a.bin!") !== undefined &&
+        scene.getObjectByName("b.bin!") !== undefined,
+    )
+    expect(calls).toEqual(["a.bin", "b.bin"])
+    setPage(2)
+    flush()
+    // Hold: previous pair stays until both new loads settle.
+    expect(scene.getObjectByName("a.bin!")).toBeDefined()
+    expect(scene.getObjectByName("b.bin!")).toBeDefined()
+    expect(values[0]?.disposed).toBe(0)
+    await waitFor(
+      () =>
+        scene.getObjectByName("c.bin!") !== undefined &&
+        scene.getObjectByName("a.bin!") === undefined,
+    )
+    expect(calls).toEqual(["a.bin", "b.bin", "c.bin"])
+    // a.bin dropped out of the list: released after the new pair commits.
+    await Promise.resolve()
+    expect(values[0]?.disposed).toBe(1)
+  })
+
+  it("preload warms the cache and clear releases the retain", async () => {
+    const { Flaky, calls, values } = flaky(0)
+    useLoader.preload(Flaky, "warm.bin", { delay: noDelay })
+    await waitFor(() => calls.length === 1)
+    expect(values[0]?.url).toBe("warm.bin!")
+    const scene = new Scene()
+    function User() {
+      const value = useLoader(Flaky, "warm.bin")
+      return <group name={value().url} />
+    }
+    unmount = render(
+      () => (
+        <Loading fallback={null}>
+          <User />
+        </Loading>
+      ),
+      rootOf(scene),
+    )
+    await waitFor(() => scene.getObjectByName("warm.bin!") !== undefined)
+    // Second acquire shared the preload; no second load.
+    expect(calls).toEqual(["warm.bin"])
+    unmount()
+    unmount = undefined
+    flush()
+    await Promise.resolve()
+    // Preload retain still holds the entry.
+    expect(values[0]?.disposed).toBe(0)
+    useLoader.clear(Flaky, "warm.bin")
+    await Promise.resolve()
+    expect(values[0]?.disposed).toBe(1)
+  })
 })

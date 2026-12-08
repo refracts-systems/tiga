@@ -98,10 +98,10 @@ The API is sorted into three groups. Only the first is built here; the second is
 - [x] Events: `onDoubleClick`, `onContextMenu`, `onWheel`; `event.nativeEvent`, `event.delta`,
       pointer capture for drags
 - [x] Pierced props: `position-x`, `material-color`, typed and checked like other props
-- [ ] `dispose={null}`: keep an element's object (and its subtree) out of disposal
+- [x] `dispose={null}`: keep an element's object (and its subtree) out of disposal
 - [ ] `createPortal(children, object)`: render into another scene or object (HUD, render targets)
-- [ ] `useGraph(object)`: `{ nodes, materials }` by name, for glTF models
-- [ ] `useLoader` with an array of URLs, and `preload()`
+- [x] `useGraph(object)`: `{ nodes, materials }` by name, for glTF models
+- [x] `useLoader` with an array of URLs, and `preload()`
 - [ ] Skill and `llms.txt`: the R3F → Tiga table shrinks to what stays different
 - [ ] Exit check: a typical R3F scene ported to Tiga, with every line that had to change listed
 

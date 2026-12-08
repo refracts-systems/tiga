@@ -57,15 +57,16 @@ platform package. All packages release at one version.
 - **Order:** an Object3D child is spliced before its next Object3D sibling, so JSX order is scene
   order.
 - **Disposal:** one microtask after `removeNode`, if nothing inserted the node again, Tiga disposes
-  everything in that subtree that it constructed.
+  everything in that subtree that it constructed. `dispose={null}` skips that for the node and its
+  shadow subtree (shared glTF resources). `<primitive>` objects are never disposed.
 - **Resources:** `solid-tiga/resource` holds values that many nodes share. `createResourceCache`
   counts references per key and disposes a value one microtask after the count reaches zero, so a
   same-tick remount keeps it; a value that arrives after every user left is disposed on arrival.
   `useResource(cache, key)` takes a reference inside the current owner and releases it when the
-  owner goes or the key changes, after the new value has landed. `useLoader(Loader, url)` is one
-  cache per three loader class, keyed by URL, whose load retries with backoff and whose disposal
-  frees a glTF result's geometries, materials and textures. The cache imports neither Solid
-  nor three.
+  owner goes or the key changes, after the new value has landed. `useLoader(Loader, url | url[])`
+  is one cache per three loader class, keyed by URL (array form holds the previous list until every
+  new URL loads); `useLoader.preload` / `.clear` warm and release retains. `useGraph` indexes a
+  scene's named nodes and materials. The cache imports neither Solid nor three.
 
 ## Platform adapters (L1)
 

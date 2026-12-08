@@ -221,11 +221,18 @@ function unlink(child: Instance): void {
 // A dispose() that throws (three's OrbitControls, never connected) is caught,
 // so the rest of the subtree is still released; the failures are reported
 // once, as TIGA_E017, after the walk.
-function disposeTree(instance: Instance, failures: [string, unknown][] = []): [string, unknown][] {
-  for (const child of instance.children) disposeTree(child, failures)
+function disposeTree(
+  instance: Instance,
+  failures: [string, unknown][] = [],
+  skip = false,
+): [string, unknown][] {
+  // dispose={null} (R3F / gltfjsx): keep this node and its shadow subtree on the GPU.
+  const skipHere = skip || instance.props.dispose === null
+  for (const child of instance.children) disposeTree(child, failures, skipHere)
   if (instance.disposed) return failures
   instance.disposed = true
   if (
+    !skipHere &&
     instance.owned &&
     typeof instance.object?.dispose === "function" &&
     !instance.object.isScene
@@ -357,7 +364,8 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
     setHandler(instance, name, value)
     return
   }
-  if (name === "attach") return
+  // attach and dispose={null} are renderer policy, not three fields.
+  if (name === "attach" || name === "dispose") return
   const object = instance.object
   // A <primitive> before its object arrives: the prop is applied on arrival.
   if (object === undefined) return
@@ -438,7 +446,8 @@ function recreate(instance: Instance, args: unknown): void {
     instance.object.scale.copy(old.scale)
   }
   if (wasLinked && parent) link(parent, instance)
-  if (typeof old.dispose === "function") {
+  // dispose={null}: keep the previous args object (shared GPU resources).
+  if (instance.props.dispose !== null && typeof old.dispose === "function") {
     old.dispose()
     stats.disposed++
   }
@@ -607,7 +616,9 @@ export const ref: Renderer<Instance>["ref"] = renderer.ref
 export function applyProps(object: object, props: Record<string, unknown>): void {
   const instance = new Instance("object", object)
   for (const [name, value] of Object.entries(props)) {
-    if (name !== "attach" && name !== "args" && !isEventName(name)) applyProp(instance, name, value)
+    if (name !== "attach" && name !== "args" && name !== "dispose" && !isEventName(name)) {
+      applyProp(instance, name, value)
+    }
   }
 }
 
