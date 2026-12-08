@@ -1,4 +1,4 @@
-// Demo 8: glTF with Phase 2.5 APIs — preload, useGraph, dispose={null}, pierce.
+// Demo 8: glTF with preload, useGraph, dispose={null}, and pierced props.
 // - useLoader.preload warms robot.glb before the demo mounts.
 // - useLoader + useGraph(() => gltf().scene) indexes parts by name.
 // - Named meshes are rebuilt under <group dispose={null}> so remounting the
@@ -82,7 +82,12 @@ function Robot() {
   )
 
   return (
-    <group dispose={null} position-x={offsetX()} position-y={-1.4} onPointerMissed={() => setSelected(undefined)}>
+    <group
+      dispose={null}
+      position-x={offsetX()}
+      position-y={-1.4}
+      onPointerMissed={() => setSelected(undefined)}
+    >
       <For each={parts()}>{([name, object]) => <Part name={name} object={object} />}</For>
     </group>
   )

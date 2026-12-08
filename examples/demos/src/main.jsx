@@ -11,12 +11,26 @@ import * as extend from "./demos/extend.jsx"
 import * as list from "./demos/list.jsx"
 import * as model from "./demos/model.jsx"
 import * as parity from "./demos/parity.jsx"
+import * as portal from "./demos/portal.jsx"
 import * as mixed from "./demos/mixed.jsx"
 import * as props from "./demos/props.jsx"
 import * as texture from "./demos/texture.jsx"
 import { Viewport } from "./viewport.jsx"
 
-const demos = [props, list, texture, mixed, extend, events, model, demand, parity, drag, error]
+const demos = [
+  props,
+  list,
+  texture,
+  mixed,
+  extend,
+  events,
+  model,
+  portal,
+  demand,
+  parity,
+  drag,
+  error,
+]
 const fromHash = () => demos.find((demo) => `#${demo.id}` === location.hash) ?? demos[0]
 
 const [current, setCurrent] = createSignal(fromHash())
