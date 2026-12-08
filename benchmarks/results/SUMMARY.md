@@ -22,7 +22,7 @@ Dawn: `pnpm test:bench` → per-frame `advance(1)` after warm-up.
 Browser: `pnpm -C benchmarks/r3f dev:tiga|dev:r3f` → `?n=5000` / `?n=10000`.
 
 Raw CSVs: [`scale.csv`](scale.csv), [`raycast.csv`](raycast.csv), [`instancing.csv`](instancing.csv),
-[`r3f.csv`](r3f.csv), [`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
+[`profile.csv`](profile.csv), [`r3f.csv`](r3f.csv), [`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
 
 ## Scale (Dawn) — individual meshes
 
@@ -81,6 +81,33 @@ On this agent browser: Tiga p50 is **higher** (slower) than R3F at both N — ~1
 R3F’s max hitch at 10k (111.8) is worse than Tiga’s (80.6). Different backends; not a pure renderer
 overhead claim until both run WebGPU (or both WebGL) on the same adapter.
 
+## Profile breakdown (Dawn) — where the time goes
+
+Isolating harness in `benchmarks/profile/profile.bench.tsx` (commit `4148de7`+). Same warm-up /
+600 samples where applicable. Units: **p50 ms** (frame or one prop flush); raycast is **ms per
+click**.
+
+| N | frame-empty | frame-static | prop-apply (signal+flush) | raycast / click |
+| --- | --- | --- | --- | --- |
+| 0 | 0.444 | — | — | — |
+| 1 000 | — | 1.783 | 3.684 | 1.362 |
+| 5 000 | — | 6.965 | 21.992 | 14.568 |
+| 10 000 | — | 14.759 | 44.548 | 25.311 |
+
+Reading (at 10k meshes):
+
+1. **Empty frame loop** is cheap (~0.4 ms) — phases + flush + empty draw are not the story.
+2. **Static N meshes** (~15 ms) is mostly “keep N Object3Ds in the scene and draw them”.
+3. **Prop apply is the dominant reactive cost** (~45 ms): one shared signal → `flush()` → N
+   position bindings. ~**3×** a static frame at the same N. This is the path a `useFrame` that
+   writes JSX props pays every frame.
+4. **Raycast** is expensive when interactive (~25 ms/click at 10k with handlers on every mesh).
+   Scale with interactive object count, not with “is the loop slow”.
+
+Implication for the R3F disappointment: a grid that updates through Solid props each frame pays
+**prop-apply + draw**. Instancing (or mutating three objects in `useFrame` without JSX props)
+avoids the N-binding flush. See AGENTS: take the object from `ref` and rotate it in `useFrame`.
+
 ## GPU / touch (manual)
 
 Earlier harness rows remain in [`gpu.csv`](gpu.csv) / [`touch.csv`](touch.csv). Re-run locally on
@@ -90,6 +117,7 @@ discrete vs integrated GPUs for production claims.
 
 ```sh
 pnpm test:bench
+pnpm test:bench -- benchmarks/profile/profile.bench.tsx
 pnpm -C benchmarks/r3f dev:tiga   # ?n=5000 or 10000
 pnpm -C benchmarks/r3f dev:r3f
 ```

@@ -1,0 +1,11 @@
+name,N,frames,ms_total,ms_per_frame,geometries,textures,adapter,commit,extra
+frame-empty,0,600,286.12,0.444,0,2,dawn,4148de7,warmup=120;samples=600;mean=0.477;p50=0.444;p95=0.676;p99=1.284;max=3.205
+frame-static,1000,600,1232.35,1.783,36,2,dawn,4148de7,warmup=120;samples=600;mean=2.054;p50=1.783;p95=3.161;p99=4.598;max=9.982
+prop-apply,1000,600,2489.16,3.684,36,2,dawn,4148de7,warmup=120;samples=600;mean=4.149;p50=3.684;p95=6.389;p99=9.418;max=19.922
+raycast-clicks,1000,2000,2724.67,1.362,36,2,dawn,4148de7,clicks=2000;hits=0;ms_per_click=1.3623
+frame-static,5000,600,4458.87,6.965,25,2,dawn,4148de7,warmup=120;samples=600;mean=7.431;p50=6.965;p95=11.899;p99=15.725;max=27.460
+prop-apply,5000,600,13799.04,21.992,25,2,dawn,4148de7,warmup=120;samples=600;mean=22.998;p50=21.992;p95=29.801;p99=33.790;max=87.931
+raycast-clicks,5000,2000,29135.50,14.568,25,2,dawn,4148de7,clicks=2000;hits=2000;ms_per_click=14.5677
+frame-static,10000,600,8719.32,14.759,36,2,dawn,4148de7,warmup=120;samples=600;mean=14.532;p50=14.759;p95=17.035;p99=19.059;max=27.480
+prop-apply,10000,600,27584.77,44.548,36,2,dawn,4148de7,warmup=120;samples=600;mean=45.975;p50=44.548;p95=54.780;p99=73.445;max=132.522
+raycast-clicks,10000,2000,50620.91,25.310,36,2,dawn,4148de7,clicks=2000;hits=0;ms_per_click=25.3105
