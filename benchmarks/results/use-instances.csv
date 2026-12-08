@@ -1,0 +1,7 @@
+name,N,frames,ms_total,ms_per_frame,geometries,textures,adapter,commit,extra
+individual-meshes,1000,600,578.91,0.794,36,2,dawn,6374c48,warmup=120;samples=600;mean=0.965;p50=0.794;p95=1.993;p99=2.736;max=3.311
+use-instances,1000,600,234.14,0.361,1,2,dawn,6374c48,warmup=120;samples=600;mean=0.390;p50=0.361;p95=0.544;p99=0.811;max=1.990
+individual-meshes,5000,600,3308.18,5.378,25,2,dawn,6374c48,warmup=120;samples=600;mean=5.514;p50=5.378;p95=7.700;p99=8.902;max=10.419
+use-instances,5000,600,417.03,0.626,1,2,dawn,6374c48,warmup=120;samples=600;mean=0.695;p50=0.626;p95=0.993;p99=1.468;max=2.396
+individual-meshes,10000,600,6330.22,10.188,36,2,dawn,6374c48,warmup=120;samples=600;mean=10.550;p50=10.188;p95=13.489;p99=15.654;max=18.910
+use-instances,10000,600,918.94,1.563,1,2,dawn,6374c48,warmup=120;samples=600;mean=1.532;p50=1.563;p95=2.195;p99=2.807;max=4.753
