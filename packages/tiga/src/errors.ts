@@ -28,6 +28,7 @@ export type ErrorCode =
   | "TIGA_E016"
   | "TIGA_E017"
   | "TIGA_E018"
+  | "TIGA_E019"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -101,6 +102,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E018: (where) => ({
     message: `cannot set pierced prop ${where}`,
     fix: "Name a path that exists on the object (position-x, material-color). Mount a child material before material-color, or use a whole prop such as position={[x, y, z]}.",
+  }),
+  TIGA_E019: (what) => ({
+    message: `${what} was used outside its <Instances> provider`,
+    fix: "Call const [Instances, Instance] = createInstances() and render <Instance> only under that <Instances>.",
   }),
 }
 
