@@ -188,8 +188,7 @@ Fix: name a path that exists (`position-x`, `material-color`). Mount a child mat
 
 ## TIGA_E019
 
-**`<Instance>` was rendered outside its `<Instances>` provider.** `createInstances()` returns a
-paired provider and slot component; the slot registers with that pair's context only.
+**Reserved.** This code is unused in 0.1. It was briefly assigned to a deferred
+`<Instances>` helper; codes are never reused. Phase 7 may claim a new code if helpers need one.
 
-Fix: `const [Instances, Instance] = createInstances()` and render `<Instance>` only under that
-`<Instances>`. For shared array state without per-slot JSX, use `useInstances` instead.
+Fix: if you see this error, report a bug — nothing in the 0.1 API should throw it.
