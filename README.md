@@ -9,9 +9,10 @@ WebGPU first. "Tiga" is Indonesian for "three".
 
 > **Status: beta, 0.1.0-beta.1.** Phases 1–2.5 are done; Phase 3 published the first benchmark
 > table in [`benchmarks/results/SUMMARY.md`](benchmarks/results/SUMMARY.md). The 0.1 API is
-> frozen — bug and performance fixes only unless a benchmark forces a break. See
-> [docs/roadmap.md](docs/roadmap.md) and [CHANGELOG.md](CHANGELOG.md). Agents: start at
-> [llms.txt](llms.txt).
+> frozen — bug and performance fixes only unless a benchmark forces a break. Mass updates use
+> one `InstancedMesh` + `useFrame` + `<primitive>` (drei-shaped `<Instances>` helpers wait for
+> Phase 7). See [docs/roadmap.md](docs/roadmap.md) and [CHANGELOG.md](CHANGELOG.md). Agents:
+> start at [llms.txt](llms.txt).
 
 ## Install
 
@@ -74,8 +75,11 @@ close to an existing package. Every other package lives under `@solid-tiga/`.
 
 - [Architecture](docs/architecture.md): layers, packages, adapters, frame phases, non-goals
 - [Roadmap](docs/roadmap.md): phases and exit checks
+- [R3F → Tiga](docs/r3f-port.md): every line that must change when porting
+- [Benchmarks](benchmarks/results/SUMMARY.md): Phase 3 published numbers (scale, instancing, R3F)
 - [Errors](docs/errors.md): every `TIGA_E###` code and its fix
 - [Troubleshooting](docs/troubleshooting.md): WebGPU that does not start or loses its device
+- [Skill](packages/tiga/skills/solid-tiga/SKILL.md): prop rules and R3F habits that break here
 - [Demos](examples/demos): the five Phase 1 demos, one Vite app
 - [AGENTS.md](AGENTS.md): commands and rules for contributors, human or not
 
