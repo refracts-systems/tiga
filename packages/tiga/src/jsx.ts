@@ -2,6 +2,7 @@
 // renderer.ts does with each prop:
 // - A property whose current value has set() (Vector3, Euler, Color, ...)
 //   takes set()'s arguments as a tuple, or its one argument alone.
+// - Dashed pierced props (position-x, material-color) at depth 2, as in R3F.
 // - Any other data property is assigned as is.
 // - `args` are the constructor's parameters, `attach` names the parent
 //   property (a path such as "material.map", or a function), and `ref`
@@ -36,6 +37,33 @@ type PropValue<V> = V extends { set: Fn } ? (V extends { isTexture: true } ? V :
 type DataKeys<T> = { [K in keyof T]-?: T[K] extends Fn ? never : K }[keyof T] & string
 type Reserved = "children" | "parent"
 
+/** Nested object fields that pierced props can walk into (not null/undefined/functions). */
+type NestableKeys<T> = {
+  [K in DataKeys<T>]: NonNullable<T[K]> extends Fn
+    ? never
+    : NonNullable<T[K]> extends object
+      ? K
+      : never
+}[DataKeys<T>]
+
+type UnionToIntersection<U> = (U extends unknown ? (k: U) => void : never) extends (
+  k: infer I,
+) => void
+  ? I
+  : never
+
+/**
+ * R3F-style pierced props at depth 2: `position-x`, `material-color`.
+ * Each dashed attribute is its own Solid binding.
+ */
+type PiercedProps<T> = [NestableKeys<T>] extends [never]
+  ? unknown
+  : UnionToIntersection<{
+      [K in NestableKeys<T>]: {
+        [P in DataKeys<NonNullable<T[K]>> as `${K & string}-${P}`]?: PropValue<NonNullable<T[K]>[P]>
+      }
+    }[NestableKeys<T>]>
+
 /** Pointer events, on elements whose object is an Object3D. */
 export type EventProps<I> = {
   onClick?: (event: ThreeEvent<I>) => void
@@ -64,7 +92,7 @@ export type ElementProps<C extends Constructor, I = InstanceType<C>> = (I extend
   ? EventProps<I>
   : unknown) & {
   [K in Exclude<DataKeys<I>, Reserved>]?: PropValue<I[K]>
-} & {
+} & PiercedProps<I> & {
   args?: ConstructorParameters<C>
   attach?: string | AttachFunction<I>
   ref?: (node: RendererNode<I>) => void

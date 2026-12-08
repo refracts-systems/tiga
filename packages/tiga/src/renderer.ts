@@ -278,6 +278,77 @@ function scheduleDispose(instance: Instance): void {
   })
 }
 
+/**
+ * Follow a pierced prop path (R3F spelling). "position-x" → position.x,
+ * "material-color" → material.color. An exact key on the object wins first
+ * (a three field that itself contains a dash).
+ */
+function resolvePierce(
+  object: ThreeObject,
+  name: string,
+  where: string,
+): { root: ThreeObject; key: string; current: unknown } {
+  if (!name.includes("-") || name in object) {
+    return { root: object, key: name, current: object[name] }
+  }
+  const parts = name.split("-")
+  let root: ThreeObject = object
+  let key = parts[0] ?? ""
+  let current: unknown = object
+  let walked = ""
+  for (const part of parts) {
+    if (current === null || (typeof current !== "object" && typeof current !== "function")) {
+      throw new TigaError(
+        "TIGA_E018",
+        `${where}: ${walked || `<object>`} is ${String(current)}, so "${part}" has nowhere to go`,
+      )
+    }
+    key = part
+    root = current as ThreeObject
+    current = root[key]
+    walked = walked ? `${walked}.${key}` : key
+  }
+  return { root, key, current }
+}
+
+/** Write one prop onto a resolved root/key, with set() / assign and TIGA_E008. */
+function writeProp(
+  instance: Instance,
+  name: string,
+  root: ThreeObject,
+  key: string,
+  current: unknown,
+  value: unknown,
+): void {
+  const target = current as ThreeObject | undefined
+  if (target && typeof target.set === "function" && !target.isTexture) {
+    // Vector3, Euler, Color and friends: mutate in place, never replace.
+    // A single number sets every axis (scale={2}), as in R3F. A Color takes a
+    // number as hex, so it keeps set().
+    if (target.isColor && typeof value === "string" && !isColorString(value)) {
+      throw new TigaError("TIGA_E008", describeProp(instance, name, value))
+    }
+    if (Array.isArray(value)) target.set(...value)
+    else if (
+      typeof value === "number" &&
+      typeof target.setScalar === "function" &&
+      !target.isColor
+    ) {
+      target.setScalar(value)
+    } else target.set(value)
+    // A short array or a string leaves an axis undefined or NaN, and three
+    // draws nothing without saying why. Say why.
+    if (
+      typeof target.toArray === "function" &&
+      !isFinitePart(target.toArray(), target.isEuler === true)
+    ) {
+      throw new TigaError("TIGA_E008", describeProp(instance, name, value))
+    }
+  } else {
+    root[key] = value
+  }
+}
+
 function applyProp(instance: Instance, name: string, value: unknown): void {
   instance.props[name] = value
   // Event handlers stay on the Instance. onBeforeRender and the other
@@ -287,36 +358,14 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
     return
   }
   if (name === "attach") return
-  const target = instance.object
+  const object = instance.object
   // A <primitive> before its object arrives: the prop is applied on arrival.
-  if (target === undefined) return
-  const current = target[name]
-  if (current && typeof current.set === "function" && !current.isTexture) {
-    // Vector3, Euler, Color and friends: mutate in place, never replace.
-    // A single number sets every axis (scale={2}), as in R3F. A Color takes a
-    // number as hex, so it keeps set().
-    if (current.isColor && typeof value === "string" && !isColorString(value)) {
-      throw new TigaError("TIGA_E008", describeProp(instance, name, value))
-    }
-    if (Array.isArray(value)) current.set(...value)
-    else if (
-      typeof value === "number" &&
-      typeof current.setScalar === "function" &&
-      !current.isColor
-    ) {
-      current.setScalar(value)
-    } else current.set(value)
-    // A short array or a string leaves an axis undefined or NaN, and three
-    // draws nothing without saying why. Say why.
-    if (
-      typeof current.toArray === "function" &&
-      !isFinitePart(current.toArray(), current.isEuler === true)
-    ) {
-      throw new TigaError("TIGA_E008", describeProp(instance, name, value))
-    }
-  } else {
-    target[name] = value
-  }
+  if (object === undefined) return
+  // R3F skips undefined: keep the last applied leaf, still remember the key.
+  if (value === undefined) return
+  const where = describeProp(instance, name, value)
+  const { root, key, current } = resolvePierce(object, name, where)
+  writeProp(instance, name, root, key, current, value)
 }
 
 /** Every part of a toArray() result is a finite number, except an Euler's rotation order. */

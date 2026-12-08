@@ -80,7 +80,7 @@ Do not call these; they are in the spec, not in the code. Each lands in the phas
 | API                                                                                    | Phase |
 | -------------------------------------------------------------------------------------- | ----- |
 | docs site                                                                              | 0.1   |
-| R3F parity: `createPortal`, `useGraph`, pierced props (`position-x`), `dispose={null}` | 2.5   |
+| R3F parity: `createPortal`, `useGraph`, `dispose={null}` (pierced props done) | 2.5   |
 | NativeScript adapter                                                                   | 4     |
 | devtools, `tiga-mcp`                                                                   | 5     |
 | node materials (`solid-tiga/tsl`), `solid-tiga/gpu`                                    | 6     |
