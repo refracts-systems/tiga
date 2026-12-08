@@ -29,8 +29,8 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
    - Per-object JSX (`<For>{() => <mesh position={[x(),0,0]} />}</For>`) is one Solid effect per
      dynamic prop per element — correct for individuals, wrong unit for shared mass updates.
    - Mass / shared updates: build one `InstancedMesh`, write matrices in a single `useFrame`, show
-     it with `<primitive object={mesh} />`. That is the 0.1 unit; drei-shaped `<Instances>` /
-     `createInstances` helpers wait for Phase 7 and are not core.
+     it with `<primitive object={mesh} />`. That is the 0.1 unit; drei-shaped `<Instances>`
+     helpers are not in core (parked for later ecosystem packages).
 
 ## R3F → Tiga
 
