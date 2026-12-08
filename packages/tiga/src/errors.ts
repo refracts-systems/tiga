@@ -103,9 +103,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
     message: `cannot set pierced prop ${where}`,
     fix: "Name a path that exists on the object (position-x, material-color). Mount a child material before material-color, or use a whole prop such as position={[x, y, z]}.",
   }),
+  // Reserved: never reuse. Was briefly used by createInstances(); helpers wait for Phase 7.
   TIGA_E019: (what) => ({
-    message: `${what} was used outside its <Instances> provider`,
-    fix: "Call const [Instances, Instance] = createInstances() and render <Instance> only under that <Instances>.",
+    message: what,
+    fix: "This code is reserved and unused in 0.1. Report a bug if you see it.",
   }),
 }
 
