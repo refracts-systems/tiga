@@ -118,6 +118,20 @@ The API is sorted into three groups. Only the first is built here; the second is
 **Later (Phase 7 helpers, not the renderer):** drei components (`<Html>`, `<Environment>`, controls
 as components), XR, `performance.regress`.
 
+## Phase 3: measure
+
+Compare Tiga with R3F on the same scenes and publish numbers. Harnesses and tables live under
+`benchmarks/`. The 0.1 API freezes when this phase starts (beta); only bug and performance fixes
+unless a benchmark forces a break.
+
+- [ ] Raycast cost vs interactive object count
+- [ ] Thousands of objects: frame time and GPU memory
+- [ ] Real GPUs (desktop / laptop discrete + integrated)
+- [ ] Touch / multi-pointer vs mouse on the same scenes
+- [ ] Instancing vs one mesh per instance
+- [ ] Same scenes in Tiga and R3F, side by side
+- [ ] Exit check: published benchmark table in `benchmarks/results/`
+
 ## Phase 2 notes
 
 Lessons from running the demos in a browser, for `<Canvas>`:
