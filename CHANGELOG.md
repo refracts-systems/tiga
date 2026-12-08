@@ -2,10 +2,11 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.0.1-alpha.4 (2026-12-08)
 
-R3F parity for **0.0.1-alpha.4**: `<Canvas>` options, `useThree()` state, pierced props,
-`dispose={null}`, `useGraph`, `useLoader` arrays/preload, `createPortal`, and the port exit check.
+R3F parity: `<Canvas>` options, `useThree()` state, pierced props, `dispose={null}`, `useGraph`,
+`useLoader` arrays/preload, `createPortal`, and the port exit check. Published to npm under the
+`next` tag.
 
 ### solid-tiga
 

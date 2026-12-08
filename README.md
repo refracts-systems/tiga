@@ -7,13 +7,12 @@ WebGPU first. "Tiga" is Indonesian for "three".
   <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 12 kB gzip, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
 </p>
 
-> **Status: alpha, 0.0.1-alpha.3.** Phases 1 and 2 are done: the renderer core, resources, headless
-> tests and the Vite plugin; `<Canvas>`, the frame loop and `useFrame` (0.0.1-alpha.1); `extend()`,
-> `<primitive>`, attach paths and pointer events (0.0.1-alpha.2); `useLoader()`, demand mode and a
-> GPU reset guard (0.0.1-alpha.3). **0.0.1-alpha.4** (upcoming) finishes R3F parity: pierced props,
-> `dispose={null}`, `useGraph`, `useLoader` arrays/preload, and `createPortal`. Then measurement.
-> Expect breaking changes. See [docs/roadmap.md](docs/roadmap.md) and [CHANGELOG.md](CHANGELOG.md).
-> Agents: start at [llms.txt](llms.txt).
+> **Status: alpha, 0.0.1-alpha.4.** Phases 1 and 2 are done; R3F parity (Phase 2.5) is in: pierced
+> props, `dispose={null}`, `useGraph`, `useLoader` arrays/preload, `createPortal`, `<Canvas>`
+> options and reactive `useThree()` state. Earlier: frame loop (alpha.1), `extend` / pointer events
+> (alpha.2), `useLoader` and demand mode (alpha.3). Measurement is next. Expect breaking changes.
+> See [docs/roadmap.md](docs/roadmap.md) and [CHANGELOG.md](CHANGELOG.md). Agents: start at
+> [llms.txt](llms.txt).
 
 ## Install
 
