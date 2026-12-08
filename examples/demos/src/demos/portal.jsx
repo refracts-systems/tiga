@@ -28,7 +28,9 @@ export const summary =
 function Torus() {
   const three = useThree()
   let mesh
-  onSettled(() => setPortalSceneId(three.scene.uuid.slice(0, 8)))
+  onSettled(() => {
+    setPortalSceneId(three.scene.uuid.slice(0, 8))
+  })
   useFrame(({ delta }) => {
     if (mesh) mesh.rotation.y += delta
   })
