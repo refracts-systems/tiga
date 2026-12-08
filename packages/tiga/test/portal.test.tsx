@@ -14,7 +14,8 @@ import {
 } from "solid-tiga"
 
 // createPortal: mount into another Object3D / Scene; inject Scene when needed;
-// keep useThree/useFrame from the enclosing canvas.
+// keep useThree/useFrame from the enclosing canvas. Mount is deferred one
+// microtask so universal's render() flush is not inside the effect apply.
 
 let dispose: (() => void) | undefined
 let portalScene: Scene | undefined
@@ -41,13 +42,21 @@ afterEach(() => {
   dispose = undefined
 })
 
-function mount(code: () => TigaElement) {
+const microtask = (): Promise<void> => new Promise((resolve) => queueMicrotask(resolve))
+
+async function settle(): Promise<void> {
+  await microtask()
+  flush()
+}
+
+async function mount(code: () => TigaElement) {
   const scene = new Scene()
   const camera = new PerspectiveCamera()
   const loop = createFrameLoop()
   const tiga = createTigaState({ scene, camera, loop, renderer: () => undefined, dpr: 1 })
   dispose = render(withTiga(tiga.state, code), rootOf(scene))
   flush()
+  await settle()
   return { scene, camera, loop, state: tiga.state }
 }
 
@@ -110,10 +119,7 @@ function SceneHost() {
 }
 
 function ReactiveHost() {
-  createPortal(
-    () => <MoverMesh />,
-    () => containerOf(),
-  )
+  createPortal(() => <MoverMesh />, () => containerOf())
   return null
 }
 
@@ -128,9 +134,8 @@ function FrameHost() {
 }
 
 describe("createPortal", () => {
-  it("injects a Scene under a non-Scene container and mounts children there", () => {
-    const { scene } = mount(() => <InjectHost />)
-    flush()
+  it("injects a Scene under a non-Scene container and mounts children there", async () => {
+    const { scene } = await mount(() => <InjectHost />)
     expect(portalScene).toBeInstanceOf(Scene)
     expect(portalScene).not.toBe(scene)
     expect(injectGroup.children).toContain(portalScene)
@@ -138,47 +143,45 @@ describe("createPortal", () => {
     expect((portalScene!.getObjectByName("hud") as Mesh).isMesh).toBe(true)
   })
 
-  it("mounts into a Scene container without injecting another Scene", () => {
-    mount(() => <SceneHost />)
-    flush()
+  it("mounts into a Scene container without injecting another Scene", async () => {
+    await mount(() => <SceneHost />)
     expect(portalScene).toBe(sceneTarget)
     expect(sceneTarget.getObjectByName("inside")).toBeDefined()
     expect(sceneTarget.children.some((child) => child instanceof Scene)).toBe(false)
   })
 
-  it("follows a reactive container accessor", () => {
+  it("follows a reactive container accessor", async () => {
     const [target, setTarget] = createSignal(containerA)
     containerOf = () => target()
-    mount(() => <ReactiveHost />)
-    flush()
+    await mount(() => <ReactiveHost />)
     expect(containerA.children[0]!.getObjectByName("mover")).toBeDefined()
     expect(containerB.children.length).toBe(0)
 
     setTarget(containerB)
     flush()
+    await settle()
     expect(containerA.children.length).toBe(0)
     expect(containerB.children[0]!.getObjectByName("mover")).toBeDefined()
   })
 
   it("unmounts children and removes an injected Scene", async () => {
     const [shown, setShown] = createSignal(true)
-    mount(() => (
+    await mount(() => (
       <Show when={shown()}>
         <TempHost />
       </Show>
     ))
-    flush()
     expect(injectGroup.children.length).toBe(1)
     expect(injectGroup.children[0]!.getObjectByName("temp")).toBeDefined()
 
     setShown(false)
     flush()
-    await Promise.resolve()
+    await settle()
     expect(injectGroup.children.length).toBe(0)
   })
 
-  it("keeps useThree and useFrame from the enclosing canvas", () => {
-    const { scene, camera, loop } = mount(() => <FrameHost />)
+  it("keeps useThree and useFrame from the enclosing canvas", async () => {
+    const { scene, camera, loop } = await mount(() => <FrameHost />)
     expect(seenCamera).toBe(camera)
     expect(portalScene).not.toBe(scene)
     expect(portalScene).toBeInstanceOf(Scene)
