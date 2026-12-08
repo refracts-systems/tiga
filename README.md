@@ -48,28 +48,28 @@ diff. `ref` is a renderer node (`node.object` is the three object). Many similar
 
 ## Packages
 
-| Package                    | Role                                      |
-| -------------------------- | ----------------------------------------- |
-| `solid-tiga`               | renderer (platform-free)                  |
-| `@solid-tiga/web`          | browser `<Canvas>`                        |
-| `@solid-tiga/test`         | headless `renderTest()` on Dawn           |
-| `@solid-tiga/vite`         | DOM + Tiga JSX plugin                     |
-| `@solid-tiga/nativescript` | iOS / Android (not shipped yet)           |
+| Package                    | Role                            |
+| -------------------------- | ------------------------------- |
+| `solid-tiga`               | renderer (platform-free)        |
+| `@solid-tiga/web`          | browser `<Canvas>`              |
+| `@solid-tiga/test`         | headless `renderTest()` on Dawn |
+| `@solid-tiga/vite`         | DOM + Tiga JSX plugin           |
+| `@solid-tiga/nativescript` | iOS / Android (not shipped yet) |
 
 ## Docs
 
-| Doc | When to open it |
-| --- | --------------- |
-| [llms.txt](llms.txt) | first stop for agents |
+| Doc                                               | When to open it              |
+| ------------------------------------------------- | ---------------------------- |
+| [llms.txt](llms.txt)                              | first stop for agents        |
 | [Skill](packages/tiga/skills/solid-tiga/SKILL.md) | writing / reviewing Tiga JSX |
-| [R3F → Tiga](docs/r3f-port.md) | porting a Fiber scene |
-| [Errors](docs/errors.md) | any `TIGA_E###` |
-| [Troubleshooting](docs/troubleshooting.md) | blank canvas / device lost |
-| [Benchmarks](benchmarks/results/SUMMARY.md) | measured frame costs |
-| [Architecture](docs/architecture.md) | how the renderer is wired |
-| [Roadmap](docs/roadmap.md) | what ships next |
-| [AGENTS.md](AGENTS.md) | repo commands and hard rules |
-| [Demos](examples/demos) | runnable examples |
+| [R3F → Tiga](docs/r3f-port.md)                    | porting a Fiber scene        |
+| [Errors](docs/errors.md)                          | any `TIGA_E###`              |
+| [Troubleshooting](docs/troubleshooting.md)        | blank canvas / device lost   |
+| [Benchmarks](benchmarks/results/SUMMARY.md)       | measured frame costs         |
+| [Architecture](docs/architecture.md)              | how the renderer is wired    |
+| [Roadmap](docs/roadmap.md)                        | what ships next              |
+| [AGENTS.md](AGENTS.md)                            | repo commands and hard rules |
+| [Demos](examples/demos)                           | runnable examples            |
 
 ## License
 
