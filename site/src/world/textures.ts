@@ -117,10 +117,12 @@ export function atlas(): DataTexture {
  * edges) in tile `tile`. fract() repeats the tile per block; v flips so the
  * tile's row 0 sits at the block's top.
  */
-export function tileColor(map: DataTexture, uv: TslNode, tile: TslNode): TslNode {
+export function tileColor(map: DataTexture, uv: TslNode, tile: TslNode, lod?: TslNode): TslNode {
   const local = vec2(fract(uv.x), float(1).sub(fract(uv.y)))
   const inset = local.mul(0.996).add(0.002)
   const atlasUv = vec2(inset.x.add(tile).div(SLOTS), inset.y)
+  // A caller without screen derivatives (a full-screen resolve pass) gives the level itself.
+  if (lod !== undefined) return texture(map, atlasUv).level(lod).rgb
   // Mip level from the unwrapped coordinates: fract() jumps at block edges and
   // would otherwise pick the smallest mip there, drawing a seam on every edge.
   const scaleUv = vec2(1 / SLOTS, 1)

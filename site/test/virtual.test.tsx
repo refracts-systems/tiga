@@ -1,5 +1,6 @@
-// The virtualized path on Dawn: the cull shader keeps the same clusters as its
-// CPU twin, and the picture matches the greedy meshes of the same chunks.
+// The virtualized path on Dawn: the cull shader keeps the clusters its CPU
+// twin keeps, Hi-Z hides clusters behind hills, and the resolved picture
+// matches the greedy meshes of the same chunks either way.
 import { renderTest } from "@solid-tiga/test"
 import {
   BufferAttribute,
@@ -21,84 +22,118 @@ import { blockMaterial } from "../src/world/textures.ts"
 import { VirtualGeometry } from "../src/world/virtual.ts"
 
 const SIZE = 96
+const SIDE = 4
+const X0 = 2048 - (SIDE / 2) * CHUNK
 const BASE = Math.floor(height(2048, 2048) / CHUNK) * CHUNK - CHUNK
 
-/** The 2 × 2 × 3 chunks around (2048, 2048): volume and world origin. */
-function chunks(): { volume: Uint8Array; origin: [number, number, number] }[] {
-  const out: { volume: Uint8Array; origin: [number, number, number] }[] = []
-  for (const cx of [0, 1])
-    for (const cz of [0, 1])
-      for (const cy of [0, 1, 2]) {
+type Rgba = [number, number, number, number]
+
+/** The camera: low over one corner, looking along +z across the hills. */
+const EYE: [number, number, number] = [X0 + 40, height(X0 + 40, X0 + 2) + 3, X0 + 2]
+
+function add(
+  arena: ClusterArena,
+  greedy: Group,
+  material: ReturnType<typeof blockMaterial>,
+  origin: [number, number, number],
+  v: Uint8Array,
+): void {
+  arena.insert(origin.join(","), origin, buildDag(buildSource(v)))
+  const built = meshChunk(v)
+  if (built.triangles === 0) return
+  const geometry = new BufferGeometry()
+  geometry.setAttribute("position", new BufferAttribute(built.positions, 3))
+  geometry.setAttribute("color", new BufferAttribute(built.colors, 3))
+  geometry.setAttribute("uv", new BufferAttribute(built.uvs, 2))
+  geometry.setAttribute("tile", new BufferAttribute(built.tiles, 1))
+  geometry.setIndex(new BufferAttribute(built.indices, 1))
+  const mesh = new Mesh(geometry, material)
+  mesh.position.set(...origin)
+  greedy.add(mesh)
+}
+
+function world(): { arena: ClusterArena; greedy: Group } {
+  const arena = new ClusterArena({ vertices: 1 << 19, indices: 1 << 22, clusters: 1 << 15 })
+  const greedy = new Group()
+  const material = blockMaterial()
+  for (let cx = 0; cx < SIDE; cx++)
+    for (let cz = 0; cz < SIDE; cz++)
+      for (let cy = 0; cy < 3; cy++) {
         const origin: [number, number, number] = [
-          2016 + cx * CHUNK,
+          X0 + cx * CHUNK,
           BASE + cy * CHUNK,
-          2016 + cz * CHUNK,
+          X0 + cz * CHUNK,
         ]
         const v = new Uint8Array(PAD * PAD * PAD)
         for (let z = -1; z <= CHUNK; z++)
           for (let y = -1; y <= CHUNK; y++)
             for (let x = -1; x <= CHUNK; x++)
               v[padIndex(x, y, z)] = generated(origin[1] + y, height(origin[0] + x, origin[2] + z))
-        out.push({ volume: v, origin })
+        add(arena, greedy, material, origin, v)
       }
-  return out
+  // A stone wall 6 blocks ahead, filling the view: the hills behind it are hidden.
+  const wall = new Uint8Array(PAD * PAD * PAD)
+  for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) wall[padIndex(x, y, 0)] = 3
+  add(arena, greedy, material, [EYE[0] - 16, EYE[1] - 16, EYE[2] + 6], wall)
+  return { arena, greedy }
 }
 
 function camera(): PerspectiveCamera {
   const c = new PerspectiveCamera(60, 1, 0.1, 500)
-  c.position.set(2048 - 40, height(2048, 2048) + 30, 2048 - 40)
-  c.lookAt(2048, height(2048, 2048) - 4, 2048)
+  c.position.set(...EYE)
+  c.lookAt(EYE[0], EYE[1] - 2, EYE[2] + 40)
   c.updateMatrixWorld()
   return c
 }
 
-async function pixels(
-  object: Group | Mesh,
-  before?: (t: Awaited<ReturnType<typeof renderTest>>) => void,
-) {
+async function draw(object: Group | Mesh, virtual?: VirtualGeometry) {
+  const cam = camera()
   const t = await renderTest(() => <primitive object={object} />, {
     width: SIZE,
     height: SIZE,
-    camera: camera(),
+    camera: cam,
   })
-  before?.(t)
-  await t.render()
-  const out: [number, number, number, number][] = []
+  // Three frames: the first finds what is visible, the next ones draw it in
+  // phase A and keep testing the rest.
+  for (let frame = 0; frame < 3; frame++) {
+    virtual?.update(t.renderer, cam, SIZE, SIZE)
+    await t.render()
+  }
+  const out: Rgba[] = []
   for (let y = 0; y < SIZE; y++)
     for (let x = 0; x < SIZE; x++) out.push(t.pixel((x + 0.5) / SIZE, (y + 0.5) / SIZE))
-  return { t, out }
+  const stats = virtual ? await virtual.stats(t.renderer) : undefined
+  await t.dispose()
+  return { out, stats }
+}
+
+function compare(a: Rgba[], b: Rgba[]): { coverage: number; meanDiff: number } {
+  let both = 0
+  let covered = 0
+  let diff = 0
+  for (let i = 0; i < a.length; i++) {
+    const inA = a[i]![0] + a[i]![1] + a[i]![2] > 0
+    const inB = b[i]![0] + b[i]![1] + b[i]![2] > 0
+    if (inB) covered++
+    if (inA && inB) {
+      both++
+      diff +=
+        (Math.abs(a[i]![0] - b[i]![0]) +
+          Math.abs(a[i]![1] - b[i]![1]) +
+          Math.abs(a[i]![2] - b[i]![2])) /
+        3
+    }
+  }
+  return { coverage: both / covered, meanDiff: diff / both }
 }
 
 beforeAll(() => dagReady())
 
-describe("virtualized geometry", { timeout: 120_000 }, () => {
-  it("culls like the CPU and draws what the greedy mesher draws", async () => {
-    const arena = new ClusterArena({ vertices: 1 << 17, indices: 1 << 20, clusters: 1 << 13 })
-    const greedy = new Group()
-    const material = blockMaterial()
-    for (const { volume, origin } of chunks()) {
-      arena.insert(origin.join(","), origin, buildDag(buildSource(volume)))
-      const built = meshChunk(volume)
-      if (built.triangles === 0) continue
-      const geometry = new BufferGeometry()
-      geometry.setAttribute("position", new BufferAttribute(built.positions, 3))
-      geometry.setAttribute("color", new BufferAttribute(built.colors, 3))
-      geometry.setAttribute("uv", new BufferAttribute(built.uvs, 2))
-      geometry.setAttribute("tile", new BufferAttribute(built.tiles, 1))
-      geometry.setIndex(new BufferAttribute(built.indices, 1))
-      const mesh = new Mesh(geometry, material)
-      mesh.position.set(...origin)
-      greedy.add(mesh)
-    }
-    const virtual = new VirtualGeometry(arena)
+describe("virtualized geometry", { timeout: 300_000 }, () => {
+  it("culls like the CPU, hides clusters behind hills, and draws what the greedy mesher draws", async () => {
+    const { arena, greedy } = world()
+    const reference = (await draw(greedy)).out
 
-    const v = await pixels(virtual.mesh, (t) => virtual.update(t.renderer, camera(), SIZE))
-    const drawn = await virtual.drawnClusters(v.t.renderer)
-    await v.t.dispose()
-    const g = await pixels(greedy)
-    await g.t.dispose()
-
-    // The GPU kept the clusters the CPU twin keeps.
     const cam = camera()
     const frustum = new Frustum().setFromProjectionMatrix(
       new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
@@ -109,29 +144,27 @@ describe("virtualized geometry", { timeout: 120_000 }, () => {
       planes: frustum.planes.map((p) => [p.normal.x, p.normal.y, p.normal.z, p.constant] as const),
       pixelScale: SIZE / (2 * Math.tan((60 * Math.PI) / 360)),
       threshold: 1,
-    })
-    expect(drawn).toBeGreaterThan(0)
-    expect(Math.abs(drawn - expected.length)).toBeLessThanOrEqual(Math.ceil(expected.length * 0.02))
+    }).length
 
-    // Same picture: nearly every pixel covered by both, colors close on average.
-    let both = 0
-    let diff = 0
-    let covered = 0
-    for (let i = 0; i < v.out.length; i++) {
-      const a = v.out[i]!
-      const b = g.out[i]!
-      const inA = a[0] + a[1] + a[2] > 0
-      const inB = b[0] + b[1] + b[2] > 0
-      if (inB) covered++
-      if (inA && inB) {
-        both++
-        diff += (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])) / 3
-      }
-    }
-    expect({ coverage: both / covered > 0.97, meanDiff: diff / both < 20 }).toEqual({
-      coverage: true,
-      meanDiff: true,
-    })
-    virtual.dispose()
+    const plain = new VirtualGeometry(arena)
+    plain.occlusion = false
+    const off = await draw(plain.mesh, plain)
+    plain.dispose()
+    expect(off.stats!.drawnB).toBe(0)
+    expect(Math.abs(off.stats!.drawnA - expected)).toBeLessThanOrEqual(Math.ceil(expected * 0.02))
+    const offMatch = compare(off.out, reference)
+
+    const culled = new VirtualGeometry(arena)
+    const on = await draw(culled.mesh, culled)
+    culled.dispose()
+    const onMatch = compare(on.out, reference)
+    const drawn = on.stats!.drawnA + on.stats!.drawnB
+
+    expect({
+      off: offMatch.coverage > 0.97 && offMatch.meanDiff < 20,
+      on: onMatch.coverage > 0.97 && onMatch.meanDiff < 20,
+      hidden: on.stats!.occluded > 0,
+      fewer: drawn < expected / 2,
+    }).toEqual({ off: true, on: true, hidden: true, fewer: true })
   })
 })
