@@ -129,3 +129,20 @@
     max-height: none;
   }
 }
+
+/* Page changes between docs pages crossfade instead of flashing white
+   (cross-document view transitions; browsers without them just navigate).
+   The top bar and the sidebar keep their own names so they stay put. */
+@view-transition {
+  navigation: auto;
+}
+.bar {
+  view-transition-name: bar;
+}
+.sidebar {
+  view-transition-name: sidebar;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 120ms;
+}

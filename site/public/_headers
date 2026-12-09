@@ -1,0 +1,6 @@
+# Vite puts a content hash in every file name under /assets, so a browser
+# can keep them forever. Without this, Workers serves them with max-age=0,
+# and every page change revalidates the CSS and fonts, which makes the
+# text flash in the fallback font.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
