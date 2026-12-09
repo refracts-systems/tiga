@@ -50,6 +50,17 @@ export function World() {
     outRate: 0,
   })
   let host
+  let dags
+
+  /** The cluster DAG workers start with Play, so a visitor who only reads the docs never runs them. */
+  async function startDags() {
+    if (dags) return
+    const { DagPool } = await import("./pool.ts")
+    dags ??= new DagPool()
+    world.onVolume = (key, volume, priority) => dags.submit(key, volume, priority)
+    world.onUnload = (key) => dags.drop(key)
+    world.remeshAll()
+  }
 
   // Stats twice a second; frame counting rides on requestAnimationFrame.
   let frames = 0
@@ -69,6 +80,7 @@ export function World() {
       edits: s.edits,
       inRate: (traffic.bytesIn - lastTraffic.bytesIn) * 2,
       outRate: (traffic.bytesOut - lastTraffic.bytesOut) * 2,
+      dag: dags?.stats(),
     })
     lastTraffic = { ...traffic }
     frames = 0
@@ -84,6 +96,7 @@ export function World() {
     }
     setStatus("loading")
     host?.requestPointerLock()
+    void startDags()
     const { Net } = await import("./net.ts")
     const joined = await Net.join(room(), {
       status(next, why) {
@@ -175,6 +188,7 @@ export function World() {
     clearInterval(timer)
     cancelAnimationFrame(raf)
     net()?.dispose()
+    dags?.dispose()
     world.dispose()
   })
 
@@ -217,6 +231,17 @@ export function World() {
           chunks
           <Show when={stats().pending > 0}> · {stats().pending} queued</Show>
         </div>
+        <Show when={stats().dag}>
+          {(dag) => (
+            <div>
+              DAG {dag().chunks} chunks · {dag().clusters} clusters ·{" "}
+              {(dag().sourceTriangles / 1000).toFixed(0)}k →{" "}
+              {(dag().coarsestTriangles / 1000).toFixed(0)}k tris · {dag().buildMs.toFixed(0)}{" "}
+              ms/chunk · {dag().inFlight}/{dag().workers} workers
+              <Show when={dag().queued > 0}> · {dag().queued} queued</Show>
+            </div>
+          )}
+        </Show>
         <Show when={net()}>
           <div>
             Loro ↓ {kb(stats().inRate)}/s ↑ {kb(stats().outRate)}/s · {stats().edits} edited blocks
