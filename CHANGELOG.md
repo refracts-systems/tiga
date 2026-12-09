@@ -4,6 +4,14 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased
 
+### @solid-tiga/vite
+
+- Fix: a DOM `<select value={x()}>` broke the build with `"setProperty" is not exported by
+  solid-tiga`. `@solidjs/compiler` (2.0.3 and 2.0.4) imports that DOM helper from the top-level
+  `moduleName` under `generate: "dynamic"`; `tiga()` now moves the import to `@solidjs/web`.
+  `tigaSolidOptions()` alone cannot fix it, so a hand-wired `@solidjs/vite-plugin` still hits it
+  until the compiler is fixed.
+
 ### Repo
 
 - Releases publish from CI: pushing a tag such as `v0.1.0-beta.2` runs

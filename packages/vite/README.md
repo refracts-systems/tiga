@@ -21,5 +21,8 @@ export default defineConfig({ plugins: [tiga()] })
 - `domTags: ["my-widget"]` compiles a custom element for the DOM.
 - `dom: false` compiles everything for Tiga (NativeScript).
 - Client builds only: `ssr` and `start` throw `TIGA_E006`.
+- `tigaSolidOptions()` gives the compiler options for wiring `@solidjs/vite-plugin` yourself.
+  Prefer `tiga()`: it also moves the `setProperty` import that `@solidjs/compiler` 2.0.x wrongly
+  takes from `solid-tiga` for `<select value={x()}>` back to `@solidjs/web`.
 
 A DOM tag directly inside a Tiga tag is a compile error. MIT licensed.

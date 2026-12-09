@@ -7,12 +7,13 @@ import { render, rootOf } from "solid-tiga"
 import { Scene } from "three"
 
 const [size, setSize] = createSignal(1)
+const [color, setColor] = createSignal("orange")
 
 function Box() {
   return (
     <mesh position={[0, size(), 0]}>
       <boxGeometry args={[size(), size(), size()]} />
-      <meshBasicMaterial color="orange" />
+      <meshBasicMaterial color={color()} />
     </mesh>
   )
 }
@@ -24,6 +25,11 @@ renderDom(
       <svg width="10" height="10">
         <path d="M0 0L10 10" />
       </svg>
+      {/* A reactive select value compiles to @solidjs/web's setProperty. */}
+      <select value={color()} onChange={(e) => setColor(e.currentTarget.value)}>
+        <option value="orange">orange</option>
+        <option value="teal">teal</option>
+      </select>
     </div>
   ),
   document.getElementById("app"),
