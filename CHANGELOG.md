@@ -12,6 +12,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
   the GitHub release from this file. See `docs/releasing.md`.
 - Benchmarks: Tiga and R3F on the same WebGPU backend (`r3f.html?backend=webgpu`), production
   preview scripts, CPU time per frame, and a Dawn frame split that draws the whole grid.
+- `site/`: the docs site for tiga.rickyraz.com. The docs pages are built from `docs/*.md`, the
+  package READMEs and this file, so the repo stays the one source; the landing page and
+  `examples/demos` (at `/demos/`) ship with them. Deployed with `cf` from a local machine.
 
 ## 0.1.0-beta.1 (2026-12-08)
 
