@@ -16,11 +16,13 @@
     "@solid-tiga/web": "workspace:*",
     "@solidjs/universal": "catalog:",
     "@solidjs/web": "catalog:",
+    "loro-crdt": "1.20.0",
     "solid-js": "catalog:",
     "solid-tiga": "workspace:*",
     "three": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261207.1",
     "@solid-tiga/vite": "workspace:*",
     "@solidjs/vite-plugin": "catalog:",
     "cf": "^1.0.0-rc.1",

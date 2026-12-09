@@ -16,6 +16,8 @@ const config: ViteUserConfig = defineConfig({
       { find: /^@solid-tiga\/vite$/, replacement: src("./packages/vite/src/index.ts") },
       { find: /^solid-tiga\/resource$/, replacement: src("./packages/tiga/src/resource/index.ts") },
       { find: /^solid-tiga\/errors$/, replacement: src("./packages/tiga/src/errors.ts") },
+      // The "browser" condition above would pick loro's wasm-import build; Node needs its own.
+      { find: /^loro-crdt$/, replacement: src("./site/node_modules/loro-crdt/nodejs/index.js") },
     ],
   },
   test: {
