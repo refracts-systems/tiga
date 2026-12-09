@@ -7,7 +7,9 @@
     "dev:tiga": "vite --config vite.tiga.config.ts",
     "dev:r3f": "vite --config vite.r3f.config.ts",
     "build:tiga": "vite build --config vite.tiga.config.ts",
-    "build:r3f": "vite build --config vite.r3f.config.ts"
+    "build:r3f": "vite build --config vite.r3f.config.ts",
+    "preview:tiga": "vite build --config vite.tiga.config.ts && vite preview --config vite.tiga.config.ts",
+    "preview:r3f": "vite build --config vite.r3f.config.ts && vite preview --config vite.r3f.config.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.4.0",

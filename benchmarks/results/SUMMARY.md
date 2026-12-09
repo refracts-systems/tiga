@@ -38,6 +38,10 @@ p50 ms/frame after warm-up 120 + 600 samples.
 
 50k stayed under 100 ms p50 on this host (ladder did not stop early).
 
+Caveat: these rows used renderTest's default camera on a 256×256 canvas, which sees a few dozen
+boxes (the `geometries` column); the rest are frustum-culled. They measure scene traversal and
+culling at N objects, not drawing N objects. The frame split below draws the whole grid.
+
 ## Instancing (Dawn) — individual vs `InstancedMesh`
 
 | mode       | N      | p50    | p95    | p99    |
@@ -81,6 +85,39 @@ Same grid, warm-up 120 + 600 rAF samples, fixed DPR/antialias. Tiga WebGPU vs R3
 
 Tiga p50 / R3F p50 ≈ 1.57× at 5k and ≈ 1.31× at 10k on this host. At 10k, R3F max (111.8) exceeds Tiga max (80.6). Backends differ (WebGPU vs WebGL); equal-backend runs are needed before attributing the gap to the renderer alone.
 
+## R3F compare, same backend (browser)
+
+Both on WebGPU: R3F builds three's `WebGPURenderer` through its async `gl` factory
+(`r3f.html?backend=webgpu`). Production builds (`preview:*`), same knobs as above, one laptop,
+two sessions on 2026-12-09. `cpu` is JS time inside rAF callbacks per frame.
+
+| stack      | N      | session | p50   | p95   | max     | cpu p50 |
+| ---------- | ------ | ------- | ----- | ----- | ------- | ------- |
+| tiga       | 5 000  | a       | 28.70 | 42.40 | 11919.3 | –       |
+| r3f-webgpu | 5 000  | a       | 22.90 | 26.00 | 36.2    | –       |
+| tiga       | 10 000 | a       | 41.50 | 46.10 | 2786.7  | –       |
+| r3f-webgpu | 10 000 | a       | 32.70 | 35.50 | 38.9    | –       |
+| tiga       | 5 000  | b       | 26.30 | 30.50 | 47.5    | 26.10   |
+| r3f-webgpu | 5 000  | b       | 22.30 | 25.70 | 37.9    | 22.10   |
+| tiga       | 10 000 | b       | 39.40 | 43.70 | 56.6    | 39.20   |
+| r3f-webgpu | 10 000 | b       | 53.30 | 70.90 | 89.4    | 38.60   |
+
+- At 5k Tiga is 15–25% slower in both sessions; at 10k it was 27% slower in session a and 26%
+  faster in session b. R3F's own 10k p50 moved from 32.7 to 53.3 ms between sessions, so
+  run-to-run spread on this laptop is as large as the gap.
+- Session a's Tiga runs stalled for seconds (the tab likely lost focus; hidden pages were not
+  flagged yet). p50 is kept; max and mean are not comparable.
+- CPU per frame is about the whole interval: these frames are bound by JS submitting draws, not
+  by the GPU.
+- Dawn, every box drawn ([`split.csv`](split.csv), `benchmarks/profile/split.bench.tsx`, fov 50
+  at z = 80, 512×288): three renders the scene Tiga built 3–7% slower than the same grid built
+  in plain three (5k: 61.5 vs 59.5 ms; 10k: 94.6 vs 88.8 ms), and Tiga's frame loop adds about
+  1–2 ms on top. The cost is per object: in an earlier culled run, Tiga's meshes stayed slower when
+  moved into a fresh scene, and plain meshes stayed fast inside Tiga's scene. It is
+  not in the loop or the API.
+- Verdict for beta: no benchmark forces an API break. The per-object render gap is a
+  performance item to chase in beta.
+
 ## Profile breakdown (Dawn)
 
 Harness: `benchmarks/profile/profile.bench.tsx`. Warm-up 120 + 600 samples where applicable.
@@ -106,9 +143,12 @@ Harness rows in [`gpu.csv`](gpu.csv) and [`touch.csv`](touch.csv). Fill addition
 
 ## How to refresh
 
+`pnpm test:bench` runs every bench and rewrites every CSV here; to run one file, pass it to
+vitest directly as below (`pnpm test:bench -- <file>` still runs them all).
+
 ```sh
 pnpm test:bench
-pnpm test:bench -- benchmarks/profile/profile.bench.tsx
+pnpm exec vitest run --config vitest.bench.config.ts benchmarks/profile/profile.bench.tsx
 pnpm -C benchmarks/r3f dev:tiga   # ?n=5000 or 10000
 pnpm -C benchmarks/r3f dev:r3f
 ```
