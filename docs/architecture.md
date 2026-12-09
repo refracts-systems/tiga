@@ -1,15 +1,24 @@
 # Architecture
 
-This is the in-repo summary of the Tiga roadmap and spec. Where they disagree, update this file in
-the same change as the code.
+<!-- Maintainers: this page is the in-repo summary of the roadmap and spec. When it disagrees with
+the code, fix it in the same change. -->
+
+This page explains how Tiga works inside: what each package does, how JSX turns into three.js
+objects, and why the frame loop and disposal behave the way they do. You don't need it to use
+Tiga. Read it when you want to know why something happens, or before you send a big pull request.
 
 ## Goal
 
-The abstractions R3F gives React (a JSX scene graph, frame hooks, pointer events, loaders), for
-Solid 2, with an engine's habits (frame phases, an inspector, node materials) and WebGPU from the
-first release. Tiga matches R3F's API where it can, not its runtime.
+React Three Fiber gives React a JSX scene graph, frame hooks, pointer events and loaders. Tiga
+brings the same things to Solid 2, adds a few habits from game engines (frame phases, an inspector,
+node materials), and uses WebGPU from the first release.
+
+Tiga copies R3F's API where it can. It does not copy R3F's runtime: Solid has no virtual DOM, so
+Tiga has no reconciler either.
 
 ## Layers
+
+Tiga grows in layers. 0.1.0 ships the first two.
 
 | Layer | Name           | What it is                                                                           | Package                                                     |
 | ----- | -------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
@@ -22,8 +31,8 @@ first release. Tiga matches R3F's API where it can, not its runtime.
 
 ## Packages
 
-The split copies Solid 2: `solid-js` holds the core and has no platform subpath, and
-`@solidjs/web` and `@solidjs/universal` are separate packages with `solid-js` as a peer.
+The packages split the same way Solid 2 does. `solid-js` is the core, and `@solidjs/web` and
+`@solidjs/universal` are separate packages that list `solid-js` as a peer.
 
 | Package                    | Holds                                                                 | Peers                                                        | Solid 2 counterpart    |
 | -------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------- |
@@ -33,51 +42,57 @@ The split copies Solid 2: `solid-js` holds the core and has no platform subpath,
 | `@solid-tiga/test`         | headless adapter, `renderTest`                                        | `solid-tiga`                                                 | none                   |
 | `@solid-tiga/vite`         | Vite plugin: DOM and Tiga JSX in one file                             | `solid-tiga`, `@solidjs/vite-plugin`, `@solidjs/web`, `vite` | `@solidjs/vite-plugin` |
 
-Rules: `solid-tiga` imports nothing from a platform (oxlint checks it). An app installs `solid-tiga` plus one
-platform package. All packages release at one version.
+An app installs `solid-tiga` plus one platform package. `solid-tiga` never imports platform code,
+and oxlint fails the build if it does. All packages release together at one version.
 
 ## Renderer (L0)
 
-- Tags come from a **catalogue** object (`packages/tiga/src/catalogue.ts`). The JSX types are
-  derived from its type, so a tag type-checks exactly when the renderer can build it.
-- Solid holds an `Instance`, not the three object. The instances form a **shadow tree**, because
-  materials and geometries never appear in `Object3D.children` but Solid still needs a parent and a
-  next sibling for every node.
-- **Props:** a property whose value has `set()` (Vector3, Euler, Color) is mutated with
-  `set(...value)`; anything else is assigned. Dashed names pierce like R3F (`position-x`,
-  `material-color`): each is its own Solid binding, so an async memo holds only that leaf. `args`
-  are constructor arguments; a later change to `args` rebuilds the object in place and moves props
-  and children over. `attach` names the parent property, or a path into it (`material.map`,
-  `material-0`), or is a function that attaches by hand and returns a cleanup; materials, geometries
-  and textures default to `material`, `geometry` and `map`. Any other object that is not an Object3D
-  (controls, helpers) stays in the shadow tree and is still disposed with it.
-- **Catalogue:** `extend({ Name })` adds a class at runtime under the tag `name`; the
-  `TigaElements` interface carries its types. `<primitive object>` shows an object Tiga did not
-  build: a new `object` moves props and children to it, and disposal never touches it.
-- **Batches:** Solid binds one dynamic JSX prop per element. Mass / shared updates use a different
-  unit in 0.1: one `InstancedMesh`, matrices written in a single `useFrame`, shown with
-  `<primitive>`. Per-object `<mesh>` props stay the model for individuals. Declarative
-  `<Instances>` / `createInstances` helpers are Phase 7 (ecosystem), not the renderer.
-- **Order:** an Object3D child is spliced before its next Object3D sibling, so JSX order is scene
-  order.
-- **Disposal:** one microtask after `removeNode`, if nothing inserted the node again, Tiga disposes
-  everything in that subtree that it constructed. `dispose={null}` skips that for the node and its
-  shadow subtree (shared glTF resources). `<primitive>` objects are never disposed.
-- **Resources:** `solid-tiga/resource` holds values that many nodes share. `createResourceCache`
-  counts references per key and disposes a value one microtask after the count reaches zero, so a
-  same-tick remount keeps it; a value that arrives after every user left is disposed on arrival.
-  `useResource(cache, key)` takes a reference inside the current owner and releases it when the
-  owner goes or the key changes, after the new value has landed. `useLoader(Loader, url | url[])`
-  is one cache per three loader class, keyed by URL (array form holds the previous list until every
-  new URL loads); `useLoader.preload` / `.clear` warm and release retains. `useGraph` indexes a
-  scene's named nodes and materials. The cache imports neither Solid nor three.
+Solid 2 ships a universal renderer: you tell it how to create, update and insert nodes, and Solid's
+signals drive them. Tiga's renderer is that, pointed at three.js. Here is what it does with your
+JSX.
+
+- **Tags come from a catalogue.** `packages/tiga/src/catalogue.ts` lists the classes Tiga can
+  build, and the JSX types are generated from it. If a tag type-checks, the renderer can build it.
+- **Solid sees a shadow tree.** Solid holds an `Instance` for each node, not the three object.
+  Materials and geometries never appear in `Object3D.children`, yet Solid still needs a parent and
+  a next sibling for every node, so the Instances form their own tree.
+- **Props.** If a value has `set()` (Vector3, Euler, Color), Tiga calls `set(...value)`. Anything
+  else is assigned. Dashed names reach inside, as in R3F: `position-x`, `material-color`. Each one
+  is its own Solid binding, so changing `position-x` touches only that number.
+- **Args.** `args` are constructor arguments. Change them and Tiga builds a new object in place,
+  then moves the props and children over.
+- **Attach.** `attach` names the parent property to set, or a path into it (`material.map`,
+  `material-0`). It can also be a function that attaches by hand and returns a cleanup. Materials,
+  geometries and textures attach to `material`, `geometry` and `map` by default. Other non-Object3D
+  objects, such as controls and helpers, stay in the shadow tree and get disposed with it.
+- **Your own classes.** `extend({ Name })` adds a class at runtime under the tag `name`. Add it to
+  the `TigaElements` interface to get types. `<primitive object>` shows an object you built
+  yourself. Pass a new `object` and Tiga moves props and children to it. Tiga never disposes it.
+- **Many objects at once.** Solid binds one prop per element, which is right for individual
+  objects but wasteful for ten thousand. In 0.1, use one `InstancedMesh`, write its matrices in a
+  single `useFrame`, and show it with `<primitive>`. Declarative `<Instances>` helpers come later,
+  in the ecosystem phase.
+- **Order.** Tiga inserts an Object3D child before its next Object3D sibling, so the order in your
+  JSX is the order in the scene.
+- **Disposal.** When a node leaves the tree, Tiga waits one microtask. If nothing put the node back,
+  Tiga disposes every object in that subtree that it built itself. Set `dispose={null}` to keep a
+  node and its subtree, for example resources shared from a glTF file. `<primitive>` objects are
+  never disposed.
+- **Shared resources.** `solid-tiga/resource` keeps values that many nodes use. A cache made by
+  `createResourceCache` counts references per key and disposes a value one microtask after the
+  count reaches zero, so a remount in the same tick keeps it. `useResource(cache, key)` holds a
+  reference for as long as the current owner lives, and swaps it only after the new value arrives.
+  `useLoader(Loader, url | url[])` is one such cache per loader class, keyed by URL, and
+  `useLoader.preload` and `.clear` warm it up and let it go. `useGraph` indexes a scene's named
+  nodes and materials. The cache itself imports neither Solid nor three.
 
 ## Platform adapters (L1)
 
-Platform code sits behind a `PlatformAdapter` (`packages/tiga/src/platform.ts`), which provides
-five things. In `@solid-tiga/web`, `startCanvas()` holds the renderer start-up, resizing and the
-frame loop and reaches the platform only through the adapter, so tests drive it with the test
-adapter; `<Canvas>` adds the `<canvas>` element around it.
+Everything that depends on the platform sits behind a `PlatformAdapter`
+(`packages/tiga/src/platform.ts`). It provides five things, listed below. In `@solid-tiga/web`,
+`startCanvas()` starts the renderer, handles resizing and runs the frame loop, and reaches the
+platform only through the adapter. That is why tests can run the same code with the test adapter.
+`<Canvas>` wraps it in a `<canvas>` element.
 
 | Adapter provides | `@solid-tiga/web`                    | `@solid-tiga/nativescript`                  | `@solid-tiga/test`   |
 | ---------------- | ------------------------------------ | ------------------------------------------- | -------------------- |
@@ -87,24 +102,27 @@ adapter; `<Canvas>` adds the `<canvas>` element around it.
 | frame scheduling | `requestAnimationFrame`              | the canvas view's frame callback            | `advance()`          |
 | asset I/O        | `fetch`, `createImageBitmap`         | NativeScript file and HTTP APIs             | stub in the test     |
 
-## Pointer events (L1, Phase 2)
+## Pointer events (L1)
 
-The platform adapter reports pointer input in surface pixels (`onPointer`); `createEvents()` in
-`solid-tiga` turns it into handler calls. `<Canvas>` and `renderTest()` each make one per scene.
+The adapter reports pointer input in surface pixels. `createEvents()` in `solid-tiga` turns that
+into calls to your handlers. `<Canvas>` and `renderTest()` each create one per scene.
 
-- **Handlers live on the node.** The renderer keeps `onClick` and the other event props on the
-  Instance, not on the three object, and keeps a set of the Instances that have one. Only those
-  objects, with their descendants, are raycast, on the CPU, when input arrives.
-- **Walk up three's tree.** Each hit walks up `Object3D.parent` to the scene, so a mesh inside a
-  `<primitive>` model reaches the primitive's handler even though it has no Instance.
-- **R3F order.** Nearest hit first, then its ancestors with handlers, then the hits behind; each
-  handler once per event. `stopPropagation()` stops all of it. Hover keeps that stop until the
-  pointer leaves the object that stopped it.
-- **Clicks.** A click is a down and an up on the same object with less than 6 px of movement, so a
-  drag of orbit controls selects nothing. A click elsewhere fires `onPointerMissed`.
-- **Flush.** `flush()` runs before and after each input, as at frame phase boundaries.
+- **Only objects with handlers get raycast.** Tiga keeps `onClick` and the other event props on the
+  Instance, and remembers which Instances have one. When input arrives, it raycasts those objects
+  and their descendants on the CPU, and nothing else.
+- **Hits bubble up three's tree.** From each hit, Tiga walks up `Object3D.parent` to the scene. A
+  mesh deep inside a `<primitive>` model therefore still reaches the primitive's handler.
+- **Same order as R3F.** The nearest hit goes first, then its ancestors with handlers, then the hits
+  behind it. Each handler runs once per event, and `stopPropagation()` stops the rest. On hover,
+  the stop lasts until the pointer leaves the object that called it.
+- **Clicks.** A click is a press and a release on the same object, with less than 6 px of movement
+  between them. Dragging orbit controls doesn't select anything. A click that hits nothing fires
+  `onPointerMissed`.
+- **Flush.** Tiga calls `flush()` before and after each input, just as it does between frame phases.
 
-## Frame loop (L1, Phase 2)
+## Frame loop (L1)
+
+Each frame runs in phases:
 
 | Phase    | Runs                                | Use for                                    |
 | -------- | ----------------------------------- | ------------------------------------------ |
@@ -114,108 +132,112 @@ The platform adapter reports pointer input in surface pixels (`onPointer`); `cre
 | `late`   | once per frame                      | follow cameras, constraints                |
 | `render` | once per frame                      | draw; a subscriber here can take over      |
 
-**Flush at every phase boundary.** The loop calls `flush()` after each phase and after each
-`fixed` step. A signal written in `update` then reaches three before `late` reads it. Flushing only
-before `render` leaves `late` one frame behind, the lag reproduced in solid-three#79.
+**Tiga flushes between phases.** After each phase, and after each `fixed` step, the loop calls
+`flush()`. A signal you write in `update` reaches three before `late` reads it. If Tiga flushed only
+before `render`, a follow camera in `late` would always be one frame behind, which is the lag
+reported in solid-three#79.
 
-`createFrameLoop()` (`packages/tiga/src/loop.ts`) owns no clock and no renderer. A platform calls
-`loop.tick(now, draw)` from its own frame callback: `<Canvas>` from `requestAnimationFrame`,
-`renderTest()` from `advance()` on a fixed clock. `useFrame(callback, phase)` subscribes for as
-long as the calling component lives, and `useThree()` returns the scene, camera, renderer and
-loop; both read a context that `withTiga()` provides. `createPortal(children, container)` mounts a
-second `render()` root into another Object3D (injecting a Scene when needed) under that context
-with `scene` swapped; FBO / multi-pass portals wait for Phase 7. `fixed` runs at most 5 steps a frame and drops
-the rest of a backlog, so a background tab does not come back to a burst of physics.
+`createFrameLoop()` (`packages/tiga/src/loop.ts`) has no clock and no renderer of its own. The
+platform calls `loop.tick(now, draw)` from its frame callback: `<Canvas>` from
+`requestAnimationFrame`, `renderTest()` from `advance()` on a fixed clock.
 
-**Demand mode.** `<Canvas frameloop="demand">` runs a frame only when one is pending. The renderer
-tells the root (`observeRoot()`) when it applies a prop whose value changed, recreates an object,
-or adds or removes a node; the platform turns that into `loop.invalidate()`. Equal values are
-skipped (`[1, 0, 0]` again), and event handlers and text never count. A signal written in
-`useFrame` reaches a prop in the phase's flush, which asks for the next frame, so animation through
-signals keeps the loop running and stops when the value stops changing. A direct three change (an
-OrbitControls camera) is invisible to the graph and calls `invalidate()`. `tick()` takes its
-pending frame at the start, so a change during the frame asks for another. A start draws every frame
-until it settles, for the GPU reset guard.
+- `useFrame(callback, phase)` runs your callback for as long as the component lives.
+- `useThree()` returns the scene, camera, renderer and loop. Both hooks read a context that
+  `withTiga()` provides.
+- `createPortal(children, container)` mounts a second root into another Object3D, with `scene`
+  swapped in the context. Render-target portals wait for the ecosystem phase.
+- `fixed` runs at most 5 steps per frame and drops the rest. A tab that comes back from the
+  background doesn't replay a burst of physics.
+
+**Demand mode.** With `<Canvas frameloop="demand">`, Tiga draws a frame only when something
+changed. The renderer reports when it applies a new prop value, rebuilds an object, or adds or
+removes a node, and the platform turns that into `loop.invalidate()`. Setting the same value again
+(`[1, 0, 0]` twice) doesn't count, and neither do event handlers or text.
+
+A signal written inside `useFrame` reaches its prop in that phase's flush, which asks for the next
+frame. Animation driven by signals keeps the loop running and lets it stop once the value settles.
+A change made directly on a three object, such as OrbitControls moving the camera, is invisible to
+Solid, so call `invalidate()` yourself. On start-up Tiga draws every frame until the scene settles,
+as a guard against GPU resets.
 
 ## What Tiga takes from Solid 2's graph
 
-| Solid 2 structure | What Tiga uses it for                                                                                                | Phase |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------- | ----- |
-| ownership tree    | disposal: an owner going away releases the objects and resources it created, children first                          | 1     |
-| dirty tracking    | `frameloop="demand"` with no manual `invalidate()`: only a prop effect that applies a changed value requests a frame | 2     |
-| graph edges       | devtools' why-it-rendered walks from a three prop back to the signal write                                           | 5     |
+| Solid 2 structure | What Tiga uses it for                                                                                            | Phase |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- | ----- |
+| ownership tree    | disposal: when an owner goes away, the objects and resources it created go with it, children first               | 1     |
+| dirty tracking    | `frameloop="demand"` with no manual `invalidate()`: only a prop effect that applies a new value requests a frame | 2     |
+| graph edges       | devtools' why-it-rendered walks from a three prop back to the signal write                                       | 5     |
 
-Runtime code never reads Solid's internals. Only devtools may, through `solid-js/internal`, pinned to
-an exact Solid version and checked at startup.
+Tiga's runtime never reads Solid's internals. Only the devtools will, through `solid-js/internal`,
+pinned to an exact Solid version and checked at start-up.
 
-## Agent-friendly by design
+## Built for coding agents
 
-- Every error has a code, a fix and a docs section (`docs/errors.md`). A misspelt tag names the
-  nearest one, and a prop value three would silently draw wrong throws `TIGA_E008`.
-- JSX types come from the runtime catalogue, so an agent gets a type error, not a runtime surprise.
-- `renderTest()` from `@solid-tiga/test` draws a scene headless on Dawn and reads pixels, GPU
-  counters and a scene snapshot back, so an agent can check its own change.
-- `llms.txt` at the repo root lists what an agent must know and where to read more; `tiga-mcp`
-  is planned (Phase 5).
+- Every error has a code, a fix and a section in [Errors](errors.md). A misspelt tag suggests the
+  nearest real one. A prop value that three would silently draw wrong throws `TIGA_E008`.
+- The JSX types come from the runtime catalogue, so an agent gets a type error instead of a
+  runtime surprise.
+- `renderTest()` from `@solid-tiga/test` draws a scene headless on Dawn and returns pixels, GPU
+  counters and a scene snapshot. An agent can check its own change.
+- `llms.txt` at the repo root lists what an agent needs to know and where to read more. A
+  `tiga-mcp` server is planned for the devtools phase.
 
 ## Compiler
 
-`@solidjs/compiler` is Solid's native Oxc JSX compiler. With `generate: "universal"` and
-`moduleName: "solid-tiga"`, JSX becomes calls on Tiga's renderer.
+`@solidjs/compiler` is Solid's native JSX compiler, built on Oxc. With `generate: "universal"` and
+`moduleName: "solid-tiga"`, your JSX turns into calls on Tiga's renderer.
 
-`@solid-tiga/vite` wraps `@solidjs/vite-plugin` and compiles with `generate: "dynamic"`: tags in the
-`dom` renderer's `elements` list (Solid's `DOMElements`, `SVGElements` and `MathMLElements`)
-compile to `@solidjs/web`, and every other tag compiles to `solid-tiga`. A component such as `<Canvas>`
-bridges the two; a DOM tag directly inside a Tiga tag is a compile error.
+`@solid-tiga/vite` wraps `@solidjs/vite-plugin` and compiles with `generate: "dynamic"`, so one
+file can hold both DOM and 3D tags. Tags in Solid's DOM lists (`DOMElements`, `SVGElements`,
+`MathMLElements`) compile to `@solidjs/web`. Every other tag compiles to `solid-tiga`. A component
+such as `<Canvas>` bridges the two. Putting a DOM tag directly inside a Tiga tag is a compile error.
 
-- **Clashes.** `audio`, `line`, `path` and `source` are DOM or SVG tags and three class names.
-  They compile for the DOM unless the app lists them in `tigaTags`.
-- **Custom elements** (`my-widget`) are not in Solid's lists and go in `domTags`.
-- **No DOM.** `dom: false` compiles everything with `generate: "universal"` (NativeScript).
-- **Client only.** The compiler accepts only the `dom` override in dynamic mode and has no server
-  output for it, so `ssr` and `start` throw `TIGA_E006`.
+- **Name clashes.** `audio`, `line`, `path` and `source` are both DOM or SVG tags and three
+  classes. They compile for the DOM unless you list them in `tigaTags`.
+- **Custom elements** such as `my-widget` aren't in Solid's lists. Add them to `domTags`.
+- **No DOM.** `dom: false` compiles everything with `generate: "universal"`, for NativeScript.
+- **Client only.** Dynamic mode has no server output, so `ssr` and `start` throw `TIGA_E006`.
 
-Whether NativeScript tags and Tiga tags can share a file is still open: dynamic mode rejects any
-override other than `dom`.
+NativeScript tags and Tiga tags can't share a file yet: dynamic mode accepts only the `dom`
+override.
 
 ## Worker simulations (L4, planned)
 
-Target: a renderer-neutral simulation, such as a Rust soft-body crate compiled to WebAssembly with
-128-bit SIMD (`wasm32` `simd128`, or ARM NEON natively), runs on a dedicated Web Worker, and Tiga
-shows its result at 60 fps without per-vertex work on the main thread. The reference is
-[Forged's Squishies](https://casestudies.forged.build/lab-squishies/): 13,785 tetrahedra, 16 XPBD
-substeps per 60 Hz tick in 4 to 7.5 ms on one worker, skin vertices rebuilt from the cage.
+The goal: run a heavy simulation, such as a Rust soft-body crate compiled to WebAssembly with SIMD,
+on its own Web Worker, and have Tiga show the result at 60 fps without per-vertex work on the main
+thread. The bar we measure against is
+[Forged's Squishies](https://casestudies.forged.build/lab-squishies/): 13,785 tetrahedra and 16
+XPBD substeps per 60 Hz tick, in 4 to 7.5 ms on one worker.
 
-Tiga does not ship a physics engine. It specifies the bridge, `@solid-tiga/worker`, so any crate
-that follows its protocol plugs in:
+Tiga won't ship a physics engine. It will define the bridge, `@solid-tiga/worker`, so any crate
+that speaks its protocol can plug in.
 
-- **Bulk data skips the graph.** Positions and normals are typed arrays written into
-  `BufferAttribute`s or GPU storage buffers. Signals carry coarse state only: the grabbed body,
-  material parameters, gravity, solver stats. A signal per vertex would put 10⁴ to 10⁵ nodes in
-  Solid's graph every frame.
-- **Transport.** With cross-origin isolation (COOP and COEP headers), a `SharedArrayBuffer` holds a
-  triple buffer and an atomic index of the newest complete frame, so neither side waits. Without
-  it, transferable `ArrayBuffer`s ping-pong through `postMessage`, one frame later. The bridge
-  picks one and reports which.
-- **Clock.** The worker owns the simulation clock (fixed step, substeps) and never waits for the
-  main thread. The main thread reads the newest frame in `update` and may interpolate between the
-  last two in `late`.
-- **Input.** Pointer events already carry `point`, `face` and `uv`; the bridge turns them into
-  commands (grab, drag, release, impulse) posted in the `input` phase and applied at the next
+- **Bulk data skips Solid.** Positions and normals travel as typed arrays straight into
+  `BufferAttribute`s or GPU storage buffers. Signals carry only coarse state: the grabbed body,
+  material parameters, gravity, solver stats. A signal per vertex would put tens of thousands of
+  nodes into Solid's graph every frame.
+- **Transport.** With cross-origin isolation (COOP and COEP headers), a `SharedArrayBuffer` holds
+  three buffers and an atomic index of the newest finished frame, so neither side waits. Without
+  it, transferable `ArrayBuffer`s go back and forth through `postMessage`, one frame later. The
+  bridge picks one and tells you which.
+- **Clock.** The worker owns the simulation clock and never waits for the main thread. The main
+  thread reads the newest frame in `update` and can interpolate between the last two in `late`.
+- **Input.** Pointer events already carry `point`, `face` and `uv`. The bridge turns them into
+  commands (grab, drag, release, impulse), sent in the `input` phase and applied at the next
   substep.
-- **Upload.** Only changed ranges are marked for upload. Rebuilding a render mesh from cage
-  barycentrics runs as a WebGPU compute pass (Phase 6), not on the CPU.
-- **Lifetime.** The worker and its WebAssembly memory belong to the component that started them,
-  through the ref-counted resource cache: unmounting terminates the worker and frees its GPU
-  buffers.
-- **Errors.** A worker that throws or dies, or WebAssembly without SIMD (Safari before 16.4), gets
-  a coded error for `<Errored>`; a crate may ship a scalar build as the fallback.
-- **Tests.** Node runs WebAssembly SIMD, so the same crate runs inside `renderTest()`. A `step(n)`
-  drives it in-thread for deterministic pixels.
-- **NativeScript.** The adapter loads the native build (NEON) behind the same command protocol.
+- **Upload.** Only changed ranges get uploaded. Rebuilding the render mesh from the simulation cage
+  runs as a WebGPU compute pass, not on the CPU.
+- **Lifetime.** The worker and its WebAssembly memory belong to the component that started them.
+  Unmount it and the worker stops and its GPU buffers are freed.
+- **Errors.** A worker that throws or dies, or a browser without WebAssembly SIMD (Safari before
+  16.4), produces a coded error you can catch with `<Errored>`. A crate can ship a scalar build as
+  a fallback.
+- **Tests.** Node runs WebAssembly SIMD, so the same crate runs inside `renderTest()`, and `step(n)`
+  drives it on the same thread for repeatable pixels.
+- **NativeScript.** The adapter loads the native build behind the same command protocol.
 
 ```tsx
-// Sketch, not an API yet.
+// A sketch, not an API yet.
 const sim = useWorkerSim(() => new Worker(new URL("./gel.worker.ts", import.meta.url), { type: "module" }))
 <mesh onPointerDown={(event) => sim.send({ grab: event.point })}>
   <simGeometry source={sim} body={0} />
@@ -223,20 +245,10 @@ const sim = useWorkerSim(() => new Worker(new URL("./gel.worker.ts", import.meta
 </mesh>
 ```
 
-## Non-goals
+## What Tiga won't do
 
-- Running React code or drei components as is.
-- Solid 1 support (solid-three 0.2 covers Solid 1).
-- Full R3F parity before 0.1.
-- A custom scene file format: JSX stays the source of truth, even for the editor.
-- A framework-agnostic core with React, Vue or Svelte bindings.
-
-## Open questions
-
-- Should `ref` receive the three object instead of the node?
-- Which NativeScript Solid 2 package and version does the mobile adapter build against?
-- Does `@solidjs/compiler`'s `renderers` option route NativeScript and Tiga tags in one file?
-- With TanStack Query, does Query's `gcTime` or Tiga's ref count own an asset's lifetime?
-- Worker simulations: is cross-origin isolation acceptable as the default, given that it blocks
-  cross-origin embeds without CORP headers? Should the bridge own the GPU storage buffers, or
-  hand typed arrays to user code?
+- Run React code or drei components unchanged.
+- Support Solid 1. solid-three 0.2 already covers it.
+- Copy every R3F feature. Tiga follows its API where that helps you, not everywhere.
+- Invent a scene file format. JSX stays the source of truth, even for the editor.
+- Become a framework-agnostic core with React, Vue or Svelte bindings.
