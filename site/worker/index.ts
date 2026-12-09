@@ -56,7 +56,8 @@ async function siteStats(request: Request, env: Env): Promise<Response> {
   const key = new Request(new URL("/api/stats", request.url).toString())
   const cache = (caches as unknown as { default: Cache }).default
   const cached = await cache.match(key)
-  if (cached) return cached
+  // A fresh Response, so the zone's browser cache TTL does not stretch the 10 s.
+  if (cached) return new Response(cached.body, { headers })
   const rooms = await Promise.all(
     ROOMS.map(async (name) => ({ name, ...(await env.ROOM.getByName(name).stats(name)) })),
   )
