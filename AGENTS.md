@@ -169,4 +169,5 @@ build(deps): bump three to 0.188.0
 ```
 
 Keep each commit to one change. Do not commit `dist/`. Do not push or publish without the
-maintainer asking.
+maintainer asking. Releases publish from a pushed version tag; see
+[docs/releasing.md](docs/releasing.md).
