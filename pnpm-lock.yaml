@@ -439,13 +439,13 @@ importers:
 
   site:
     dependencies:
-      '@fontsource-variable/inter':
+      '@fontsource-variable/jetbrains-mono':
         specifier: 5.3.1
         version: 5.3.1
-      '@fontsource/monocraft':
-        specifier: 5.2.2
-        version: 5.2.2
-      '@fontsource/press-start-2p':
+      '@fontsource-variable/nunito':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/pixelify-sans':
         specifier: 5.3.1
         version: 5.3.1
       '@solid-tiga/web':
@@ -817,14 +817,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/inter@5.3.1':
-    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
-  '@fontsource/monocraft@5.2.2':
-    resolution: {integrity: sha512-LKhK+aoIOcSp6mwPjUC81rDxR/7204ZVSrEQ+IxdNTIjRSSmZOkL3FbpNIhrU0i531gkoh6KkZgfLA3I8jqyVQ==}
+  '@fontsource-variable/nunito@5.3.1':
+    resolution: {integrity: sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ==}
 
-  '@fontsource/press-start-2p@5.3.1':
-    resolution: {integrity: sha512-dyMnUtvCuQsIDrPk77UkTeqzw2YO+7wsmOJcxaGlf3s1WQ6WDXqVO3SBpkBfZZLvUtegLAKkbRoMyUZK7g+OSA==}
+  '@fontsource/pixelify-sans@5.3.1':
+    resolution: {integrity: sha512-K0LXKpITSpGAGUhmIDyfyKG0ooPwqeunFn871emxD98YwWGIPWBMmfPwjObnbShxSQeq56BNvYP/ZGgUXPWtKA==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -3125,11 +3125,11 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource-variable/inter@5.3.1': {}
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
-  '@fontsource/monocraft@5.2.2': {}
+  '@fontsource-variable/nunito@5.3.1': {}
 
-  '@fontsource/press-start-2p@5.3.1': {}
+  '@fontsource/pixelify-sans@5.3.1': {}
 
   '@img/colour@1.1.0': {}
 

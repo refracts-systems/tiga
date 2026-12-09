@@ -1,6 +1,7 @@
 // The landing page: the world benchmark on top, what it measures under it,
 // and the docs in the middle of the page below.
 import { For } from "solid-js"
+import { Install } from "./install.jsx"
 import { WorldPreview } from "./world-preview.jsx"
 
 const docs = [
@@ -58,7 +59,7 @@ export function Landing() {
           Tiga renders real three.js objects from Solid 2 JSX. No virtual scene graph, disposal by
           ownership, coded errors an agent can fix.
         </p>
-        <pre class="install block">npm install solid-tiga@next @solid-tiga/web@next three</pre>
+        <Install />
       </section>
 
       <section id="world" class="world">

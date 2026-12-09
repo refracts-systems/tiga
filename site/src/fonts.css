@@ -1,6 +1,5 @@
-/* All OFL. Inter for reading, Press Start 2P for titles, Monocraft for the
-   in-world HUD and for code. */
-@import "@fontsource-variable/inter/index.css";
-@import "@fontsource/press-start-2p/400.css";
-@import "@fontsource/monocraft/400.css";
-@import "@fontsource/monocraft/700.css";
+/* All OFL. Pixelify Sans for titles and the logo, Nunito for text and UI,
+   JetBrains Mono for stats, numbers and code. */
+@import "@fontsource/pixelify-sans/700.css";
+@import "@fontsource-variable/nunito/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";

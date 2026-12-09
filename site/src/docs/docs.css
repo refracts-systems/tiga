@@ -42,7 +42,8 @@
 }
 .group {
   margin: 0 0 6px;
-  font-family: var(--hud);
+  font-family: var(--body);
+  font-weight: 800;
   color: var(--dirt);
   font-size: 13px;
   letter-spacing: 2px;
@@ -59,7 +60,7 @@
 }
 .prose h1 {
   color: var(--grass);
-  font: 26px/1.5 var(--title);
+  font: 700 40px/1.2 var(--title);
 }
 .prose h2 {
   margin-top: 2em;
