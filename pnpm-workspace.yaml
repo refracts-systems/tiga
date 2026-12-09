@@ -43,5 +43,9 @@ minimumReleaseAgeExclude:
   - tsdown@0.23.8
 
 # webgpu runs one postinstall: it removes the macOS quarantine flag from dawn.node.
+# esbuild and workerd (from wrangler, in site/) ship their binaries as optional
+# dependencies; their postinstall checks are not needed.
 allowBuilds:
   webgpu: true
+  esbuild: false
+  workerd: false
