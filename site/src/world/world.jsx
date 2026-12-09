@@ -25,9 +25,10 @@ function Voxels(props) {
     const renderer = three.renderer
     if (renderer) props.onRenderer(renderer)
     const virtual = props.virtual()
-    if (virtual && renderer) {
+    // V hides the virtualized path; its passes stop too, so the comparison is fair.
+    if (virtual && renderer && props.world.virtual) {
       renderer.getDrawingBufferSize(size)
-      virtual.update(renderer, props.camera, size.y)
+      virtual.update(renderer, props.camera, size.x, size.y, scene.fog)
     }
   })
   return (
@@ -68,7 +69,8 @@ export function World() {
   let renderer
   const [virtual, setVirtual] = createSignal()
   const [virtualOn, setVirtualOn] = createSignal(true)
-  let drawnClusters = 0
+  let culled = { drawnA: 0, drawnB: 0, occluded: 0 }
+  const [occlusionOn, setOcclusionOn] = createSignal(true)
 
   /** The cluster DAG workers start with Play, so a visitor who only reads the docs never runs them. */
   async function startDags() {
@@ -117,8 +119,8 @@ export function World() {
     const s = world.stats()
     if (virtual() && renderer && world.virtual)
       void virtual()
-        .drawnClusters(renderer)
-        .then((n) => (drawnClusters = n))
+        .stats(renderer)
+        .then((counts) => (culled = counts))
         .catch(() => {})
     const traffic = net()?.traffic ?? { bytesIn: 0, bytesOut: 0 }
     setStats({
@@ -130,7 +132,12 @@ export function World() {
       inRate: (traffic.bytesIn - lastTraffic.bytesIn) * 2,
       outRate: (traffic.bytesOut - lastTraffic.bytesOut) * 2,
       dag: dags?.stats(),
-      virtual: virtual() && { ...virtual().arena.stats(), drawn: drawnClusters, on: virtualOn() },
+      virtual: virtual() && {
+        ...virtual().arena.stats(),
+        ...culled,
+        on: virtualOn(),
+        occlusion: occlusionOn(),
+      },
       resident: s.resident,
     })
     lastTraffic = { ...traffic }
@@ -206,6 +213,10 @@ export function World() {
     if (down && digit) {
       world.selected = HOTBAR[Number(digit[1]) - 1]
       setSelected(world.selected)
+    }
+    if (down && event.code === "KeyO" && !event.repeat && virtual()) {
+      virtual().occlusion = !virtual().occlusion
+      setOcclusionOn(virtual().occlusion)
     }
     if (down && event.code === "KeyV" && !event.repeat && virtual()) {
       world.virtual = !world.virtual
@@ -308,7 +319,9 @@ export function World() {
         <Show when={stats().virtual}>
           {(v) => (
             <div>
-              {v().on ? "virtual" : "virtual off (V)"} · {v().drawn} clusters drawn ·{" "}
+              {v().on ? "virtual" : "virtual off (V)"} · {v().drawnA + v().drawnB} clusters drawn
+              {v().drawnB > 0 ? ` (${v().drawnB} newly visible)` : ""} ·{" "}
+              {v().occlusion ? `${v().occluded} hidden by Hi-Z` : "occlusion off (O)"} ·{" "}
               {stats().resident} chunks resident · {(v().bytes / 1048576).toFixed(1)}/
               {(v().capacityBytes / 1048576).toFixed(0)} MB
               <Show when={v().rejected > 0}> · {v().rejected} did not fit</Show>
@@ -348,7 +361,8 @@ export function World() {
             </Show>
             <p class="keys">
               Click to look · WASD walk · Space jump · Shift run · F fly (Space up, Shift down) · V
-              virtualized on/off · Left break · Right place · 1–8 or wheel block · Esc release
+              virtualized on/off · O occlusion on/off · Left break · Right place · 1–8 or wheel
+              block · Esc release
             </p>
             <Show when={role() === "spectator"}>
               <p class="reason">
