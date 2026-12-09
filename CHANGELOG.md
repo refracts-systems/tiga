@@ -2,7 +2,13 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.1.0 (2026-12-09)
+
+The first stable release, on npm's `latest` tag. It replaces the empty 0.0.0 placeholder,
+so `npm install solid-tiga` needs no tag. The 0.1 API is the one frozen in 0.1.0-beta.1.
+0.1.x releases fix bugs and performance only. The docs live at
+[tiga.rickyraz.com](https://tiga.rickyraz.com), next to a live multiplayer world built
+with Tiga.
 
 ### @solid-tiga/vite
 
@@ -26,6 +32,15 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - The site's live block world: multiplayer through four `WorldRoom` Durable Objects that keep
   the edits in a Loro document, with hard limits on rooms, players, message rates, storage
   writes and session length (`site/README.md`).
+- The world draws with virtualized geometry on WebGPU:
+  - a cluster DAG built in Web Workers with meshoptimizer, streamed through a Promise pipeline
+    with priorities, cancellation and a byte budget;
+  - a GPU arena, compute culling with a one-pixel LOD cut, and indirect draws;
+  - a visibility buffer, and two-phase Hi-Z occlusion.
+- Benchmark scenarios on the landing page, each with a JSON report: Cold Join, Burst Edit,
+  Flight + Stream, Steady State, Reconnect, and Tiga Stress (Tiga JSX against plain three.js).
+  `GET /api/stats` returns each room's numbers.
+- Install lines in the READMEs, `llms.txt` and the landing page drop the `@next` tag.
 
 ## 0.1.0-beta.1 (2026-12-08)
 

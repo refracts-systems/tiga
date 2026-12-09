@@ -1,16 +1,14 @@
 // The install line on the landing page: colored by part, with a copy button.
 import { createSignal } from "solid-js"
 
-const COMMAND = "npm install solid-tiga@next @solid-tiga/web@next three"
+const COMMAND = "npm install solid-tiga @solid-tiga/web three"
 
-/** The command split into colored parts: tool, verb, package names, dist-tags. */
+/** The command split into colored parts: tool, verb, package names. */
 const parts = [
   ["tool", "npm"],
   ["verb", " install "],
   ["pkg", "solid-tiga"],
-  ["tag", "@next"],
   ["pkg", " @solid-tiga/web"],
-  ["tag", "@next"],
   ["pkg", " three"],
 ]
 

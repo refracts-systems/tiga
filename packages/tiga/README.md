@@ -3,12 +3,12 @@
 A three.js renderer for [Solid 2](https://github.com/solidjs/solid) on `@solidjs/universal`,
 WebGPU first. Part of [Tiga](https://github.com/refracts-systems/tiga).
 
-> **Beta `0.1.0-beta.1`** (`@next`). 0.1 API frozen. Agents: [llms.txt](https://github.com/refracts-systems/tiga/blob/main/llms.txt)
+> **`0.1.0`**. The 0.1 API is stable. Agents: [llms.txt](https://github.com/refracts-systems/tiga/blob/main/llms.txt)
 > → [skill](https://github.com/refracts-systems/tiga/blob/main/packages/tiga/skills/solid-tiga/SKILL.md)
 > (also at `node_modules/solid-tiga/skills/solid-tiga/SKILL.md`).
 
 ```sh
-npm install solid-tiga@next solid-js @solidjs/universal three
+npm install solid-tiga solid-js @solidjs/universal three
 ```
 
 ```tsx

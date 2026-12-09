@@ -6,7 +6,7 @@ with `generate: "dynamic"`: HTML, SVG and MathML tags go to `@solidjs/web`, ever
 `solid-tiga`.
 
 ```sh
-npm install -D @solid-tiga/vite@next @solidjs/vite-plugin vite
+npm install -D @solid-tiga/vite @solidjs/vite-plugin vite
 ```
 
 ```ts

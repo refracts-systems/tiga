@@ -7,17 +7,16 @@ WebGPU first. "Tiga" is Indonesian for "three".
   <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 12 kB gzip, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
 </p>
 
-> **Beta `0.1.0-beta.1`** on npm under `next` (`solid-tiga@latest` is an empty 0.0.0). The 0.1
-> API is frozen. Agents: read [llms.txt](llms.txt) then the
+> **`0.1.0`** on npm. The 0.1 API is stable: 0.1.x releases fix bugs and performance only. Agents: read [llms.txt](llms.txt) then the
 > [skill](packages/tiga/skills/solid-tiga/SKILL.md).
 
 ## Install
 
 ```sh
-npm install solid-tiga@next solid-js @solidjs/universal three
-npm install @solid-tiga/web@next                 # <Canvas>, WebGPU, pointers
-npm install -D @solid-tiga/vite@next             # DOM + Tiga JSX in one file
-npm install -D @solid-tiga/test@next webgpu      # renderTest() on Dawn
+npm install solid-tiga solid-js @solidjs/universal three
+npm install @solid-tiga/web            # <Canvas>, WebGPU, pointers
+npm install -D @solid-tiga/vite        # DOM + Tiga JSX in one file
+npm install -D @solid-tiga/test webgpu # renderTest() on Dawn
 ```
 
 Needs Solid 2 (`solid-js` ^2.0.4) and three r187 (`three` 0.187.x). Import from `solid-tiga`,

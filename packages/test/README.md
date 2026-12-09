@@ -4,7 +4,7 @@ Headless WebGPU tests for [Tiga](https://github.com/refracts-systems/tiga) scene
 `renderTest()` draws a scene on Dawn (the `webgpu` package) and reads the frame back.
 
 ```sh
-npm install -D @solid-tiga/test@next webgpu
+npm install -D @solid-tiga/test webgpu
 ```
 
 ```tsx
