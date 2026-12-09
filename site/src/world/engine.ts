@@ -12,6 +12,7 @@ import {
   LineBasicMaterial,
   LineSegments,
   Mesh,
+  type Material,
   MeshBasicMaterial,
   type PerspectiveCamera,
   Vector3,
@@ -25,7 +26,18 @@ const RADIUS = 7
 /** Chunks meshed per frame at most, nearest first, so a frame never stalls on meshing. */
 const MESH_BUDGET = 3
 const REACH = 8
-const SPEED = 14
+/** Blocks per second. */
+const WALK = 5
+const SPRINT = 8
+const FLY = 20
+const GRAVITY = 28
+const JUMP = 8.6
+/** The player's box around the eye: half width, eye above the feet, head above the eye. */
+const HALF = 0.3
+const EYE = 1.62
+const HEAD = 0.18
+/** Avatars closer than this to the camera are hidden, so you never look out from inside one. */
+const NEAR_AVATAR = 1.2
 
 interface Column {
   heights: Int16Array
@@ -62,14 +74,14 @@ const floorDiv = (n: number): number => Math.floor(n / CHUNK)
 export class VoxelWorld {
   readonly group: Group = new Group()
   readonly keys: Set<string> = new Set()
-  yaw = -Math.PI / 4
-  pitch = -0.35
-  selected = 1
-  canEdit = false
+  yaw: number = -Math.PI / 4
+  pitch: number = -0.35
+  selected: number = 1
+  canEdit: boolean = false
   onEdit: ((edit: BlockEdit) => void) | undefined
 
   #camera: PerspectiveCamera
-  #material = new MeshBasicMaterial({ vertexColors: true })
+  #material: Material
   #chunks = new Map<string, Chunk>()
   #columns = new Map<string, Column>()
   #edits = new Map<string, Map<number, number>>()
@@ -83,10 +95,23 @@ export class VoxelWorld {
   #target: { hit: [number, number, number]; prev: [number, number, number] } | undefined
   #moved = true
 
-  constructor(camera: PerspectiveCamera) {
+  /** Fly mode (F): no gravity, no collision. */
+  flying: boolean = false
+  #velocity = new Vector3()
+  #onGround = false
+
+  /** `material` draws the chunks: blockMaterial() from textures.ts in the browser. */
+  constructor(
+    camera: PerspectiveCamera,
+    material: Material = new MeshBasicMaterial({ vertexColors: true }),
+  ) {
     this.#camera = camera
-    const spawn = { x: 2048, z: 2048 }
-    camera.position.set(spawn.x, height(spawn.x, spawn.z) + 14, spawn.z)
+    this.#material = material
+    // Spread arrivals around the middle of the world, so two players never stand inside each other.
+    const x = 2048 + Math.floor(Math.random() * 24) - 12
+    const z = 2048 + Math.floor(Math.random() * 24) - 12
+    camera.position.set(x + 0.5, Math.max(height(x, z), WATER) + 1 + EYE, z + 0.5)
+    this.yaw = Math.random() * Math.PI * 2
     this.#highlight.visible = false
     this.group.add(this.#highlight)
   }
@@ -119,14 +144,15 @@ export class VoxelWorld {
     const [x, y, z] = button === 0 ? this.#target.hit : this.#target.prev
     const id = button === 0 ? 0 : this.selected
     const p = this.#camera.position
-    // Do not place a block inside the player's own head.
-    if (
-      id !== 0 &&
-      Math.floor(p.x) === x &&
-      Math.floor(p.z) === z &&
-      Math.abs(Math.floor(p.y) - y) <= 1
-    )
-      return
+    // Do not place a block inside the player's own body.
+    const inside =
+      x + 1 > p.x - HALF &&
+      x < p.x + HALF &&
+      z + 1 > p.z - HALF &&
+      z < p.z + HALF &&
+      y + 1 > p.y - EYE &&
+      y < p.y + HEAD
+    if (id !== 0 && inside) return
     if (y < 0 || y >= WORLD.y || x < 0 || z < 0 || x >= WORLD.x || z >= WORLD.z) return
     this.setBlocks([
       { chunk: [floorDiv(x), floorDiv(y), floorDiv(z)], index: localIndex(x, y, z), id },
@@ -175,7 +201,7 @@ export class VoxelWorld {
   }
 
   update(delta: number): void {
-    this.#fly(delta)
+    this.#move(Math.min(delta, 0.1))
     this.#stream()
     this.#meshSome()
     this.#pick()
@@ -228,27 +254,88 @@ export class VoxelWorld {
     this.#material.dispose()
   }
 
-  #fly(delta: number): void {
+  #move(delta: number): void {
     const k = this.keys
     const forward = new Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw))
     const right = new Vector3(-forward.z, 0, forward.x)
-    const move = new Vector3()
-    if (k.has("KeyW")) move.add(forward)
-    if (k.has("KeyS")) move.sub(forward)
-    if (k.has("KeyD")) move.add(right)
-    if (k.has("KeyA")) move.sub(right)
-    if (k.has("Space")) move.y += 1
-    if (k.has("ShiftLeft") || k.has("ShiftRight")) move.y -= 1
+    const wish = new Vector3()
+    if (k.has("KeyW")) wish.add(forward)
+    if (k.has("KeyS")) wish.sub(forward)
+    if (k.has("KeyD")) wish.add(right)
+    if (k.has("KeyA")) wish.sub(right)
+    if (wish.lengthSq() > 0) wish.normalize()
     const p = this.#camera.position
-    if (move.lengthSq() > 0) {
-      move.normalize().multiplyScalar(SPEED * (k.has("ControlLeft") ? 3 : 1) * Math.min(delta, 0.1))
-      p.add(move)
-      p.x = Math.max(1, Math.min(WORLD.x - 1, p.x))
-      p.z = Math.max(1, Math.min(WORLD.z - 1, p.z))
-      p.y = Math.max(1, Math.min(WORLD.y + 64, p.y))
-      this.#moved = true
+    const before = p.clone()
+    // Shift runs (Ctrl would make Ctrl+W close the tab).
+    const shift = k.has("ShiftLeft") || k.has("ShiftRight")
+    if (this.flying) {
+      if (k.has("Space")) wish.y += 1
+      if (shift) wish.y -= 1
+      p.addScaledVector(wish, FLY * delta)
+      this.#velocity.set(0, 0, 0)
+    } else {
+      const swimming =
+        this.block(Math.floor(p.x), Math.floor(p.y - EYE + 0.2), Math.floor(p.z)) === 9
+      const speed = (shift ? SPRINT : WALK) * (swimming ? 0.6 : 1)
+      this.#velocity.x = wish.x * speed
+      this.#velocity.z = wish.z * speed
+      if (swimming) {
+        this.#velocity.y = k.has("Space")
+          ? 3
+          : Math.max(this.#velocity.y - GRAVITY * 0.15 * delta, -2)
+      } else {
+        this.#velocity.y = Math.max(this.#velocity.y - GRAVITY * delta, -50)
+        if (k.has("Space") && this.#onGround) this.#velocity.y = JUMP
+      }
+      // Small steps, one axis at a time, so a fast fall never passes through a block.
+      const steps = Math.max(1, Math.ceil((this.#velocity.length() * delta) / 0.4))
+      this.#onGround = false
+      for (let i = 0; i < steps; i++) {
+        for (const axis of ["x", "y", "z"] as const)
+          this.#step(axis, (this.#velocity[axis] * delta) / steps)
+      }
     }
+    p.x = Math.max(1, Math.min(WORLD.x - 1, p.x))
+    p.z = Math.max(1, Math.min(WORLD.z - 1, p.z))
+    p.y = Math.max(1 + EYE, Math.min(WORLD.y + 64, p.y))
+    if (p.distanceToSquared(before) > 1e-8) this.#moved = true
     this.#camera.rotation.set(this.pitch, this.yaw, 0, "YXZ")
+  }
+
+  /** Move along one axis and stop against the first solid block. */
+  #step(axis: "x" | "y" | "z", amount: number): void {
+    if (amount === 0) return
+    const p = this.#camera.position
+    p[axis] += amount
+    if (!this.#collides(p)) return
+    if (axis === "y") {
+      // Snap the feet onto the block below, or the head under the block above.
+      p.y =
+        amount < 0 ? Math.floor(p.y - EYE) + 1 + EYE + 1e-4 : Math.floor(p.y + HEAD) - HEAD - 1e-4
+      if (amount < 0) this.#onGround = true
+    } else {
+      p[axis] =
+        amount > 0
+          ? Math.floor(p[axis] + HALF) - HALF - 1e-4
+          : Math.floor(p[axis] - HALF) + 1 + HALF + 1e-4
+    }
+    this.#velocity[axis] = 0
+  }
+
+  #collides(p: Vector3): boolean {
+    for (let y = Math.floor(p.y - EYE); y <= Math.floor(p.y + HEAD - 1e-6); y++) {
+      for (let z = Math.floor(p.z - HALF); z <= Math.floor(p.z + HALF - 1e-6); z++) {
+        for (let x = Math.floor(p.x - HALF); x <= Math.floor(p.x + HALF - 1e-6); x++) {
+          if (this.#solidAt(x, y, z)) return true
+        }
+      }
+    }
+    return false
+  }
+
+  #solidAt(x: number, y: number, z: number): boolean {
+    const id = this.block(Math.floor(x), Math.floor(y), Math.floor(z))
+    return id !== 0 && id !== 9
   }
 
   #column(cx: number, cz: number): Column {
@@ -388,6 +475,8 @@ export class VoxelWorld {
     const geometry = new BufferGeometry()
     geometry.setAttribute("position", new BufferAttribute(built.positions, 3))
     geometry.setAttribute("color", new BufferAttribute(built.colors, 3))
+    geometry.setAttribute("uv", new BufferAttribute(built.uvs, 2))
+    geometry.setAttribute("tile", new BufferAttribute(built.tiles, 1))
     geometry.setIndex(new BufferAttribute(built.indices, 1))
     geometry.computeBoundingSphere()
     const mesh = new Mesh(geometry, this.#material)
@@ -444,6 +533,7 @@ export class VoxelWorld {
       mesh.position.y += (target.y - mesh.position.y) * k
       mesh.position.z += (target.z - mesh.position.z) * k
       mesh.rotation.y = target.yaw
+      mesh.visible = mesh.position.distanceTo(this.#camera.position) > NEAR_AVATAR
     }
   }
 }

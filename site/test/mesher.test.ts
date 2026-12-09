@@ -51,4 +51,23 @@ describe("greedy mesher", () => {
     )
     expect(covered.triangles).toBe(10)
   })
+
+  it("darkens corners next to solid blocks and keeps open faces bright", () => {
+    // A block on a floor: its sides' bottom corners touch the floor.
+    const mesh = meshChunk(
+      volume((x, y, z) => (y === 0 || (x === 5 && y === 1 && z === 5) ? 3 : 0)),
+    )
+    let dark = 0
+    let bright = 0
+    for (let i = 0; i < mesh.colors.length; i += 3) {
+      const y = mesh.positions[i + 1]!
+      const light = mesh.colors[i]!
+      if (y === 1 && light < 0.6) dark++
+      if (y === 2 && light === 1) bright++
+    }
+    expect(dark).toBeGreaterThan(0)
+    expect(bright).toBe(4)
+    expect(mesh.uvs).toHaveLength((mesh.positions.length / 3) * 2)
+    expect(mesh.tiles).toHaveLength(mesh.positions.length / 3)
+  })
 })

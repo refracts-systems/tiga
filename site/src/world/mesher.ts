@@ -1,8 +1,13 @@
-// Greedy meshing of one 32³ chunk: neighbouring faces with the same block and
-// direction merge into one quad, so a flat field of grass is a handful of
-// triangles instead of two per block face.
+// Greedy meshing of one 32³ chunk with per-vertex ambient occlusion.
+//
+// Neighbouring faces with the same block, direction and corner occlusion
+// merge into one quad, so a flat field of grass is a handful of triangles
+// instead of two per block face. Occlusion follows Mikola Lysenko's
+// "Ambient occlusion for Minecraft-like worlds" (0fps.net, 2013): each corner
+// darkens with the solid blocks beside it, and quads only merge when their
+// corners match, which keeps the merge exact.
 import { CHUNK } from "../../worker/protocol.ts"
-import { COLORS } from "./blocks.ts"
+import { tileFor } from "./tiles.ts"
 
 /** Padded volume: the chunk plus a one-block border, so faces on the edge know their neighbour. */
 export const PAD: number = CHUNK + 2
@@ -11,22 +16,62 @@ export const padIndex = (x: number, y: number, z: number): number =>
 
 export interface ChunkMesh {
   positions: Float32Array
+  /** Light per vertex (face direction × occlusion), the same in r, g and b. */
   colors: Float32Array
+  /** Texture coordinates in blocks: whole numbers at block edges, so the shader repeats the tile. */
+  uvs: Float32Array
+  /** The atlas tile of each vertex's face. */
+  tiles: Float32Array
   indices: Uint32Array
   triangles: number
 }
 
-/** Light per face direction: +x, +y, +z, then -x, -y, -z. */
-const SHADE = [0.8, 1, 0.68, 0.76, 0.55, 0.64]
+/** Light per face direction: +x, +y, +z, then -x, -y, -z. Top full, bottom half, sides between. */
+const SHADE = [0.8, 1, 0.7, 0.8, 0.5, 0.7]
+/** Light by occlusion level: 0 is a corner boxed in on both sides, 3 is open. */
+const AO = [0.45, 0.62, 0.8, 1]
+
+/** Water does not cast occlusion, so the shore stays bright. */
+const solid = (id: number): boolean => id !== 0 && id !== 9
 
 export function meshChunk(volume: Uint8Array): ChunkMesh {
   const positions: number[] = []
   const colors: number[] = []
+  const uvs: number[] = []
+  const tiles: number[] = []
   const indices: number[] = []
-  const mask = new Int16Array(CHUNK * CHUNK)
+  const mask = new Int32Array(CHUNK * CHUNK)
   const x = [0, 0, 0]
   const q = [0, 0, 0]
-  const at = (p: number[]): number => volume[padIndex(p[0]!, p[1]!, p[2]!)]!
+  const get = (px: number, py: number, pz: number): number => volume[padIndex(px, py, pz)]!
+
+  /**
+   * Occlusion of a face's four corners, packed two bits each, looking from the
+   * empty cell `air` in front of the face. Corners: (u-, v-), (u+, v-), (u+, v+), (u-, v+).
+   */
+  function occlusion(air: number[], u: number, v: number): number {
+    let packed = 0
+    const corners = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const
+    corners.forEach(([su, sv], i) => {
+      const side1 = [...air]
+      side1[u]! += su
+      const side2 = [...air]
+      side2[v]! += sv
+      const corner = [...side1]
+      corner[v]! += sv
+      const s1 = solid(get(side1[0]!, side1[1]!, side1[2]!)) ? 1 : 0
+      const s2 = solid(get(side2[0]!, side2[1]!, side2[2]!)) ? 1 : 0
+      const c = solid(get(corner[0]!, corner[1]!, corner[2]!)) ? 1 : 0
+      const level = s1 && s2 ? 0 : 3 - (s1 + s2 + c)
+      packed |= level << (i * 2)
+    })
+    return packed
+  }
 
   for (let d = 0; d < 3; d++) {
     const u = (d + 1) % 3
@@ -34,18 +79,22 @@ export function meshChunk(volume: Uint8Array): ChunkMesh {
     q[0] = q[1] = q[2] = 0
     q[d] = 1
     for (x[d] = -1; x[d]! < CHUNK; x[d]!++) {
-      // Which faces lie between slice x[d] and x[d] + 1, and which way they point.
+      // Which faces lie between slice x[d] and x[d] + 1, which way they point,
+      // and how their corners are occluded. Positive keys face +d, negative -d.
       let n = 0
       for (x[v] = 0; x[v]! < CHUNK; x[v]!++) {
         for (x[u] = 0; x[u]! < CHUNK; x[u]!++, n++) {
-          const a = at(x)
-          const b = volume[padIndex(x[0]! + q[0]!, x[1]! + q[1]!, x[2]! + q[2]!)]!
-          mask[n] =
-            a !== 0 && b === 0 && x[d]! >= 0 ? a : a === 0 && b !== 0 && x[d]! + 1 < CHUNK ? -b : 0
+          const a = get(x[0]!, x[1]!, x[2]!)
+          const ahead = [x[0]! + q[0]!, x[1]! + q[1]!, x[2]! + q[2]!]
+          const b = get(ahead[0]!, ahead[1]!, ahead[2]!)
+          if (a !== 0 && b === 0 && x[d]! >= 0) mask[n] = a | (occlusion(ahead, u, v) << 8)
+          else if (a === 0 && b !== 0 && x[d]! + 1 < CHUNK)
+            mask[n] = -(b | (occlusion([...x], u, v) << 8))
+          else mask[n] = 0
         }
       }
       x[d]!++
-      // Grow each face into the widest, then tallest, rectangle of the same kind.
+      // Grow each face into the widest, then tallest, rectangle of the same key.
       n = 0
       for (let j = 0; j < CHUNK; j++) {
         for (let i = 0; i < CHUNK;) {
@@ -83,8 +132,9 @@ export function meshChunk(volume: Uint8Array): ChunkMesh {
     dv: number[],
     front: boolean,
     d: number,
-    id: number,
+    key: number,
   ): void {
+    const id = key & 0xff
     const base = positions.length / 3
     const corners = [
       [p[0]!, p[1]!, p[2]!],
@@ -92,19 +142,31 @@ export function meshChunk(volume: Uint8Array): ChunkMesh {
       [p[0]! + du[0]! + dv[0]!, p[1]! + du[1]! + dv[1]!, p[2]! + du[2]! + dv[2]!],
       [p[0]! + dv[0]!, p[1]! + dv[1]!, p[2]! + dv[2]!],
     ]
-    const [r, g, b] = COLORS[id] ?? [1, 0, 1]
     const shade = SHADE[front ? d : d + 3]!
-    for (const corner of corners) {
+    const tile = tileFor(id, d === 1 ? (front ? "top" : "bottom") : "side")
+    const ao = [0, 1, 2, 3].map((i) => (key >> (8 + i * 2)) & 3)
+    corners.forEach((corner, i) => {
       positions.push(corner[0]!, corner[1]!, corner[2]!)
-      colors.push(r * shade, g * shade, b * shade)
-    }
-    if (front) indices.push(base, base + 1, base + 2, base, base + 2, base + 3)
-    else indices.push(base, base + 2, base + 1, base, base + 3, base + 2)
+      const light = shade * AO[ao[i]!]!
+      colors.push(light, light, light)
+      // Tops tile on x/z; sides tile with v up the y axis, so a texture's top row is the block's top.
+      if (d === 1) uvs.push(corner[0]!, corner[2]!)
+      else uvs.push(d === 0 ? corner[2]! : corner[0]!, corner[1]!)
+      tiles.push(tile)
+    })
+    // Split along the diagonal whose corners are closer in light, or the
+    // occlusion gradient shows the two triangles (0fps "flip" rule).
+    const flip = ao[0]! + ao[2]! < ao[1]! + ao[3]!
+    const tri = flip ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3]
+    const order = front ? tri : [tri[0]!, tri[2]!, tri[1]!, tri[3]!, tri[5]!, tri[4]!]
+    for (const k of order) indices.push(base + k)
   }
 
   return {
     positions: new Float32Array(positions),
     colors: new Float32Array(colors),
+    uvs: new Float32Array(uvs),
+    tiles: new Float32Array(tiles),
     indices: new Uint32Array(indices),
     triangles: indices.length / 3,
   }
