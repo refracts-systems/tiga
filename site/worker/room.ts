@@ -53,6 +53,8 @@ export interface Store {
   /** Replace everything with one snapshot. */
   compact(snapshot: Uint8Array): void
   clear(day: string): void
+  /** Bytes of the snapshot and update rows, read without loading the doc. */
+  storedBytes(): number
 }
 
 export interface Host {
@@ -66,8 +68,38 @@ export interface Host {
 export interface RoomStats {
   players: number
   spectators: number
-  editedBlocks: number
-  docBytes: number
+  /** Blocks that differ from the seed; null while the doc is not loaded (a room that just woke). */
+  editedBlocks: number | null
+  /** Block edits in the last minute. Kept in memory, so it restarts at 0 when the object is evicted. */
+  editsPerMinute: number
+  storedBytes: number
+}
+
+/** Counts events in a sliding minute, in one-second buckets. */
+export class MinuteRate {
+  #buckets = new Uint32Array(60)
+  #second = 0
+
+  add(now: number, count = 1): void {
+    this.#advance(now)
+    this.#buckets[this.#second % 60]! += count
+  }
+
+  total(now: number): number {
+    this.#advance(now)
+    let sum = 0
+    for (const n of this.#buckets) sum += n
+    return sum
+  }
+
+  #advance(now: number): void {
+    const second = Math.floor(now / 1000)
+    if (second <= this.#second) return
+    // Clear the buckets that the minute moved past since the last call.
+    for (let s = Math.max(this.#second + 1, second - 59); s <= second; s++)
+      this.#buckets[s % 60] = 0
+    this.#second = second
+  }
 }
 
 const day = (now: number): string => new Date(now).toISOString().slice(0, 10)
@@ -80,6 +112,7 @@ export class Room {
   #rows = 0
   #flushAt: number | undefined
   #bans = new Map<string, number>()
+  #rate = new MinuteRate()
 
   constructor(
     readonly name: RoomName,
@@ -111,8 +144,9 @@ export class Room {
     return {
       players: conns.filter((c) => c.attachment.role === "player").length,
       spectators: conns.filter((c) => c.attachment.role === "spectator").length,
-      editedBlocks: this.#doc ? this.#edited : -1,
-      docBytes: this.#doc ? this.#doc.export({ mode: "snapshot" }).byteLength : -1,
+      editedBlocks: this.#doc ? this.#edited : null,
+      editsPerMinute: this.#rate.total(this.host.now()),
+      storedBytes: this.store.storedBytes(),
     }
   }
 
@@ -297,6 +331,7 @@ export class Room {
       chunk.set(key, id)
     }
     doc.commit()
+    this.#rate.add(this.host.now(), edits.length)
     if (this.#edited > LIMITS.editedBlocks) {
       this.reset(
         `The world reached ${LIMITS.editedBlocks} edited blocks and went back to its seed.`,

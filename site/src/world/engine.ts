@@ -99,6 +99,12 @@ export class VoxelWorld {
     | undefined
   /** A chunk left the streaming radius. */
   onUnload: ((key: string) => void) | undefined
+  /**
+   * A loaded chunk's blocks changed ("dirty"), its greedy mesh was rebuilt
+   * ("meshed"), or the virtualized path took it over ("resident"). The
+   * benchmark times edits with it.
+   */
+  onChunk: ((key: string, event: "dirty" | "meshed" | "resident") => void) | undefined
 
   #camera: PerspectiveCamera
   #material: Material
@@ -150,6 +156,14 @@ export class VoxelWorld {
     this.#moved = false
     const p = this.#camera.position
     return { x: p.x, y: p.y, z: p.z, yaw: this.yaw, pitch: this.pitch }
+  }
+
+  /** Put the camera at a pose, as the benchmark's scripted flights do. Set `flying` first. */
+  place(pose: Pose): void {
+    this.#camera.position.set(pose.x, pose.y, pose.z)
+    this.yaw = pose.yaw
+    this.pitch = pose.pitch
+    this.#moved = true
   }
 
   look(dx: number, dy: number): void {
@@ -455,6 +469,7 @@ export class VoxelWorld {
     const chunk = this.#chunks.get(key)
     if (!chunk) return
     chunk.resident = resident
+    if (resident) this.onChunk?.(key, "resident")
     if (chunk.mesh) chunk.mesh.visible = !(this.#virtual && resident)
   }
 
@@ -480,6 +495,7 @@ export class VoxelWorld {
     if (chunk && !chunk.dirty) {
       chunk.dirty = true
       this.#queue.unshift(chunk)
+      this.onChunk?.(chunk.key, "dirty")
     } else if (!chunk && this.#edits.has(key3(cx, cy, cz))) {
       // An edit in a chunk that had no surface (a tower in the sky): stream it in.
       this.#center = ""
@@ -539,6 +555,7 @@ export class VoxelWorld {
       chunk.mesh = undefined
     }
     chunk.triangles = built.triangles
+    this.onChunk?.(chunk.key, "meshed")
     if (built.triangles === 0) return
     const geometry = new BufferGeometry()
     geometry.setAttribute("position", new BufferAttribute(built.positions, 3))
