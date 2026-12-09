@@ -1,14 +1,22 @@
-import { defineConfig } from "cf/config"
+import { bindings, defineConfig, exports } from "cf/config"
 
-// tiga.rickyraz.com. Stage 1 serves only static files (the landing page, the
-// docs and the demos from ./dist, see wrangler.config.ts), so no request runs
-// Worker code or bills a Durable Object. The multiplayer room adds the Worker
-// entry, the WorldRoom Durable Object and its rate limits; the deploy to the
-// custom domain adds a fetch trigger on the rickyraz.com zone.
+// tiga.rickyraz.com: static files from ./dist (see wrangler.config.ts) and,
+// under /api/*, the Worker in ./worker with four WorldRoom Durable Objects.
+// The cost limits live in worker/protocol.ts (LIMITS) and worker/index.ts.
 export default defineConfig({
   worker: {
     name: "solid-tiga-site",
     compatibilityDate: "2026-11-15",
-    assets: { notFoundHandling: "404-page" },
+    entrypoint: "./worker/index.ts",
+    assets: { notFoundHandling: "404-page", runWorkerFirst: ["/api/*"] },
+    env: {
+      ASSETS: bindings.assets(),
+      ROOM: bindings.durableObject({ worker: "solid-tiga-site", exportName: "WorldRoom" }),
+      // Checked in the Worker before a socket reaches a Durable Object. The
+      // namespace ids must differ from other Workers on the account (rickyraz-site
+      // uses 1001 and 1002), or they share counters.
+      CONNECT_LIMIT: bindings.rateLimit({ namespace: "2101", simple: { limit: 10, period: 60 } }),
+    },
+    exports: { WorldRoom: exports.durableObject({ storage: "sqlite" }) },
   },
 })

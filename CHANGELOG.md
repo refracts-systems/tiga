@@ -15,6 +15,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `site/`: the docs site for tiga.rickyraz.com. The docs pages are built from `docs/*.md`, the
   package READMEs and this file, so the repo stays the one source; the landing page and
   `examples/demos` (at `/demos/`) ship with them. Deployed with `cf` from a local machine.
+- The site's live block world: multiplayer through four `WorldRoom` Durable Objects that keep
+  the edits in a Loro document, with hard limits on rooms, players, message rates, storage
+  writes and session length (`site/README.md`).
 
 ## 0.1.0-beta.1 (2026-12-08)
 

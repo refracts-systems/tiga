@@ -2,7 +2,7 @@
 // and the docs in the middle of the page below.
 import { For } from "solid-js"
 import { Install } from "./install.jsx"
-import { WorldPreview } from "./world-preview.jsx"
+import { World } from "../world/world.jsx"
 
 const docs = [
   {
@@ -71,7 +71,7 @@ export function Landing() {
             WebGPU.
           </p>
         </div>
-        <WorldPreview />
+        <World />
       </section>
 
       <section class="measure">

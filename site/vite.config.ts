@@ -12,6 +12,11 @@ const config: UserConfig = defineConfig({
     chunkSizeWarningLimit: 1500,
     rollupOptions: { input: { index: resolve(SITE, "index.html") } },
   },
-  server: { port: 5210, strictPort: true },
+  // In dev, /api/* (the room WebSockets) goes to `wrangler dev` on 8790.
+  server: {
+    port: 5210,
+    strictPort: true,
+    proxy: { "/api": { target: "http://localhost:8790", ws: true } },
+  },
 })
 export default config

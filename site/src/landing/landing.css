@@ -91,15 +91,6 @@
 .world-view canvas {
   display: block;
 }
-.soon {
-  position: absolute;
-  font-family: var(--body);
-  left: 12px;
-  bottom: 4px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
 .no-gpu {
   display: flex;
   flex-direction: column;
@@ -192,4 +183,116 @@
   .cards {
     grid-template-columns: 1fr;
   }
+}
+
+/* The live world's overlays. */
+.world-view {
+  user-select: none;
+}
+.hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 6px 10px;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+  background: rgb(14 16 20 / 72%);
+  border: 2px solid rgb(255 255 255 / 12%);
+  pointer-events: none;
+}
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  pointer-events: none;
+  background:
+    linear-gradient(#fff, #fff) center / 2px 100% no-repeat,
+    linear-gradient(#fff, #fff) center / 100% 2px no-repeat;
+  mix-blend-mode: difference;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(14 16 20 / 35%);
+}
+.overlay .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 440px;
+  padding: 20px 24px;
+  text-align: center;
+}
+.overlay select {
+  padding: 4px 8px;
+  color: var(--text);
+  font: inherit;
+  background: var(--panel-2);
+  border: 2px solid var(--line);
+}
+.play {
+  min-width: 160px;
+  padding: 10px 24px;
+  color: var(--bg);
+  font: 700 22px/1 var(--title);
+  letter-spacing: 2px;
+  cursor: pointer;
+  background: var(--grass);
+  border: 2px solid color-mix(in srgb, var(--grass) 60%, black);
+  box-shadow:
+    inset -3px -3px 0 rgb(0 0 0 / 25%),
+    inset 3px 3px 0 rgb(255 255 255 / 30%);
+}
+.play:disabled {
+  opacity: 0.6;
+}
+.keys {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.reason {
+  margin: 0;
+  color: var(--gold);
+  font-size: 14px;
+}
+.notice {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  padding: 6px 12px;
+  color: var(--bg);
+  font-weight: 700;
+  background: var(--gold);
+  transform: translateX(-50%);
+}
+.hotbar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  gap: 4px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.hotbar .slot {
+  display: grid;
+  place-items: end start;
+  width: 34px;
+  height: 34px;
+  padding: 2px 4px;
+  color: #fff;
+  font: 700 11px/1 var(--mono);
+  text-shadow: 0 1px 0 #000;
+  border: 3px solid rgb(14 16 20 / 75%);
+}
+.hotbar .slot.on {
+  border-color: #fff;
 }
