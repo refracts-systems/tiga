@@ -135,6 +135,15 @@ unless a benchmark forces a break.
 - [x] Same scenes in Tiga and R3F, side by side — dual Vite app; paste browser JSON into results
 - [x] Exit check: published benchmark table in [`benchmarks/results/SUMMARY.md`](../benchmarks/results/SUMMARY.md)
 
+## 0.1 release items (rc)
+
+- [x] Releases from CI: a pushed version tag publishes every package with npm trusted publishing
+      and provenance, and creates the GitHub release (`.github/workflows/release.yml`,
+      [releasing](releasing.md))
+- [ ] Docs site with live demos
+- [x] `llms.txt`
+- [x] Changelog
+
 ## Phase 2 notes
 
 Lessons from running the demos in a browser, for `<Canvas>`:

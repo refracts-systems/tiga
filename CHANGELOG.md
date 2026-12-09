@@ -2,6 +2,17 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### Repo
+
+- Releases publish from CI: pushing a tag such as `v0.1.0-beta.2` runs
+  `.github/workflows/release.yml`, which checks the tag against every package version, runs
+  the CI checks, publishes to npm with trusted publishing and provenance (no token), and creates
+  the GitHub release from this file. See `docs/releasing.md`.
+- Benchmarks: Tiga and R3F on the same WebGPU backend (`r3f.html?backend=webgpu`), production
+  preview scripts, CPU time per frame, and a Dawn frame split that draws the whole grid.
+
 ## 0.1.0-beta.1 (2026-12-08)
 
 Phase 3 measurement: Dawn scale / raycast / instancing benches, Tiga vs R3F Vite compare app,
