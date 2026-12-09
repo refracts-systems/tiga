@@ -96,6 +96,8 @@ export interface VirtualStats {
   drawnB: number
   /** Clusters that passed LOD and frustum but were hidden behind the Hi-Z pyramid. */
   occluded: number
+  /** Triangles of the clusters drawn in both phases. */
+  triangles: number
 }
 
 /**
@@ -199,7 +201,10 @@ export class VirtualGeometry {
       atomicStore(argsA.element(1), uint(0))
       atomicStore(argsB.element(1), uint(0))
       atomicStore(counters.element(0), uint(0))
+      atomicStore(counters.element(1), uint(0))
     })().compute(1)
+    const clusterTriangles = (i: TslNode): TslNode =>
+      uint(this.#clusters.element(i.mul(3).add(2)).w)
 
     const was = storage(this.#was, "uint", slots)
     const listA = storage(this.#listA, "uint", slots)
@@ -211,6 +216,7 @@ export class VirtualGeometry {
         )
         If(keep, () => {
           listA.element(atomicAdd(argsA.element(1), uint(1))).assign(i)
+          atomicAdd(counters.element(1), clusterTriangles(i))
         })
       })
     })().compute(slots, [64])
@@ -286,6 +292,7 @@ export class VirtualGeometry {
       drawnA: new Uint32Array(a)[1]!,
       drawnB: new Uint32Array(b)[1]!,
       occluded: new Uint32Array(c)[0]!,
+      triangles: new Uint32Array(c)[1]!,
     }
   }
 
@@ -380,6 +387,7 @@ export class VirtualGeometry {
         const visible = candidate.and(hidden.not())
         If(visible.and(was.element(i).equal(uint(0))), () => {
           listB.element(atomicAdd(argsB.element(1), uint(1))).assign(i)
+          atomicAdd(counters.element(1), uint(clusters.element(i.mul(3).add(2)).w))
         })
         If(candidate.and(hidden), () => {
           atomicAdd(counters.element(0), uint(1))

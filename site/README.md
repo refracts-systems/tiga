@@ -9,6 +9,11 @@ the demos. Private; never published to npm.
   generated `site/docs/`. Links between them become site links; links to other repo files go
   to GitHub.
 - `pnpm build` also builds `examples/demos` into `dist/demos/`.
+- `src/world/scenarios.ts`, `bench.ts`, `measure.ts`: the five benchmark scenarios behind the
+  world's Benchmark buttons. Each run ends in a JSON report (Copy / Save). Cold Join reloads the
+  page with `?bench=cold-join` and measures from navigation start.
+  `stress.jsx` is the Tiga Stress scene: the same work through Tiga JSX and through plain
+  three.js calls, run entirely in the page.
 - `src/world/`: the live block world. The terrain comes from a seed on each client; only edits
   travel. Loro (`net.ts`) loads when the visitor presses Play.
 - `worker/`: the Worker and the `WorldRoom` Durable Object. `room.ts` holds every rule and
@@ -58,7 +63,15 @@ the bill bounded:
    - edits written once per 2 s in one row, compacted to a snapshot every 100 rows;
    - 50 000 edited blocks per room, then a reset; a new UTC day also resets;
    - sessions end after 3 idle minutes or 30 minutes; a hidden tab closes its socket after 30 s;
-   - WebSocket hibernation and auto-answered heartbeats, so a quiet room bills no duration.
+   - WebSocket hibernation and auto-answered heartbeats, so a quiet room bills no duration. The
+     heartbeat runs every 5 s and doubles as the HUD's round-trip time: 0.2 messages a second per
+     player, next to 5 poses;
+   - `GET /api/stats` asks the four rooms for their numbers at most once per 10 s: from the edge
+     cache on the custom domain, and from a copy inside the Worker isolate elsewhere. Reading
+     the numbers never loads a room's doc;
+   - the benchmark scenarios run their simulated editors in the browser, with no traffic to the
+     room. Only Reconnect uses the room: a second socket from the same tab places about 240
+     blocks at 4 messages a second, then removes them.
 
    Worst case, four full rooms around the clock for a month, is about 50 M billed requests and
    1.3 M GB-s: under $20 on top of the plan. Normal use stays inside the included amounts.

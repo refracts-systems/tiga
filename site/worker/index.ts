@@ -2,13 +2,15 @@
 // by Workers assets without running this code; only /api/* reaches it
 // (runWorkerFirst in cloudflare.config.ts).
 //
+// GET /api/stats answers with each room's numbers, cached for 10 seconds.
+//
 // GET /api/room/<name> upgrades to a WebSocket in one of the four WorldRoom
 // Durable Objects. The checks below run before a request can reach (and be
 // billed to) a Durable Object: a fixed room list, the page's own origin, and a
 // per-IP connection limit.
 import { DurableObject } from "cloudflare:workers"
-import { isRoom, type RoomName } from "./protocol.ts"
-import { Room, type Attachment, type Conn, type Store } from "./room.ts"
+import { isRoom, ROOMS, type RoomName } from "./protocol.ts"
+import { Room, type Attachment, type Conn, type RoomStats, type Store } from "./room.ts"
 
 interface Env {
   ROOM: DurableObjectNamespace<WorldRoom>
@@ -29,9 +31,46 @@ function allowedOrigin(request: Request): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1"
 }
 
+/** Seconds a stats answer is reused, at the edge and inside this isolate. */
+const STATS_TTL = 10
+
+export interface SiteStats {
+  at: string
+  rooms: Array<{ name: RoomName } & RoomStats>
+}
+
+// The Cache API only works on a custom domain; on workers.dev and in
+// `wrangler dev` this copy is what stops every request from waking four rooms.
+let statsMemo: { until: number; body: string } | undefined
+
+async function siteStats(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "GET") return json(405, { error: "GET only" })
+  const now = Date.now()
+  const headers = {
+    "content-type": "application/json",
+    "cache-control": `public, max-age=${STATS_TTL}`,
+    "access-control-allow-origin": "*",
+  }
+  if (statsMemo && statsMemo.until > now) return new Response(statsMemo.body, { headers })
+  // One cache key whatever the query string, so ?x=1 cannot skip the cache.
+  const key = new Request(new URL("/api/stats", request.url).toString())
+  const cache = (caches as unknown as { default: Cache }).default
+  const cached = await cache.match(key)
+  if (cached) return cached
+  const rooms = await Promise.all(
+    ROOMS.map(async (name) => ({ name, ...(await env.ROOM.getByName(name).stats(name)) })),
+  )
+  const body = JSON.stringify({ at: new Date(now).toISOString(), rooms } satisfies SiteStats)
+  statsMemo = { until: now + STATS_TTL * 1000, body }
+  const response = new Response(body, { headers })
+  await cache.put(key, response.clone())
+  return response
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    if (url.pathname === "/api/stats") return siteStats(request, env)
     const match = /^\/api\/room\/([^/]+)$/.exec(url.pathname)
     if (!match)
       return url.pathname.startsWith("/api/")
@@ -91,6 +130,11 @@ export class WorldRoom extends DurableObject<Env> {
       },
     })
     return this.#room
+  }
+
+  /** The room's numbers, without loading its doc. */
+  stats(name: RoomName): RoomStats {
+    return this.room(name).stats()
   }
 
   override async fetch(request: Request): Promise<Response> {
@@ -184,6 +228,14 @@ function sqlStore(sql: SqlStorage): Store {
       for (let at = 0, part = 0; at < snapshot.byteLength; at += PART, part++) {
         sql.exec("INSERT INTO snapshot VALUES (?, ?)", part, snapshot.subarray(at, at + PART))
       }
+    },
+    storedBytes() {
+      const row = sql
+        .exec<{ n: number | null }>(
+          "SELECT (SELECT coalesce(sum(length(bytes)), 0) FROM snapshot) + (SELECT coalesce(sum(length(bytes)), 0) FROM updates) AS n",
+        )
+        .toArray()[0]
+      return row?.n ?? 0
     },
     clear(day) {
       sql.exec("DELETE FROM updates")

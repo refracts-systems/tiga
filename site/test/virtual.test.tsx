@@ -139,12 +139,15 @@ describe("virtualized geometry", { timeout: 300_000 }, () => {
       new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
       cam.coordinateSystem,
     )
-    const expected = selectClusters(arena, {
+    const selected = selectClusters(arena, {
       eye: [cam.position.x, cam.position.y, cam.position.z],
       planes: frustum.planes.map((p) => [p.normal.x, p.normal.y, p.normal.z, p.constant] as const),
       pixelScale: SIZE / (2 * Math.tan((60 * Math.PI) / 360)),
       threshold: 1,
-    }).length
+    })
+    const expected = selected.length
+    const data = arena.clusters.array as Float32Array
+    const expectedTriangles = selected.reduce((n, slot) => n + data[slot * 12 + 11]!, 0)
 
     const plain = new VirtualGeometry(arena)
     plain.occlusion = false
@@ -152,6 +155,9 @@ describe("virtualized geometry", { timeout: 300_000 }, () => {
     plain.dispose()
     expect(off.stats!.drawnB).toBe(0)
     expect(Math.abs(off.stats!.drawnA - expected)).toBeLessThanOrEqual(Math.ceil(expected * 0.02))
+    expect(Math.abs(off.stats!.triangles - expectedTriangles)).toBeLessThanOrEqual(
+      Math.ceil(expectedTriangles * 0.02),
+    )
     const offMatch = compare(off.out, reference)
 
     const culled = new VirtualGeometry(arena)

@@ -32,6 +32,8 @@ export interface NetEvents {
   pose(id: number, pose: Pose): void
   leave(id: number): void
   notice(notice: Notice): void
+  /** The first update or snapshot after a (re)connect: what catching up took. */
+  synced?(sync: { ms: number; bytes: number; snapshot: boolean }): void
 }
 
 export interface Traffic {
@@ -43,6 +45,15 @@ export interface Traffic {
 
 let loro: Promise<unknown> | undefined
 
+/** Loro's wasm, loaded once. The benchmark's simulated editors use it without a room. */
+export function loadLoro(): Promise<unknown> {
+  loro ??= init({ module_or_path: wasmUrl })
+  return loro
+}
+
+/** Heartbeats double as round-trip probes; the room answers them without waking. */
+const PING_MS = 5_000
+
 export class Net {
   doc: LoroDoc = new LoroDoc()
   traffic: Traffic = { bytesIn: 0, bytesOut: 0, messagesIn: 0, messagesOut: 0 }
@@ -53,6 +64,10 @@ export class Net {
   #heartbeat: ReturnType<typeof setInterval> | undefined
   #wanted = false
   #unsubscribe: (() => void) | undefined
+  /** Last heartbeat round trip, milliseconds. */
+  rtt: number | undefined
+  #pingAt = 0
+  #syncFrom: { at: number; bytes: number } | undefined
 
   private constructor(
     readonly room: RoomName,
@@ -62,8 +77,7 @@ export class Net {
   }
 
   static async join(room: RoomName, on: NetEvents): Promise<Net> {
-    loro ??= init({ module_or_path: wasmUrl })
-    await loro
+    await loadLoro()
     const net = new Net(room, on)
     net.#subscribe()
     net.connect()
@@ -82,16 +96,18 @@ export class Net {
       this.on.status("open")
       // What this tab already has, so a reconnect only downloads the difference.
       const version = this.doc.oplogVersion().encode()
+      this.#syncFrom = { at: performance.now(), bytes: this.traffic.bytesIn }
+      this.#ping(ws)
       this.#send(frame(Kind.Hello, this.doc.oplogVersion().length() > 0 ? version : undefined))
       // Heartbeats keep proxies from closing an idle socket; the room answers
       // them without waking up (setWebSocketAutoResponse).
-      this.#heartbeat = setInterval(
-        () => ws.readyState === WebSocket.OPEN && ws.send("ping"),
-        25_000,
-      )
+      this.#heartbeat = setInterval(() => this.#ping(ws), PING_MS)
     })
     ws.addEventListener("message", (event) => {
-      if (typeof event.data === "string") return
+      if (typeof event.data === "string") {
+        if (event.data === "pong" && this.#pingAt) this.rtt = performance.now() - this.#pingAt
+        return
+      }
       const data = new Uint8Array(event.data as ArrayBuffer)
       this.traffic.bytesIn += data.byteLength
       this.traffic.messagesIn++
@@ -135,6 +151,23 @@ export class Net {
     }
   }
 
+  #ping(ws: WebSocket): void {
+    if (ws.readyState !== WebSocket.OPEN) return
+    this.#pingAt = performance.now()
+    ws.send("ping")
+  }
+
+  #synced(snapshot: boolean): void {
+    const from = this.#syncFrom
+    if (!from) return
+    this.#syncFrom = undefined
+    this.on.synced?.({
+      ms: performance.now() - from.at,
+      bytes: this.traffic.bytesIn - from.bytes,
+      snapshot,
+    })
+  }
+
   #send(message: Uint8Array): void {
     if (!this.#ws || this.#ws.readyState !== WebSocket.OPEN) return
     this.#ws.send(message)
@@ -149,13 +182,14 @@ export class Net {
         return this.on.welcome(decodeJson<Welcome>(body))
       case Kind.Update:
         this.doc.import(body)
-        return
+        return this.#synced(false)
       case Kind.Snapshot: {
         this.#unsubscribe?.()
         this.doc = new LoroDoc()
         this.doc.import(body)
         this.#subscribe()
-        return this.on.replaced(blocksOf(this.doc))
+        this.on.replaced(blocksOf(this.doc))
+        return this.#synced(true)
       }
       case Kind.PeerPose: {
         const { id, pose } = decodePeerPose(data)
@@ -203,7 +237,7 @@ export class Net {
   }
 }
 
-function blocksOf(
+export function blocksOf(
   doc: LoroDoc,
 ): Array<{ chunk: [number, number, number]; index: number; id: number }> {
   const all: Array<{ chunk: [number, number, number]; index: number; id: number }> = []

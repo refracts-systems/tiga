@@ -193,13 +193,87 @@
   position: absolute;
   top: 10px;
   left: 10px;
-  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 300px;
+  padding: 10px;
   color: #fff;
-  font-size: 13px;
-  line-height: 1.5;
-  background: rgb(14 16 20 / 72%);
-  border: 2px solid rgb(255 255 255 / 12%);
+  font-size: 12px;
+  line-height: 1.4;
+  background: rgb(14 16 20 / 62%);
+  backdrop-filter: blur(6px);
+  border: 2px solid rgb(255 255 255 / 10%);
   pointer-events: none;
+}
+.hud.open {
+  width: 360px;
+}
+.hud-room {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.hud-room span {
+  overflow: hidden;
+  color: rgb(255 255 255 / 70%);
+  text-overflow: ellipsis;
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--muted);
+}
+.dot.open {
+  background: var(--grass);
+}
+.dot.connecting,
+.dot.loading {
+  background: var(--gold);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.tiles > div {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px;
+  background: rgb(255 255 255 / 6%);
+}
+.tiles b {
+  font-size: 17px;
+  line-height: 1.2;
+}
+.tiles small {
+  overflow: hidden;
+  color: rgb(255 255 255 / 60%);
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tiles .warn b {
+  color: var(--gold);
+}
+.hud-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 11px;
+}
+.hud-details dt {
+  color: rgb(255 255 255 / 55%);
+}
+.hud-details dd {
+  margin: 0;
+}
+.hud-hint {
+  color: rgb(255 255 255 / 40%);
+  font-size: 10px;
 }
 .crosshair {
   position: absolute;
@@ -295,4 +369,82 @@
 }
 .hotbar .slot.on {
   border-color: #fff;
+}
+
+/* Benchmark scenarios, in the world's overlay. */
+.bench {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+.bench > span {
+  width: 100%;
+  color: var(--muted);
+}
+.bench button,
+.bench-actions button,
+.bench-cancel {
+  padding: 4px 10px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  background: var(--panel-2);
+  border: 2px solid var(--line);
+}
+.bench-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  font: 12px/1.4 var(--mono);
+  text-align: left;
+}
+.bench-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.bench-running {
+  color: var(--gold);
+}
+.bench-cancel {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+.rooms-live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.rooms-live li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: 13px;
+  background: var(--panel-2);
+  border: 2px solid var(--line);
+}
+.rooms-live i {
+  width: 8px;
+  height: 8px;
+  background: var(--line);
+}
+.rooms-live li.live i {
+  background: var(--grass);
+}
+.rooms-live b {
+  font: 600 13px var(--mono);
+}
+.rooms-live span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }

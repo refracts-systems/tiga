@@ -12,7 +12,7 @@ import {
   type BlockEdit,
   type Welcome,
 } from "../worker/protocol.ts"
-import { Room, type Attachment, type Conn, type Store } from "../worker/room.ts"
+import { MinuteRate, Room, type Attachment, type Conn, type Store } from "../worker/room.ts"
 
 class FakeConn implements Conn {
   sent: Uint8Array[] = []
@@ -49,6 +49,9 @@ class MemoryStore implements Store {
     this.snapshot = snapshot
     this.updates = []
     this.writes++
+  }
+  storedBytes(): number {
+    return (this.snapshot?.byteLength ?? 0) + this.updates.reduce((n, u) => n + u.byteLength, 0)
   }
   clear(day: string): void {
     this.snapshot = undefined
@@ -266,7 +269,7 @@ describe("room", () => {
       conns: () => [],
       schedule: () => {},
     })
-    expect(tomorrow.stats().editedBlocks).toBe(-1)
+    expect(tomorrow.stats().editedBlocks).toBeNull()
     expect(tomorrow.doc.toJSON()).toEqual({})
   })
 
@@ -276,5 +279,43 @@ describe("room", () => {
     tick(LIMITS.sessionMs + 1)
     room.alarm()
     expect(a.closedWith?.code).toBe(Close.SessionOver)
+  })
+
+  it("reports stats without loading the doc", () => {
+    const { room, store, join, tick } = setup()
+    const a = join()
+    room.message(a, encodeEdits([edit(1, 1, 1, 1), edit(2, 1, 1, 1)]))
+    tick(1000)
+    room.message(a, encodeEdits([edit(3, 1, 1, 1)]))
+    room.flush()
+    expect(room.stats()).toMatchObject({ players: 1, editedBlocks: 3, editsPerMinute: 3 })
+    expect(room.stats().storedBytes).toBeGreaterThan(0)
+    tick(61_000)
+    expect(room.stats().editsPerMinute).toBe(0)
+
+    const woken = new Room("world-1", store, {
+      now: () => Date.UTC(2026, 11, 9, 13),
+      conns: () => [],
+      schedule: () => {},
+    })
+    let loads = 0
+    const load = store.load.bind(store)
+    store.load = () => (loads++, load())
+    expect(woken.stats()).toMatchObject({ editedBlocks: null, storedBytes: store.storedBytes() })
+    expect(loads).toBe(0)
+  })
+})
+
+describe("MinuteRate", () => {
+  it("counts a sliding minute", () => {
+    const rate = new MinuteRate()
+    const t = 1_700_000_000_000
+    rate.add(t, 5)
+    rate.add(t + 30_000, 2)
+    expect(rate.total(t + 59_000)).toBe(7)
+    expect(rate.total(t + 60_000)).toBe(2)
+    expect(rate.total(t + 90_000)).toBe(0)
+    rate.add(t + 10 * 60_000)
+    expect(rate.total(t + 10 * 60_000)).toBe(1)
   })
 })
