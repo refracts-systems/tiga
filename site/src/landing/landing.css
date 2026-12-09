@@ -7,17 +7,67 @@
 .hero h1 {
   margin: 0 0 12px;
   color: var(--grass);
-  font: clamp(20px, 3.2vw, 34px) / 1.45 var(--title);
+  font: 700 clamp(32px, 5vw, 56px) / 1.1 var(--title);
 }
 .hero p {
   color: var(--muted);
   font-size: 19px;
 }
 .install {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
   margin: 16px 0 0;
-  padding: 10px 16px;
-  font-size: 15px;
+  padding: 8px 8px 8px 16px;
+  font: 15px/1.5 var(--mono);
+  text-align: left;
+  border-color: color-mix(in srgb, var(--gold) 45%, var(--line));
+  box-shadow:
+    inset -3px -3px 0 rgb(0 0 0 / 35%),
+    inset 3px 3px 0 rgb(255 255 255 / 6%),
+    0 0 24px color-mix(in srgb, var(--gold) 18%, transparent);
+}
+.install code {
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: inherit;
+}
+.install .prompt {
+  color: var(--muted);
+  user-select: none;
+}
+.install .tool {
+  color: var(--grass);
+  font-weight: 700;
+}
+.install .verb {
+  color: var(--text);
+}
+.install .pkg {
+  color: var(--sky);
+}
+.install .tag {
+  color: var(--gold);
+}
+.install .copy {
+  flex: none;
+  min-width: 76px;
+  padding: 6px 12px;
+  color: var(--bg);
+  font: 700 14px/1 var(--body);
+  cursor: pointer;
+  background: var(--gold);
+  border: 2px solid color-mix(in srgb, var(--gold) 70%, black);
+  box-shadow:
+    inset -3px -3px 0 rgb(0 0 0 / 25%),
+    inset 3px 3px 0 rgb(255 255 255 / 30%);
+}
+.install .copy:hover {
+  filter: brightness(1.08);
+}
+.install .copy:active {
+  box-shadow: inset 3px 3px 0 rgb(0 0 0 / 25%);
 }
 .world {
   max-width: 1200px;
@@ -27,7 +77,7 @@
 .world-head h2,
 .measure h3 {
   margin: 0;
-  font-family: var(--hud);
+  font-family: var(--body);
 }
 .world-head p {
   max-width: 760px;
@@ -43,7 +93,7 @@
 }
 .soon {
   position: absolute;
-  font-family: var(--hud);
+  font-family: var(--body);
   left: 12px;
   bottom: 4px;
   margin: 0;
@@ -58,7 +108,7 @@
   gap: 8px;
   height: 100%;
   padding: 24px;
-  font-family: var(--hud);
+  font-family: var(--body);
   text-align: center;
 }
 .measure {
@@ -101,8 +151,8 @@
 .docs-grid h2 {
   margin: 0 0 24px;
   color: var(--grass);
-  font: 36px/1.2 var(--title);
-  letter-spacing: 6px;
+  font: 700 48px/1.2 var(--title);
+  letter-spacing: 8px;
 }
 .cards {
   display: grid;

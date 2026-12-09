@@ -1,5 +1,6 @@
-/* Shared by the landing page and the docs: a dark, blocky look. Inter for
-   text, Press Start 2P for titles, Monocraft for the HUD and code (fonts.css). */
+/* Shared by the landing page and the docs: a dark, blocky look. Pixelify Sans
+   for titles, Nunito for text and UI, JetBrains Mono for stats and code
+   (fonts.css). */
 :root {
   color-scheme: dark;
   --bg: #0e1014;
@@ -11,10 +12,10 @@
   --grass: #5fd38d;
   --sky: #8fb3ff;
   --dirt: #c08a5a;
-  --body: "Inter Variable", system-ui, sans-serif;
-  --title: "Press Start 2P", ui-monospace, monospace;
-  --hud: "Monocraft", ui-monospace, monospace;
-  --mono: "Monocraft", ui-monospace, monospace;
+  --gold: #f2c14e;
+  --body: "Nunito Variable", "Quicksand", sans-serif;
+  --title: "Pixelify Sans", system-ui;
+  --mono: "JetBrains Mono Variable", monospace;
   font: 16px/1.65 var(--body);
   background: var(--bg);
   color: var(--text);
@@ -31,6 +32,11 @@ kbd {
   font-family: var(--mono);
   font-size: 0.86em;
 }
+/* Stats, FPS and other numbers that change: fixed-width digits do not jitter. */
+.stat {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
 .bar {
   position: sticky;
   top: 0;
@@ -45,8 +51,8 @@ kbd {
 }
 .bar .brand {
   color: var(--grass);
-  font: 16px/1 var(--title);
-  letter-spacing: 2px;
+  font: 700 24px/1 var(--title);
+  letter-spacing: 3px;
   text-decoration: none;
 }
 .bar nav {
