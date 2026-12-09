@@ -1,6 +1,6 @@
 {
   "name": "@solid-tiga/test",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0",
   "description": "Headless platform adapter and renderTest() for Tiga: render on Dawn in Node, read pixels and GPU counters.",
   "keywords": [
     "dawn",

@@ -10,7 +10,7 @@ a camera and a frame loop, and renders its Tiga JSX children into the scene.
 > `createWebAdapter`. Expect breaking changes.
 
 ```sh
-npm install @solid-tiga/web@next solid-tiga@next
+npm install @solid-tiga/web solid-tiga
 ```
 
 ```tsx

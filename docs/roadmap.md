@@ -29,7 +29,7 @@ not on Tiga.
 | alpha | `0.0.1-alpha.N` | the API still grows and may change in any release                                             | until Phase 2.5 ends                               |
 | beta  | `0.1.0-beta.N`  | the 0.1 API is frozen; bug and performance fixes only, breaking only if a benchmark forces it | Phase 3                                            |
 | rc    | `0.1.0-rc.N`    | ready to ship; bug fixes only                                                                 | the 0.1 release items: docs site, releases from CI |
-| 0.1.0 | `0.1.0`         | published under npm's `latest` tag, replacing the 0.0.0 placeholder                           |                                                    |
+| 0.1.0 | `0.1.0`         | published under npm's `latest` tag, replacing the 0.0.0 placeholder; released 2026-12-09      |                                                    |
 
 Phases 1 and 2 took five days (2026-12-03 to 2026-12-07). Estimates from there, not promises:
 Phase 2.5 in one to two weeks (alpha.4 to alpha.6), Phase 3 in one to three (beta), the release

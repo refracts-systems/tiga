@@ -1,6 +1,6 @@
 # Tiga
 
-> Tiga is a three.js renderer for Solid 2, built on `@solidjs/universal`, WebGPU first. You write three.js scenes as Solid JSX (`<mesh>`, `<boxGeometry>`, `<meshStandardMaterial>`); signals update single three properties with no diffing, and Tiga disposes what it created when it leaves the tree. Beta: 0.1.0-beta.1 is on npm under the `next` tag (`npm install solid-tiga@next`); `solid-tiga@latest` is an empty 0.0.0 placeholder. The 0.1 API is frozen after Phase 3 measurement (`benchmarks/results/SUMMARY.md`). R3F parity: pierced props, `dispose={null}`, `useGraph`, `useLoader` arrays/preload, and `createPortal`.
+> Tiga is a three.js renderer for Solid 2, built on `@solidjs/universal`, WebGPU first. You write three.js scenes as Solid JSX (`<mesh>`, `<boxGeometry>`, `<meshStandardMaterial>`); signals update single three properties with no diffing, and Tiga disposes what it created when it leaves the tree. 0.1.0 is on npm (`npm install solid-tiga`). The 0.1 API is stable: 0.1.x releases fix bugs and performance only (measurements in `benchmarks/results/SUMMARY.md`). R3F parity: pierced props, `dispose={null}`, `useGraph`, `useLoader` arrays/preload, and `createPortal`.
 
 Facts an agent gets wrong without being told:
 
