@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url"
 import { transform } from "@solidjs/compiler"
 import { tiga, tigaSolidOptions, domTagsFor, clashingTags } from "@solid-tiga/vite"
-import { build, createServer, type Rollup } from "vite"
+import { build, createServer, normalizePath, type Rollup } from "vite"
 import { describe, expect, test } from "vitest"
 
 const compile = (code: string, options = {}): string =>
@@ -81,6 +81,83 @@ describe("tigaSolidOptions", () => {
   test("solid options passed by the user win", () => {
     expect(tigaSolidOptions({ solid: { moduleName: "my-tiga" } }).moduleName).toBe("my-tiga")
   })
+
+  test("@solidjs/compiler imports the DOM setProperty from solid-tiga (upstream bug)", () => {
+    // Raw compiler output (2.0.3 and 2.0.4): with generate: "dynamic", the
+    // setProperty that <select value> needs follows the top-level moduleName
+    // instead of the dom renderer's. tiga() rewrites the import. When this
+    // test fails, the compiler is fixed and the rewrite can go.
+    const out = compile(`const A = () => <select value={v()} />`)
+    expect(out).toMatch(/import \{ setProperty as [\w$]+ \} from "solid-tiga"/)
+  })
+})
+
+// Serves `code` as /case.jsx and returns it as tiga()'s plugins leave it,
+// before Vite rewrites the import specifiers.
+const transformWithTiga = async (code: string, options = {}): Promise<string> => {
+  const id = normalizePath(`${fixture}/case.jsx`)
+  let out = ""
+  const server = await createServer({
+    root: fixture,
+    configFile: false,
+    logLevel: "silent",
+    plugins: [
+      tiga(options),
+      {
+        name: "case",
+        enforce: "pre",
+        resolveId: (source) => (source === "/case.jsx" ? id : undefined),
+        load: (path) => (path === id ? code : undefined),
+        transform(result, path) {
+          if (path === id) out = result
+        },
+      },
+    ],
+    resolve: { alias },
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false, ws: false },
+  })
+  try {
+    await server.transformRequest("/case.jsx")
+    return out
+  } finally {
+    await server.close()
+  }
+}
+
+const importsFrom = (code: string, module: string): string[] =>
+  [...code.matchAll(/import \{ (\w+) as [\w$]+ \} from "([^"]+)"/g)]
+    .filter((m) => m[2] === module)
+    .map((m) => m[1] ?? "")
+
+describe("tiga() and reactive DOM properties", () => {
+  const cases = [
+    `<select value={v()} />`,
+    `<select value={v()}><option value={v()} selected={v()}>a</option></select>`,
+    `<input value={v()} />`,
+    `<input checked={v()} />`,
+    `<input defaultValue={v()} />`,
+    `<textarea value={v()} />`,
+    `<option selected={v()} />`,
+    `<><select value={v()} /><mesh position={v()} /></>`,
+  ]
+
+  test.each(cases)("%s imports only names solid-tiga exports", async (jsx) => {
+    const tigaExports = Object.keys(await import("../../tiga/src/index.ts"))
+    const out = await transformWithTiga(`const A = () => ${jsx}`)
+    for (const name of importsFrom(out, "solid-tiga")) expect(tigaExports).toContain(name)
+    expect(importsFrom(out, "@solidjs/web")).toContain("template")
+  })
+
+  test("setProperty comes from @solidjs/web, once, next to Tiga's setProp", async () => {
+    const out = await transformWithTiga(
+      `const A = () => <><select value={v()} /><mesh position={v()} /></>`,
+    )
+    expect(importsFrom(out, "@solidjs/web")).toContain("setProperty")
+    expect(importsFrom(out, "solid-tiga")).not.toContain("setProperty")
+    expect(out.match(/import \{ setProperty as /g)).toHaveLength(1)
+    expect(importsFrom(out, "solid-tiga")).toContain("setProp")
+  })
 })
 
 describe("tiga()", () => {
@@ -105,6 +182,7 @@ describe("tiga()", () => {
     expect(code).toContain(
       '<div class=hud><button>grow</button><svg width=10 height=10><path d="M0 0L10 10">',
     )
+    expect(code).toContain("<select><option value=orange>orange</option>")
     expect(code).toContain('"boxGeometry"')
     expect(code).toContain('"meshBasicMaterial"')
   }, 60_000)

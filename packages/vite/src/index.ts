@@ -70,7 +70,43 @@ export function tiga(options: TigaPluginOptions = {}): Plugin[] {
     }
   }
   const { dom: _dom, domTags: _domTags, tigaTags: _tigaTags, ...rest } = options
-  return solid({ ...rest, solid: tigaSolidOptions(options) })
+  const solidOptions = tigaSolidOptions(options)
+  const plugins = solid({ ...rest, solid: solidOptions })
+  if (solidOptions.generate !== "dynamic" || !solidOptions.moduleName) return plugins
+  return [...plugins, domHelperImports(solidOptions.moduleName)]
+}
+
+// DOM helpers that @solidjs/compiler (2.0.3, 2.0.4) imports from the
+// top-level moduleName under generate: "dynamic" instead of from the dom
+// renderer's. solid-tiga does not export them, so the build fails with
+// MISSING_EXPORT. `<select value={x()}>` is the known case.
+const misroutedDomHelpers = ["setProperty"]
+
+/**
+ * Moves each misrouted DOM helper import to @solidjs/web. The old import is
+ * blanked with spaces of the same length and the new one appended at the end
+ * (imports are hoisted), so no position moves and the source map stays valid.
+ */
+function domHelperImports(moduleName: string): Plugin {
+  const from = JSON.stringify(moduleName).replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const pattern = new RegExp(
+    `^import \\{ (${misroutedDomHelpers.join("|")}) as ([\\w$]+) \\} from ${from};?$`,
+    "gm",
+  )
+  return {
+    name: "solid-tiga:dom-helper-imports",
+    enforce: "pre",
+    transform(code) {
+      if (!code.includes("import { setProperty as ")) return undefined
+      const moved: string[] = []
+      const next = code.replaceAll(pattern, (line, name: string, local: string) => {
+        moved.push(`import { ${name} as ${local} } from "@solidjs/web";`)
+        return " ".repeat(line.length)
+      })
+      if (moved.length === 0) return undefined
+      return { code: `${next}\n${moved.join("\n")}\n`, map: null }
+    },
+  }
 }
 
 export default tiga
