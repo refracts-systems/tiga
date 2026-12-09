@@ -48,6 +48,11 @@ This runs `wrangler build` on `cloudflare.config.ts` and uploads the result with
 `cf deploy --prebuilt`. Static files are served without running the Worker; only `/api/*`
 does.
 
+The Worker answers on the route `tiga.rickyraz.com/*`. The route needs a proxied DNS record in
+the rickyraz.com zone: `AAAA tiga 100::` (a placeholder address; Cloudflare's proxy hands the
+request to the Worker). The zone's browser cache TTL would stretch `/api/stats` to hours, so the
+Worker builds a fresh response with `max-age=10` even on a cache hit.
+
 ## Cost limits
 
 The account is on Workers Paid, where usage past the included amounts is billed. Two layers keep

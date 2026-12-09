@@ -1,4 +1,4 @@
-import { bindings, defineConfig, exports } from "cf/config"
+import { bindings, defineConfig, exports, triggers } from "cf/config"
 
 // tiga.rickyraz.com: static files from ./dist (see wrangler.config.ts) and,
 // under /api/*, the Worker in ./worker with four WorldRoom Durable Objects.
@@ -18,5 +18,7 @@ export default defineConfig({
       CONNECT_LIMIT: bindings.rateLimit({ namespace: "2101", simple: { limit: 10, period: 60 } }),
     },
     exports: { WorldRoom: exports.durableObject({ storage: "sqlite" }) },
+    // Needs a proxied DNS record for tiga in the rickyraz.com zone (AAAA 100::).
+    triggers: [triggers.fetch({ pattern: "tiga.rickyraz.com/*", zone: "rickyraz.com" })],
   },
 })
