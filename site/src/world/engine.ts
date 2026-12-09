@@ -53,6 +53,8 @@ interface Chunk {
   mesh: Mesh | undefined
   dirty: boolean
   triangles: number
+  /** Its cluster DAG is in the GPU arena, so the virtualized path draws it instead. */
+  resident: boolean
 }
 
 interface Avatar {
@@ -64,7 +66,10 @@ export interface WorldStats {
   chunks: number
   meshed: number
   pending: number
+  /** Triangles of the greedy meshes on screen (chunks the virtualized path does not draw). */
   triangles: number
+  /** Chunks drawn by the virtualized path. */
+  resident: number
   edits: number
 }
 
@@ -84,7 +89,14 @@ export class VoxelWorld {
    * over for the cluster DAG; `priority` is higher for chunks nearer the
    * camera. The volume is not used again here, so it may be transferred.
    */
-  onVolume: ((key: string, volume: Uint8Array, priority: () => number) => void) | undefined
+  onVolume:
+    | ((
+        key: string,
+        volume: Uint8Array,
+        priority: () => number,
+        origin: [number, number, number],
+      ) => void)
+    | undefined
   /** A chunk left the streaming radius. */
   onUnload: ((key: string) => void) | undefined
 
@@ -219,15 +231,18 @@ export class VoxelWorld {
   stats(): WorldStats {
     let meshed = 0
     let triangles = 0
+    let resident = 0
     for (const chunk of this.#chunks.values()) {
       if (chunk.mesh) meshed++
-      triangles += chunk.triangles
+      if (chunk.mesh?.visible) triangles += chunk.triangles
+      if (chunk.resident) resident++
     }
     return {
       chunks: this.#chunks.size,
       meshed,
       pending: this.#queue.length,
       triangles,
+      resident,
       edits: this.editCount,
     }
   }
@@ -390,7 +405,16 @@ export class VoxelWorld {
           if (!surface && !this.#edits.has(key)) continue
           wanted.add(key)
           if (!this.#chunks.has(key)) {
-            const chunk: Chunk = { key, cx, cy, cz, mesh: undefined, dirty: true, triangles: 0 }
+            const chunk: Chunk = {
+              key,
+              cx,
+              cy,
+              cz,
+              mesh: undefined,
+              dirty: true,
+              triangles: 0,
+              resident: false,
+            }
             this.#chunks.set(key, chunk)
           }
         }
@@ -411,6 +435,27 @@ export class VoxelWorld {
         this.#columns.delete(key)
     }
     this.#requeue()
+  }
+
+  #virtual = true
+
+  /** Whether resident chunks are left to the virtualized path (V toggles it, to compare). */
+  get virtual(): boolean {
+    return this.#virtual
+  }
+
+  set virtual(on: boolean) {
+    this.#virtual = on
+    for (const chunk of this.#chunks.values())
+      if (chunk.mesh) chunk.mesh.visible = !(on && chunk.resident)
+  }
+
+  /** Mark `key`'s DAG as in (or out of) the GPU arena; its greedy mesh hides while it is in. */
+  setResident(key: string, resident: boolean): void {
+    const chunk = this.#chunks.get(key)
+    if (!chunk) return
+    chunk.resident = resident
+    if (chunk.mesh) chunk.mesh.visible = !(this.#virtual && resident)
   }
 
   /** Build every loaded chunk again, e.g. so a newly set onVolume sees them all. */
@@ -482,7 +527,11 @@ export class VoxelWorld {
     const built = meshChunk(volume)
     if (this.onVolume) {
       const center = new Vector3((chunk.cx + 0.5) * CHUNK, y0 + CHUNK / 2, (chunk.cz + 0.5) * CHUNK)
-      this.onVolume(chunk.key, volume, () => -this.#camera.position.distanceTo(center))
+      this.onVolume(chunk.key, volume, () => -this.#camera.position.distanceTo(center), [
+        chunk.cx * CHUNK,
+        y0,
+        chunk.cz * CHUNK,
+      ])
     }
     if (chunk.mesh) {
       this.group.remove(chunk.mesh)
@@ -502,6 +551,7 @@ export class VoxelWorld {
     mesh.position.set(chunk.cx * CHUNK, y0, chunk.cz * CHUNK)
     mesh.matrixAutoUpdate = false
     mesh.updateMatrix()
+    mesh.visible = !(this.#virtual && chunk.resident)
     chunk.mesh = mesh
     this.group.add(mesh)
   }

@@ -18,8 +18,8 @@
 import { MeshoptClusterizer, MeshoptSimplifier } from "meshoptimizer"
 import type { SourceMesh } from "./source.ts"
 
-export const CLUSTER_VERTICES = 64
-export const CLUSTER_TRIANGLES = 124
+export { CLUSTER_TRIANGLES, CLUSTER_VERTICES } from "./packed.ts"
+import { CLUSTER_TRIANGLES, CLUSTER_VERTICES } from "./packed.ts"
 /** Clusters per group before simplifying. */
 const GROUP = 4
 /** A group that keeps more than this share of its triangles is done: its clusters become roots. */
@@ -37,7 +37,10 @@ export interface DagCluster {
   /** Infinity for a root: nothing coarser replaces it. */
   parentError: number
   parentSphere: Sphere
-  /** Level 0 only: the source triangle data, one entry per triangle. */
+  /**
+   * Level 0 only, one entry per triangle: block id in the low byte, then the
+   * occlusion level (0–3) of its corners in index order, two bits each.
+   */
   triangleData?: Uint16Array
 }
 
@@ -109,20 +112,27 @@ export function buildDag(source: SourceMesh): ClusterDag {
     return { positions, vertexBlock: source.vertexBlock, clusters, sourceTriangles: 0 }
 
   // Welded voxel faces never repeat a vertex triple, so it identifies the source triangle.
-  const dataOf = new Map<string, number>()
+  const sourceOf = new Map<string, number>()
   for (let t = 0; t < triangles; t++) {
     const i = t * 3
-    dataOf.set(
-      triangleKey(source.indices[i]!, source.indices[i + 1]!, source.indices[i + 2]!),
-      source.triangleData[t]!,
-    )
+    sourceOf.set(triangleKey(source.indices[i]!, source.indices[i + 1]!, source.indices[i + 2]!), t)
+  }
+  /** The source data of a triangle, with its corner levels reordered to match the vertex order given. */
+  const dataFor = (a: number, b: number, c: number): number => {
+    const t = sourceOf.get(triangleKey(a, b, c))!
+    const d = source.triangleData[t]!
+    const level = (v: number): number => {
+      const k = [0, 1, 2].find((j) => source.indices[t * 3 + j] === v)!
+      return (d >> (8 + k * 2)) & 3
+    }
+    return (d & 0xff) | (level(a) << 8) | (level(b) << 10) | (level(c) << 12)
   }
 
   let frontier: number[] = []
   for (const indices of clusterize(source.indices, positions)) {
     const data = new Uint16Array(indices.length / 3)
     for (let t = 0; t < data.length; t++) {
-      data[t] = dataOf.get(triangleKey(indices[t * 3]!, indices[t * 3 + 1]!, indices[t * 3 + 2]!))!
+      data[t] = dataFor(indices[t * 3]!, indices[t * 3 + 1]!, indices[t * 3 + 2]!)
     }
     frontier.push(clusters.length)
     clusters.push({

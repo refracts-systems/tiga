@@ -43,3 +43,16 @@ export function tileFor(id: number, face: Face): number {
       return TILE.water
   }
 }
+
+/** Faces in the tile table's order. */
+export const FACES = ["top", "side", "bottom"] as const
+
+/** Block ids the shaders look up; ids at or past this use the last row. */
+export const TABLE_IDS = 16
+
+/** tileFor() for each block id below TABLE_IDS and face, flattened: entry id * 3 + face. */
+export function tileTable(): number[] {
+  const table: number[] = []
+  for (let id = 0; id < TABLE_IDS; id++) for (const face of FACES) table.push(tileFor(id, face))
+  return table
+}
