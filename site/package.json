@@ -1,0 +1,33 @@
+{
+  "name": "@solid-tiga/site",
+  "private": true,
+  "description": "tiga.rickyraz.com: the docs, the demos and the live multiplayer world benchmark.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && pnpm -C ../examples/demos exec vite build --base /demos/ --outDir ../../site/dist/demos --emptyOutDir",
+    "preview": "vite preview",
+    "deploy": "pnpm build && wrangler build --experimental-new-config --experimental-cf-build-output && cf deploy --prebuilt"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource/monocraft": "5.2.2",
+    "@fontsource/press-start-2p": "5.3.1",
+    "@solid-tiga/web": "workspace:*",
+    "@solidjs/universal": "catalog:",
+    "@solidjs/web": "catalog:",
+    "solid-js": "catalog:",
+    "solid-tiga": "workspace:*",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@solid-tiga/vite": "workspace:*",
+    "@solidjs/vite-plugin": "catalog:",
+    "cf": "^1.0.0-rc.1",
+    "github-slugger": "2.0.0",
+    "marked": "18.4.1",
+    "shiki": "4.6.1",
+    "vite": "catalog:",
+    "wrangler": "^4.162.0"
+  }
+}

@@ -1,0 +1,145 @@
+.hero {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 56px 20px 24px;
+  text-align: center;
+}
+.hero h1 {
+  margin: 0 0 12px;
+  color: var(--grass);
+  font: clamp(20px, 3.2vw, 34px) / 1.45 var(--title);
+}
+.hero p {
+  color: var(--muted);
+  font-size: 19px;
+}
+.install {
+  display: inline-block;
+  margin: 16px 0 0;
+  padding: 10px 16px;
+  font-size: 15px;
+}
+.world {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+.world-head h2,
+.measure h3 {
+  margin: 0;
+  font-family: var(--hud);
+}
+.world-head p {
+  max-width: 760px;
+  color: var(--muted);
+}
+.world-view {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.world-view canvas {
+  display: block;
+}
+.soon {
+  position: absolute;
+  font-family: var(--hud);
+  left: 12px;
+  bottom: 4px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.no-gpu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 24px;
+  font-family: var(--hud);
+  text-align: center;
+}
+.measure {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 20px 24px;
+}
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.measure ul {
+  padding-left: 20px;
+}
+.measure li {
+  margin-bottom: 8px;
+}
+.measure table {
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.measure th,
+.measure td {
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 2px solid var(--line);
+}
+.measure th {
+  color: var(--dirt);
+  white-space: nowrap;
+}
+.docs-grid {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 48px 20px;
+  text-align: center;
+}
+.docs-grid h2 {
+  margin: 0 0 24px;
+  color: var(--grass);
+  font: 36px/1.2 var(--title);
+  letter-spacing: 6px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  text-align: left;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+.card:hover {
+  border-color: var(--grass);
+}
+.card span {
+  color: var(--muted);
+  font-size: 15px;
+}
+.more {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.foot {
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+  border-top: 2px solid var(--line);
+}
+@media (max-width: 800px) {
+  .cols,
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}

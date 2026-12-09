@@ -1,0 +1,88 @@
+/* Shared by the landing page and the docs: a dark, blocky look. Inter for
+   text, Press Start 2P for titles, Monocraft for the HUD and code (fonts.css). */
+:root {
+  color-scheme: dark;
+  --bg: #0e1014;
+  --panel: #14161c;
+  --panel-2: #1b1e27;
+  --line: #2a2f3d;
+  --text: #e6e8ee;
+  --muted: #9aa3b5;
+  --grass: #5fd38d;
+  --sky: #8fb3ff;
+  --dirt: #c08a5a;
+  --body: "Inter Variable", system-ui, sans-serif;
+  --title: "Press Start 2P", ui-monospace, monospace;
+  --hud: "Monocraft", ui-monospace, monospace;
+  --mono: "Monocraft", ui-monospace, monospace;
+  font: 16px/1.65 var(--body);
+  background: var(--bg);
+  color: var(--text);
+}
+body {
+  margin: 0;
+}
+a {
+  color: var(--sky);
+}
+code,
+pre,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.86em;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 20px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border-bottom: 2px solid var(--line);
+}
+.bar .brand {
+  color: var(--grass);
+  font: 16px/1 var(--title);
+  letter-spacing: 2px;
+  text-decoration: none;
+}
+.bar nav {
+  display: flex;
+  gap: 18px;
+}
+.bar nav a {
+  color: var(--text);
+  text-decoration: none;
+}
+.bar nav a:hover {
+  color: var(--grass);
+}
+/* Block-edged buttons and panels. */
+.block {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  box-shadow:
+    inset -3px -3px 0 rgb(0 0 0 / 35%),
+    inset 3px 3px 0 rgb(255 255 255 / 6%);
+}
+button.block,
+a.button {
+  display: inline-block;
+  padding: 8px 14px;
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--panel-2);
+  border: 2px solid var(--line);
+  box-shadow:
+    inset -3px -3px 0 rgb(0 0 0 / 35%),
+    inset 3px 3px 0 rgb(255 255 255 / 8%);
+}
+button.block:hover,
+a.button:hover {
+  border-color: var(--grass);
+}

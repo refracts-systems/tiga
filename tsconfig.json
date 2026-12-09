@@ -35,6 +35,9 @@
     "benchmarks/lib",
     "benchmarks/**/*.bench.tsx",
     "scripts",
+    "site/scripts",
+    "site/vite.config.ts",
+    "site/test",
     "vitest.config.ts",
     "vitest.bench.config.ts"
   ]
