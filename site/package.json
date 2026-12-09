@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build && pnpm -C ../examples/demos exec vite build --base /demos/ --outDir ../../site/dist/demos --emptyOutDir",
     "preview": "vite preview",
-    "deploy": "pnpm build && wrangler build --experimental-new-config --experimental-cf-build-output && cf deploy --prebuilt"
+    "deploy": "pnpm build && wrangler build --experimental-new-config --experimental-cf-build-output && cf deploy --prebuilt",
+    "og": "node scripts/og.ts"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "5.3.1",
@@ -29,6 +30,7 @@
     "cf": "^1.0.0-rc.1",
     "github-slugger": "2.0.0",
     "marked": "18.4.1",
+    "sharp": "0.35.5",
     "shiki": "4.6.1",
     "vite": "catalog:",
     "wrangler": "^4.162.0"

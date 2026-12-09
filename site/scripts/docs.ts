@@ -15,6 +15,8 @@ export const SITE: string = resolve(here, "..")
 export const REPO: string = resolve(SITE, "..")
 const OUT = join(SITE, "docs")
 const GITHUB = "https://github.com/refracts-systems/tiga/blob/main/"
+/** The site's origin, for canonical links and social cards. */
+const ORIGIN = "https://tiga.rickyraz.com"
 
 export interface DocPage {
   slug: string
@@ -158,6 +160,23 @@ export function pageDocument(
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escape(page.title)} · Tiga docs</title>
     <meta name="description" content="Tiga, a three.js renderer for Solid 2, WebGPU first: ${escape(page.title)}." />
+    <link rel="canonical" href="${ORIGIN}/docs/${page.slug}/" />
+    <meta name="theme-color" content="#0e1014" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Tiga" />
+    <meta property="og:url" content="${ORIGIN}/docs/${page.slug}/" />
+    <meta property="og:title" content="${escape(page.title)} · Tiga docs" />
+    <meta property="og:description" content="Tiga, a three.js renderer for Solid 2, WebGPU first: ${escape(page.title)}." />
+    <meta property="og:image" content="https://tiga.rickyraz.com/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tiga: three.js for Solid 2, WebGPU first. A voxel island beside the npm install line." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escape(page.title)} · Tiga docs" />
+    <meta name="twitter:description" content="Tiga, a three.js renderer for Solid 2, WebGPU first: ${escape(page.title)}." />
+    <meta name="twitter:image" content="https://tiga.rickyraz.com/og.png" />
+    <meta name="twitter:image:alt" content="Tiga: three.js for Solid 2, WebGPU first. A voxel island beside the npm install line." />
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/fonts.css" />
     <link rel="stylesheet" href="/src/theme.css" />
