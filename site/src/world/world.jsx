@@ -8,12 +8,14 @@ import { Fog, PerspectiveCamera } from "three"
 import { BLOCKS, ROOMS } from "../../worker/protocol.ts"
 import { COLORS, HOTBAR } from "./blocks.ts"
 import { VoxelWorld } from "./engine.ts"
+import { blockMaterial } from "./textures.ts"
 
 const SKY = "#9cc8ef"
 
 function Voxels(props) {
   const { scene } = useThree()
-  scene.fog = new Fog(SKY, 120, 230)
+  // Only the far edge fades, where chunks stream in and out.
+  scene.fog = new Fog(SKY, 170, 225)
   onCleanup(() => (scene.fog = null))
   useFrame(({ delta }) => {
     props.world.update(delta)
@@ -27,7 +29,7 @@ const rgb = ([r, g, b]) => `rgb(${r * 255} ${g * 255} ${b * 255})`
 
 export function World() {
   const camera = new PerspectiveCamera(70, 16 / 9, 0.1, 400)
-  const world = new VoxelWorld(camera)
+  const world = new VoxelWorld(camera, blockMaterial())
   const [net, setNet] = createSignal()
   const [room, setRoom] = createSignal(ROOMS[0])
   const [status, setStatus] = createSignal("offline")
@@ -36,6 +38,7 @@ export function World() {
   const [players, setPlayers] = createSignal(new Set())
   const [locked, setLocked] = createSignal(false)
   const [selected, setSelected] = createSignal(1)
+  const [flying, setFlying] = createSignal(false)
   const [notice, setNotice] = createSignal("")
   const [stats, setStats] = createSignal({
     fps: 0,
@@ -140,6 +143,10 @@ export function World() {
       world.selected = HOTBAR[Number(digit[1]) - 1]
       setSelected(world.selected)
     }
+    if (down && event.code === "KeyF" && !event.repeat) {
+      world.flying = !world.flying
+      setFlying(world.flying)
+    }
     if (event.code === "Space") event.preventDefault()
   }
   const keydown = onKey(true)
@@ -205,6 +212,7 @@ export function World() {
           <Show when={status() === "open"}> · {players().size + 1} online</Show>
         </div>
         <div>
+          {flying() ? "flying · " : ""}
           {stats().fps} fps · {(stats().triangles / 1000).toFixed(0)}k tris · {stats().chunks}{" "}
           chunks
           <Show when={stats().pending > 0}> · {stats().pending} queued</Show>
@@ -241,8 +249,8 @@ export function World() {
               <p class="reason">Disconnected: {reason()}</p>
             </Show>
             <p class="keys">
-              Click to look · WASD fly · Space up · Shift down · Ctrl fast · Left break · Right
-              place · 1–8 or wheel block · Esc release
+              Click to look · WASD walk · Space jump · Shift run · F fly (Space up, Shift down) ·
+              Left break · Right place · 1–8 or wheel block · Esc release
             </p>
             <Show when={role() === "spectator"}>
               <p class="reason">
