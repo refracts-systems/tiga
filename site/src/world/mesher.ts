@@ -34,6 +34,38 @@ const AO = [0.45, 0.62, 0.8, 1]
 /** Water does not cast occlusion, so the shore stays bright. */
 const solid = (id: number): boolean => id !== 0 && id !== 9
 
+/**
+ * Occlusion level (0 boxed in … 3 open) of one face corner, seen from the
+ * empty cell `air` in front of the face; `su` and `sv` (±1) pick the corner
+ * along the face's u and v axes.
+ */
+export function cornerLevel(
+  volume: Uint8Array,
+  air: readonly number[],
+  u: number,
+  v: number,
+  su: number,
+  sv: number,
+): number {
+  const at = (p: number[]): number => (solid(volume[padIndex(p[0]!, p[1]!, p[2]!)]!) ? 1 : 0)
+  const side1 = [...air]
+  side1[u]! += su
+  const side2 = [...air]
+  side2[v]! += sv
+  const corner = [...side1]
+  corner[v]! += sv
+  const s1 = at(side1)
+  const s2 = at(side2)
+  return s1 && s2 ? 0 : 3 - (s1 + s2 + at(corner))
+}
+
+/** The diagonal to split a quad along, given its corner levels in quad order: the 0fps "flip" rule. */
+export function quadTriangles(levels: readonly number[], front: boolean): number[] {
+  const flip = levels[0]! + levels[2]! < levels[1]! + levels[3]!
+  const tri = flip ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3]
+  return front ? tri : [tri[0]!, tri[2]!, tri[1]!, tri[3]!, tri[5]!, tri[4]!]
+}
+
 export function meshChunk(volume: Uint8Array): ChunkMesh {
   const positions: number[] = []
   const colors: number[] = []
@@ -58,17 +90,7 @@ export function meshChunk(volume: Uint8Array): ChunkMesh {
       [-1, 1],
     ] as const
     corners.forEach(([su, sv], i) => {
-      const side1 = [...air]
-      side1[u]! += su
-      const side2 = [...air]
-      side2[v]! += sv
-      const corner = [...side1]
-      corner[v]! += sv
-      const s1 = solid(get(side1[0]!, side1[1]!, side1[2]!)) ? 1 : 0
-      const s2 = solid(get(side2[0]!, side2[1]!, side2[2]!)) ? 1 : 0
-      const c = solid(get(corner[0]!, corner[1]!, corner[2]!)) ? 1 : 0
-      const level = s1 && s2 ? 0 : 3 - (s1 + s2 + c)
-      packed |= level << (i * 2)
+      packed |= cornerLevel(volume, air, u, v, su, sv) << (i * 2)
     })
     return packed
   }
@@ -155,11 +177,8 @@ export function meshChunk(volume: Uint8Array): ChunkMesh {
       tiles.push(tile)
     })
     // Split along the diagonal whose corners are closer in light, or the
-    // occlusion gradient shows the two triangles (0fps "flip" rule).
-    const flip = ao[0]! + ao[2]! < ao[1]! + ao[3]!
-    const tri = flip ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3]
-    const order = front ? tri : [tri[0]!, tri[2]!, tri[1]!, tri[3]!, tri[5]!, tri[4]!]
-    for (const k of order) indices.push(base + k)
+    // occlusion gradient shows the two triangles.
+    for (const k of quadTriangles(ao, front)) indices.push(base + k)
   }
 
   return {

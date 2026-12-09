@@ -79,6 +79,14 @@ export class VoxelWorld {
   selected: number = 1
   canEdit: boolean = false
   onEdit: ((edit: BlockEdit) => void) | undefined
+  /**
+   * Each freshly built chunk volume (padded, as meshChunk reads it), handed
+   * over for the cluster DAG; `priority` is higher for chunks nearer the
+   * camera. The volume is not used again here, so it may be transferred.
+   */
+  onVolume: ((key: string, volume: Uint8Array, priority: () => number) => void) | undefined
+  /** A chunk left the streaming radius. */
+  onUnload: ((key: string) => void) | undefined
 
   #camera: PerspectiveCamera
   #material: Material
@@ -395,12 +403,19 @@ export class VoxelWorld {
         chunk.mesh.geometry.dispose()
       }
       this.#chunks.delete(key)
+      this.onUnload?.(key)
     }
     for (const key of this.#columns.keys()) {
       const [cx, cz] = key.split(",").map(Number) as [number, number]
       if (Math.abs(cx - ccx) > RADIUS + 2 || Math.abs(cz - ccz) > RADIUS + 2)
         this.#columns.delete(key)
     }
+    this.#requeue()
+  }
+
+  /** Build every loaded chunk again, e.g. so a newly set onVolume sees them all. */
+  remeshAll(): void {
+    for (const chunk of this.#chunks.values()) chunk.dirty = true
     this.#requeue()
   }
 
@@ -465,6 +480,10 @@ export class VoxelWorld {
       }
     }
     const built = meshChunk(volume)
+    if (this.onVolume) {
+      const center = new Vector3((chunk.cx + 0.5) * CHUNK, y0 + CHUNK / 2, (chunk.cz + 0.5) * CHUNK)
+      this.onVolume(chunk.key, volume, () => -this.#camera.position.distanceTo(center))
+    }
     if (chunk.mesh) {
       this.group.remove(chunk.mesh)
       chunk.mesh.geometry.dispose()

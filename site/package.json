@@ -17,6 +17,7 @@
     "@solidjs/universal": "catalog:",
     "@solidjs/web": "catalog:",
     "loro-crdt": "1.20.0",
+    "meshoptimizer": "1.3.0",
     "solid-js": "catalog:",
     "solid-tiga": "workspace:*",
     "three": "catalog:"
