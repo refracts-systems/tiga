@@ -79,7 +79,14 @@ function pixel(tile: number, x: number, y: number): RGB {
   }
 }
 
-function atlas(): DataTexture {
+/** A TSL node of any type: the typings cannot follow swizzles and math across helpers. */
+// oxlint-disable-next-line typescript/no-explicit-any
+export type TslNode = any
+
+let shared: DataTexture | undefined
+/** The block atlas, made once and shared by both materials. */
+export function atlas(): DataTexture {
+  if (shared) return shared
   const width = SIZE * SLOTS
   const data = new Uint8Array(width * SIZE * 4)
   for (let tile = 0; tile < SLOTS; tile++) {
@@ -101,7 +108,23 @@ function atlas(): DataTexture {
   map.wrapS = map.wrapT = RepeatWrapping
   map.generateMipmaps = true
   map.needsUpdate = true
+  shared = map
   return map
+}
+
+/**
+ * The atlas color at block coordinates `blockUv` (whole numbers at block
+ * edges) in tile `tile`. fract() repeats the tile per block; v flips so the
+ * tile's row 0 sits at the block's top.
+ */
+export function tileColor(map: DataTexture, uv: TslNode, tile: TslNode): TslNode {
+  const local = vec2(fract(uv.x), float(1).sub(fract(uv.y)))
+  const inset = local.mul(0.996).add(0.002)
+  const atlasUv = vec2(inset.x.add(tile).div(SLOTS), inset.y)
+  // Mip level from the unwrapped coordinates: fract() jumps at block edges and
+  // would otherwise pick the smallest mip there, drawing a seam on every edge.
+  const scaleUv = vec2(1 / SLOTS, 1)
+  return texture(map, atlasUv).grad(dFdx(uv).mul(scaleUv), dFdy(uv).mul(scaleUv)).rgb
 }
 
 /**
@@ -109,18 +132,8 @@ function atlas(): DataTexture {
  * light (face direction and corner occlusion) baked by the mesher.
  */
 export function blockMaterial(): MeshBasicNodeMaterial {
-  const map = atlas()
-  const blockUv = attribute("uv", "vec2")
-  const tile = attribute("tile", "float")
-  // fract() repeats the tile per block; v flips so the tile's row 0 sits at the block's top.
-  const local = vec2(fract(blockUv.x), float(1).sub(fract(blockUv.y)))
-  const inset = local.mul(0.996).add(0.002)
-  const atlasUv = vec2(inset.x.add(tile).div(SLOTS), inset.y)
-  // Mip level from the unwrapped coordinates: fract() jumps at block edges and
-  // would otherwise pick the smallest mip there, drawing a seam on every edge.
-  const scaleUv = vec2(1 / SLOTS, 1)
-  const color = texture(map, atlasUv).grad(dFdx(blockUv).mul(scaleUv), dFdy(blockUv).mul(scaleUv))
+  const color = tileColor(atlas(), attribute("uv", "vec2"), attribute("tile", "float"))
   const material = new MeshBasicNodeMaterial()
-  material.colorNode = color.rgb.mul(vertexColor())
+  material.colorNode = color.mul(vertexColor())
   return material
 }

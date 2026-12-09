@@ -4,7 +4,7 @@
 import { createSignal, Errored, For, onCleanup, Show } from "solid-js"
 import { Canvas } from "@solid-tiga/web"
 import { useFrame, useThree } from "solid-tiga"
-import { Fog, PerspectiveCamera } from "three"
+import { Fog, PerspectiveCamera, Vector2 } from "three"
 import { BLOCKS, ROOMS } from "../../worker/protocol.ts"
 import { COLORS, HOTBAR } from "./blocks.ts"
 import { VoxelWorld } from "./engine.ts"
@@ -13,15 +13,29 @@ import { blockMaterial } from "./textures.ts"
 const SKY = "#9cc8ef"
 
 function Voxels(props) {
-  const { scene } = useThree()
+  const three = useThree()
+  const { scene } = three
+  const size = new Vector2()
   // Only the far edge fades, where chunks stream in and out.
   scene.fog = new Fog(SKY, 170, 225)
   onCleanup(() => (scene.fog = null))
   useFrame(({ delta }) => {
     props.world.update(delta)
     props.net()?.flush(performance.now(), props.world.pose)
+    const renderer = three.renderer
+    if (renderer) props.onRenderer(renderer)
+    const virtual = props.virtual()
+    if (virtual && renderer) {
+      renderer.getDrawingBufferSize(size)
+      virtual.update(renderer, props.camera, size.y)
+    }
   })
-  return <primitive object={props.world.group} />
+  return (
+    <>
+      <primitive object={props.world.group} />
+      <Show when={props.virtual()}>{(virtual) => <primitive object={virtual().mesh} />}</Show>
+    </>
+  )
 }
 
 const kb = (n) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`)
@@ -51,14 +65,44 @@ export function World() {
   })
   let host
   let dags
+  let renderer
+  const [virtual, setVirtual] = createSignal()
+  const [virtualOn, setVirtualOn] = createSignal(true)
+  let drawnClusters = 0
 
   /** The cluster DAG workers start with Play, so a visitor who only reads the docs never runs them. */
   async function startDags() {
     if (dags) return
-    const { DagPool } = await import("./pool.ts")
-    dags ??= new DagPool()
-    world.onVolume = (key, volume, priority) => dags.submit(key, volume, priority)
-    world.onUnload = (key) => dags.drop(key)
+    const [{ DagPool }, { ClusterArena }, { VirtualGeometry }] = await Promise.all([
+      import("./pool.ts"),
+      import("./arena.ts"),
+      import("./virtual.ts"),
+    ])
+    if (dags) return
+    dags = new DagPool()
+    // The virtualized path needs compute and storage buffers in the vertex
+    // stage: WebGPU only. Elsewhere, or with ?virtual=0, the DAGs are still
+    // built (for the stats) and the greedy meshes keep drawing.
+    const wanted = new URLSearchParams(location.search).get("virtual") !== "0"
+    const arena = renderer?.backend?.isWebGPUBackend && wanted ? new ClusterArena() : undefined
+    if (arena) setVirtual(new VirtualGeometry(arena))
+    const origins = new Map()
+    world.onVolume = (key, volume, priority, origin) => {
+      // The blocks changed: draw the new greedy mesh until the new DAG is in.
+      arena?.remove(key)
+      world.setResident(key, false)
+      origins.set(key, origin)
+      dags.submit(key, volume, priority)
+    }
+    world.onUnload = (key) => {
+      dags.drop(key)
+      arena?.remove(key)
+      origins.delete(key)
+    }
+    dags.onBuilt = (key, dag) => {
+      const origin = origins.get(key)
+      if (arena && origin) world.setResident(key, arena.insert(key, origin, dag))
+    }
     world.remeshAll()
   }
 
@@ -71,6 +115,11 @@ export function World() {
   })
   const timer = setInterval(() => {
     const s = world.stats()
+    if (virtual() && renderer && world.virtual)
+      void virtual()
+        .drawnClusters(renderer)
+        .then((n) => (drawnClusters = n))
+        .catch(() => {})
     const traffic = net()?.traffic ?? { bytesIn: 0, bytesOut: 0 }
     setStats({
       fps: frames * 2,
@@ -81,6 +130,8 @@ export function World() {
       inRate: (traffic.bytesIn - lastTraffic.bytesIn) * 2,
       outRate: (traffic.bytesOut - lastTraffic.bytesOut) * 2,
       dag: dags?.stats(),
+      virtual: virtual() && { ...virtual().arena.stats(), drawn: drawnClusters, on: virtualOn() },
+      resident: s.resident,
     })
     lastTraffic = { ...traffic }
     frames = 0
@@ -156,6 +207,11 @@ export function World() {
       world.selected = HOTBAR[Number(digit[1]) - 1]
       setSelected(world.selected)
     }
+    if (down && event.code === "KeyV" && !event.repeat && virtual()) {
+      world.virtual = !world.virtual
+      setVirtualOn(world.virtual)
+      virtual().mesh.visible = world.virtual
+    }
     if (down && event.code === "KeyF" && !event.repeat) {
       world.flying = !world.flying
       setFlying(world.flying)
@@ -189,6 +245,7 @@ export function World() {
     cancelAnimationFrame(raf)
     net()?.dispose()
     dags?.dispose()
+    virtual()?.dispose()
     world.dispose()
   })
 
@@ -212,7 +269,13 @@ export function World() {
         )}
       >
         <Canvas camera={camera} background={SKY} flat aria-label="Live block world">
-          <Voxels world={world} net={net} />
+          <Voxels
+            world={world}
+            net={net}
+            virtual={virtual}
+            camera={camera}
+            onRenderer={(r) => (renderer = r)}
+          />
         </Canvas>
       </Errored>
 
@@ -239,6 +302,16 @@ export function World() {
               {(dag().coarsestTriangles / 1000).toFixed(0)}k tris · {dag().buildMs.toFixed(0)}{" "}
               ms/chunk · {dag().inFlight}/{dag().workers} workers
               <Show when={dag().queued > 0}> · {dag().queued} queued</Show>
+            </div>
+          )}
+        </Show>
+        <Show when={stats().virtual}>
+          {(v) => (
+            <div>
+              {v().on ? "virtual" : "virtual off (V)"} · {v().drawn} clusters drawn ·{" "}
+              {stats().resident} chunks resident · {(v().bytes / 1048576).toFixed(1)}/
+              {(v().capacityBytes / 1048576).toFixed(0)} MB
+              <Show when={v().rejected > 0}> · {v().rejected} did not fit</Show>
             </div>
           )}
         </Show>
@@ -274,8 +347,8 @@ export function World() {
               <p class="reason">Disconnected: {reason()}</p>
             </Show>
             <p class="keys">
-              Click to look · WASD walk · Space jump · Shift run · F fly (Space up, Shift down) ·
-              Left break · Right place · 1–8 or wheel block · Esc release
+              Click to look · WASD walk · Space jump · Shift run · F fly (Space up, Shift down) · V
+              virtualized on/off · Left break · Right place · 1–8 or wheel block · Esc release
             </p>
             <Show when={role() === "spectator"}>
               <p class="reason">

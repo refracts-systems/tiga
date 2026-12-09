@@ -42,6 +42,8 @@ export class DagPool {
   #built = new Map<string, { clusters: number; source: number; coarsest: number }>()
   #ms = 0
   #builds = 0
+  /** A chunk's DAG is ready (and still wanted). */
+  onBuilt: ((key: string, dag: ClusterDag) => void) | undefined
 
   constructor(
     size = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)),
@@ -87,6 +89,7 @@ export class DagPool {
           source: dag.sourceTriangles,
           coarsest: roots.reduce((n, c) => n + c.indices.length / 3, 0),
         })
+        this.onBuilt?.(key, dag)
       },
       () => {
         if (this.#jobs.get(key) === controller) this.#jobs.delete(key)

@@ -2,6 +2,10 @@
 // thread can unpack a worker's result without loading meshoptimizer.
 import type { ClusterDag, DagCluster } from "./dag.ts"
 
+/** Cluster size limits; here rather than in dag.ts so the renderer can read them without meshoptimizer. */
+export const CLUSTER_VERTICES = 64
+export const CLUSTER_TRIANGLES = 124
+
 /** Floats per cluster in a packed DAG: offset, count, level, error, sphere (4), parent error, parent sphere (4). */
 const META = 14
 
