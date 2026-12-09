@@ -19,4 +19,5 @@ export default defineConfig({
     },
   },
   server: { port: 5181, strictPort: true },
+  preview: { port: 5191, strictPort: true },
 })
