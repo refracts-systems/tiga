@@ -13,6 +13,12 @@ A docs release: the packages' code is unchanged from 0.1.0.
   such as `docs/errors.md`, which do not exist inside `node_modules`. It also covers
   `<Canvas onPointerMissed>`, and its "Three rules" heading now matches its four rules.
 
+### All packages
+
+- New READMEs, which npm shows on each package page. `@solid-tiga/web` no longer calls itself
+  alpha, the install lines list every peer, `solid-tiga` leads with a `<Canvas>` example, and
+  the links go to the docs site.
+
 ### Docs and site
 
 - [llms.txt](https://tiga.rickyraz.com/llms.txt) gains a setup section (install line, Vite

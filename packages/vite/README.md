@@ -1,9 +1,10 @@
 # @solid-tiga/vite
 
-A Vite plugin that compiles Solid 2 JSX so one file can hold DOM tags and
-[Tiga](https://github.com/refracts-systems/tiga) (three.js) tags. It wraps `@solidjs/vite-plugin`
-with `generate: "dynamic"`: HTML, SVG and MathML tags go to `@solidjs/web`, every other tag to
-`solid-tiga`.
+A Vite plugin for [Tiga](https://tiga.rickyraz.com) apps. It lets one file hold both DOM tags
+(`<div>`, `<button>`) and three.js tags (`<mesh>`, `<boxGeometry>`), and compiles each kind for the
+right renderer.
+
+## Install
 
 ```sh
 npm install -D @solid-tiga/vite @solidjs/vite-plugin vite
@@ -17,12 +18,26 @@ import { defineConfig } from "vite"
 export default defineConfig({ plugins: [tiga()] })
 ```
 
-- `tigaTags: ["line"]` compiles a clashing tag (`audio`, `line`, `path`, `source`) for Tiga.
-- `domTags: ["my-widget"]` compiles a custom element for the DOM.
-- `dom: false` compiles everything for Tiga (NativeScript).
-- Client builds only: `ssr` and `start` throw `TIGA_E006`.
-- `tigaSolidOptions()` gives the compiler options for wiring `@solidjs/vite-plugin` yourself.
-  Prefer `tiga()`: it also moves the `setProperty` import that `@solidjs/compiler` 2.0.x wrongly
-  takes from `solid-tiga` for `<select value={x()}>` back to `@solidjs/web`.
+That's all most apps need.
 
-A DOM tag directly inside a Tiga tag is a compile error. MIT licensed.
+## How it decides
+
+`tiga()` wraps `@solidjs/vite-plugin` and compiles with `generate: "dynamic"`. HTML, SVG and
+MathML tags go to `@solidjs/web`. Every other tag goes to `solid-tiga`. A component such as
+`<Canvas>` connects the two, but a DOM tag placed directly inside a Tiga tag is a compile error.
+
+## Options
+
+- `tigaTags: ["line"]`: a few names are both DOM or SVG tags and three classes (`audio`, `line`,
+  `path`, `source`). They compile for the DOM unless you list them here.
+- `domTags: ["my-widget"]`: custom elements aren't in Solid's lists, so add them here.
+- `dom: false`: compile everything for Tiga, for apps with no DOM (NativeScript).
+
+## Limits
+
+- Client builds only. `ssr` and `start` throw `TIGA_E006`.
+- `tigaSolidOptions()` returns the compiler options, if you'd rather wire `@solidjs/vite-plugin`
+  yourself. Prefer `tiga()`: `@solidjs/compiler` 2.0.x imports `setProperty` from the wrong
+  package for a DOM `<select value={x()}>`, and `tiga()` fixes that import for you.
+
+MIT

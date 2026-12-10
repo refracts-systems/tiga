@@ -1,17 +1,17 @@
 # @solid-tiga/web
 
-The browser platform adapter for [Tiga](https://github.com/refracts-systems/tiga), a three.js
-renderer for Solid 2. `<Canvas>` creates three's `WebGPURenderer`, a scene,
-a camera and a frame loop, and renders its Tiga JSX children into the scene.
-`createWebAdapter(canvas)` gives a WebGPU surface, resize events, pointer input,
-`requestAnimationFrame` scheduling and asset loading.
+The browser side of [Tiga](https://tiga.rickyraz.com), a three.js renderer for Solid 2. It gives
+you `<Canvas>`: drop your Tiga JSX inside it and you get three's `WebGPURenderer`, a scene, a
+camera, a frame loop and pointer events.
 
-> **Alpha.** `<Canvas>` needs 0.0.1-alpha.1 or later; 0.0.1-alpha.0 had only
-> `createWebAdapter`. Expect breaking changes.
+## Install
 
 ```sh
-npm install @solid-tiga/web solid-tiga
+npm install @solid-tiga/web solid-tiga solid-js @solidjs/universal three
+npm install -D @solid-tiga/vite
 ```
+
+## Example
 
 ```tsx
 import { Errored } from "solid-js"
@@ -32,18 +32,48 @@ export function App() {
 }
 ```
 
-Compile the file with `@solid-tiga/vite`, so the DOM and Tiga JSX in it each go to the right
-renderer. `<Canvas>` takes `camera` (default: perspective, 75° fov, at z = 5), `background` (the canvas's CSS
-background under a transparent clear, so tone mapping does not darken it),
-`onCreated({ renderer, scene, camera })`, `onPointerMissed` (a click hit nothing), `frameloop`,
-`orthographic`, `dpr`, `shadows`, `flat`, `linear`, `gl` (as in R3F; `camera` may also be props),
-`class`, `id` and `aria-label`. Every prop is reactive and may come from an async memo; the old
-value holds until it resolves. With `frameloop="demand"` it draws only when a prop changed, a node
-came or went, or the canvas resized; call `useThree().invalidate()` after changing a three object
-directly. Pointer input on the canvas reaches `onClick` and the other handlers on Tiga
-elements. It throws `TIGA_E009` when
-the browser has no WebGPU and `TIGA_E010` when the device is lost, both to the nearest `<Errored>`.
-After a device loss it refuses that GPU adapter for an hour with `TIGA_E015`, so a reload does not
-hang a broken driver again; `clearGpuResets()` lets the user try anyway.
+Compile the file with [`@solid-tiga/vite`](https://www.npmjs.com/package/@solid-tiga/vite), so
+the DOM tags and the Tiga tags each go to the right renderer.
 
-MIT licensed.
+## `<Canvas>` props
+
+These follow React Three Fiber:
+
+- `camera`: a three `Camera`, or props for the default one (`{ position: [0, 2, 5], fov: 60 }`).
+  The default is a perspective camera with a 75° field of view at z = 5. `orthographic` switches
+  to an orthographic camera.
+- `dpr` (default `[1, 2]`), `shadows`, `flat`, `linear`, and `gl` (renderer parameters, or a
+  factory that may be async).
+- `frameloop`: `"always"` (default) or `"demand"`. In demand mode Tiga draws only when a prop
+  changed, a node came or went, or the canvas resized. After changing a three object directly,
+  call `useThree().invalidate()`.
+- `onCreated({ renderer, scene, camera })` runs once WebGPU is ready.
+- `onPointerMissed` fires when a click hits nothing.
+
+Tiga adds:
+
+- `background`: the canvas's CSS background, drawn under a transparent clear so tone mapping
+  doesn't darken it.
+- `class`, `id` and `aria-label` go on the `<canvas>` element.
+
+Every prop is reactive and may come from an async memo. The old value stays until the new one
+resolves.
+
+## When WebGPU fails
+
+`<Canvas>` throws to the nearest `<Errored>`:
+
+- `TIGA_E009`: the browser has no WebGPU.
+- `TIGA_E010`: the GPU device was lost.
+- `TIGA_E015`: this GPU adapter lost its device recently. `<Canvas>` refuses it for an hour, so a
+  reload doesn't hang a broken driver again. Call `clearGpuResets()` before `reset()` to let the
+  user try anyway.
+
+The [troubleshooting page](https://tiga.rickyraz.com/docs/troubleshooting/) covers each case.
+
+## Without `<Canvas>`
+
+`createWebAdapter(canvas)` gives you the pieces on their own: a WebGPU surface, resize events,
+pointer input, `requestAnimationFrame` scheduling and asset loading.
+
+MIT

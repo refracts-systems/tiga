@@ -1,11 +1,18 @@
 # @solid-tiga/test
 
-Headless WebGPU tests for [Tiga](https://github.com/refracts-systems/tiga) scenes, in plain Node.
-`renderTest()` draws a scene on Dawn (the `webgpu` package) and reads the frame back.
+Test your [Tiga](https://tiga.rickyraz.com) scenes in plain Node, with a real GPU pipeline.
+`renderTest()` draws the scene on Dawn (the `webgpu` package) and gives you the pixels back.
+
+## Install
 
 ```sh
 npm install -D @solid-tiga/test webgpu
 ```
+
+On Linux without a GPU, such as CI, install Mesa's software Vulkan driver:
+`apt install mesa-vulkan-drivers`. Without any adapter, `renderTest()` throws `TIGA_E007`.
+
+## Example
 
 ```tsx
 import { renderTest } from "@solid-tiga/test"
@@ -23,20 +30,25 @@ t.snapshot() // the scene tree as text
 await t.dispose()
 ```
 
-Components in the scene can call `useFrame()` and `useThree()`. `t.advance(frames, stepMs)` runs
-the frame loop on a fixed clock (default 1000 / 60 ms a frame), so a test controls time:
+## Controlling time
+
+Components in the scene can use `useFrame()` and `useThree()`. `t.advance(frames, stepMs)` runs
+the frame loop on a fixed clock (1000 / 60 ms per frame by default), so your test decides when
+time passes:
 
 ```tsx
 const t = await renderTest(() => <Spinner />)
 t.advance(60) // one second of frames: every phase, then the draw
-await t.render() // read the pixels
+await t.render() // now read the pixels
 ```
 
-With `renderTest(code, { frameloop: "demand" })`, `advance()` skips the frames nobody asked for and
-returns how many it ran, so a test can check that a still scene stays still.
+With `renderTest(code, { frameloop: "demand" })`, `advance()` skips frames nobody asked for and
+returns how many it ran. Use it to check that a still scene really stays still.
 
-`t.click(x, y)` and `t.pointer(type, x, y)` send pointer input, in the same 0–1 coordinates as
-`pixel()`, to `onClick` and the other handlers; `t.missed` counts clicks that hit nothing:
+## Pointer input
+
+`t.click(x, y)` and `t.pointer(type, x, y)` send input to `onClick` and the other handlers, in the
+same 0–1 coordinates as `pixel()`. `t.missed` counts clicks that hit nothing.
 
 ```tsx
 t.click() // the centre
@@ -44,5 +56,4 @@ await t.render()
 t.pixel(0.5, 0.5) // the selected colour
 ```
 
-On Linux without a GPU, install Mesa's lavapipe: `apt install mesa-vulkan-drivers`. Without an
-adapter, `renderTest()` throws `TIGA_E007`. MIT licensed.
+MIT
