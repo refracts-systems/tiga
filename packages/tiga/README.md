@@ -1,48 +1,79 @@
 # solid-tiga
 
-A three.js renderer for [Solid 2](https://github.com/solidjs/solid) on `@solidjs/universal`,
-WebGPU first. Part of [Tiga](https://github.com/refracts-systems/tiga).
+Write three.js scenes as [Solid 2](https://github.com/solidjs/solid) JSX. Tiga is built on Solid's
+universal renderer and WebGPU: your `<mesh>` is a real three.js `Mesh`, and a signal updates the
+one property that reads it, with no diffing.
 
-> **`0.1.0`**. The 0.1 API is stable. Agents: [llms.txt](https://github.com/refracts-systems/tiga/blob/main/llms.txt)
-> → [skill](https://github.com/refracts-systems/tiga/blob/main/packages/tiga/skills/solid-tiga/SKILL.md)
-> (also at `node_modules/solid-tiga/skills/solid-tiga/SKILL.md`).
+The API follows React Three Fiber where it can. 0.1 is stable: 0.1.x releases only fix bugs and
+performance.
+
+**Docs and a live demo:** [tiga.rickyraz.com](https://tiga.rickyraz.com)
+
+## Install
 
 ```sh
 npm install solid-tiga solid-js @solidjs/universal three
+npm install @solid-tiga/web            # <Canvas> for the browser
+npm install -D @solid-tiga/vite        # compiles DOM and Tiga JSX in one file
 ```
+
+Tiga needs `solid-js` ^2.0.4 and `three` 0.187.x. Import from `solid-tiga`, never `tiga`.
+
+## Example
+
+In a browser app, put your scene inside `<Canvas>` from
+[`@solid-tiga/web`](https://www.npmjs.com/package/@solid-tiga/web):
 
 ```tsx
+import { Canvas } from "@solid-tiga/web"
 import { createSignal } from "solid-js"
-import { Scene } from "three"
-import { render, rootOf } from "solid-tiga"
 
-const scene = new Scene()
-const [x, setX] = createSignal(0)
-
-render(
-  () => (
-    <mesh position={[x(), 0, 0]} scale={2}>
-      <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial color="orange" />
-    </mesh>
-  ),
-  rootOf(scene),
-)
+export default function App() {
+  const [x, setX] = createSignal(0)
+  return (
+    <Canvas>
+      <ambientLight />
+      <mesh position={[x(), 0, 0]} onClick={() => setX((v) => v + 1)}>
+        <boxGeometry />
+        <meshStandardMaterial color="orange" />
+      </mesh>
+    </Canvas>
+  )
+}
 ```
 
-**Agents / authors**
+Click the box and it moves. Only `position` changes: the component itself never runs again.
 
-- Import `solid-tiga`, never `tiga`. Browser entry is `<Canvas>` from `@solid-tiga/web`; tests use
-  `renderTest()` from `@solid-tiga/test`. JSX via `@solid-tiga/vite`.
-- Component body runs once; props are live bindings. `ref` → renderer node; three object is
-  `node.object`.
-- `extend({ OrbitControls })` then `<orbitControls />`. Own objects: `<primitive object={…} />`
-  (Tiga never disposes them).
-- `useLoader(GLTFLoader, url)` / `useGraph` / `createPortal(() => …, container)` /
-  `dispose={null}` / pierced props (`position-x`) work like R3F where listed in the skill.
-- Many similar objects: one `InstancedMesh`, matrices in `useFrame`, `<primitive object={mesh} />`
-  — not N `<mesh>` props. Shared textures: `solid-tiga/resource`.
-- Errors are `TigaError` with `TIGA_E###` — see
-  [docs/errors.md](https://github.com/refracts-systems/tiga/blob/main/docs/errors.md).
+You can also render into a three.js scene you manage yourself:
+
+```tsx
+import { render, rootOf } from "solid-tiga"
+import { Scene } from "three"
+
+const scene = new Scene()
+render(() => <mesh />, rootOf(scene))
+```
+
+## Things that differ from R3F
+
+- A component body runs once. Props are live bindings, so signals do the updating.
+- A `ref` gets Tiga's node: the three object is `node.object`.
+- Classes outside the built-in list need `extend({ OrbitControls })` before you use
+  `<orbitControls />`. Objects you built yourself go in `<primitive object={...} />`, and Tiga never
+  disposes them.
+- `useLoader`, `useGraph`, `createPortal`, `dispose={null}` and dashed props (`position-x`) work as
+  in R3F.
+- For thousands of similar objects, use one `InstancedMesh` and write its matrices in `useFrame`,
+  rather than thousands of `<mesh>` elements.
+- Every error is a `TigaError` with a `TIGA_E###` code and a fix. Look codes up on the
+  [errors page](https://tiga.rickyraz.com/docs/errors/).
+
+The [R3F port guide](https://tiga.rickyraz.com/docs/r3f-port/) lists every line that changes.
+
+## For coding agents
+
+- [llms.txt](https://tiga.rickyraz.com/llms.txt): the whole API in one page.
+- The Tiga skill ships in this package at `node_modules/solid-tiga/skills/solid-tiga/SKILL.md`:
+  what each prop does inside the renderer, and the R3F habits that break.
 
 MIT
