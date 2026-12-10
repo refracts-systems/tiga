@@ -2,6 +2,26 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## 0.1.1 (2026-12-10)
+
+A docs release: the packages' code is unchanged from 0.1.0.
+
+### solid-tiga
+
+- The agent skill shipped in the package (`skills/solid-tiga/SKILL.md`) now links to
+  [tiga.rickyraz.com](https://tiga.rickyraz.com) and GitHub. It used to point at repo paths
+  such as `docs/errors.md`, which do not exist inside `node_modules`. It also covers
+  `<Canvas onPointerMissed>`, and its "Three rules" heading now matches its four rules.
+
+### Docs and site
+
+- [llms.txt](https://tiga.rickyraz.com/llms.txt) gains a setup section (install line, Vite
+  config, a minimal `<Canvas>` app). Its facts are grouped by topic, and the
+  `since 0.0.1-alpha` markers are gone.
+- The architecture page is rewritten for readers, without the open questions.
+- The site has a social card and Open Graph tags. Hashed assets are cached for a year, so
+  moving between docs pages no longer flashes the fallback font, and docs pages crossfade.
+
 ## 0.1.0 (2026-12-09)
 
 The first stable release, on npm's `latest` tag. It replaces the empty 0.0.0 placeholder,

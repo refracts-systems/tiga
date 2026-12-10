@@ -1,6 +1,6 @@
 {
   "name": "solid-tiga",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A three.js renderer for Solid 2, WebGPU first.",
   "keywords": [
     "3d",

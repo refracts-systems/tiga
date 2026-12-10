@@ -1,6 +1,6 @@
 {
   "name": "@solid-tiga/vite",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Vite plugin that compiles Solid JSX for Tiga and the DOM in the same file.",
   "keywords": [
     "jsx",
