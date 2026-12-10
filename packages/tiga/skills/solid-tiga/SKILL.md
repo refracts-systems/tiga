@@ -10,7 +10,7 @@ an agent writes R3F out of habit, and most of it compiles. The bugs are in what 
 component body runs once, a prop is a live binding, and a frame callback gets a different state.
 Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid-tiga/web`.
 
-## Three rules
+## Four rules
 
 1. **A component runs once. Signals do the updating.**
    - Wrong: `const [x, setX] = useState(0)` and expecting the component to re-render.
@@ -27,7 +27,8 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
      `args` can change (see `args` below).
 4. **Many similar objects are a batch, not N `<mesh>` prop bindings.**
    - Per-object JSX (`<For>{() => <mesh position={[x(),0,0]} />}</For>`) is one Solid effect per
-     dynamic prop per element — correct for individuals, wrong unit for shared mass updates.
+     dynamic prop per element. That is right for individual objects and wasteful for thousands
+     that move together.
    - Mass / shared updates: build one `InstancedMesh`, write matrices in a single `useFrame`, show
      it with `<primitive object={mesh} />`. That is the 0.1 unit; drei-shaped `<Instances>`
      helpers are not in core (parked for later ecosystem packages).
@@ -37,9 +38,9 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
 Same as R3F for: pierced props (`position-x`), `dispose={null}`, `useGraph`, `useLoader` (string,
 array, `.preload` / `.clear`), `<Canvas>` options (`camera`, `shadows`, `dpr`, `flat`, `linear`,
 `orthographic`, `gl`), pointer events (including double click, context menu, wheel, capture), and
-`createPortal(children, container)` — call in the component body with a children function and an
+`createPortal(children, container)`: call it in the component body with a children function and an
 Object3D or accessor; non-Scene containers get an injected Scene (parenting only; FBO / HUD
-multi-pass comes later). Port checklist: `docs/r3f-port.md`.
+multi-pass comes later). Port checklist: [docs/r3f-port.md](https://github.com/refracts-systems/tiga/blob/main/docs/r3f-port.md).
 
 Only the intentional differences stay in the table:
 
@@ -53,12 +54,12 @@ Only the intentional differences stay in the table:
 | `<Suspense>` / `<ErrorBoundary>`              | Solid's `<Loading>` / `<Errored>`                                                            |
 | `items.map(... key=...)`                      | `<For each={items()}>{(item) => ...}</For>`                                                  |
 | `frameloop="never"` + `advance()`             | dropped; use `"always"` or `"demand"` + `invalidate()`                                       |
-| `<Html>` from drei, DOM inside a Tiga tag     | compile error — put DOM next to `<Canvas>`                                                   |
+| `<Html>` from drei, DOM inside a Tiga tag     | compile error: put DOM next to `<Canvas>`                                                    |
 | `invalidate()` after most demand-mode changes | only after direct three mutations; prop changes ask for a frame on their own                 |
 
 ## What each prop does inside the renderer
 
-The renderer (`packages/tiga/src/renderer.ts`) applies a prop in one of these ways, in this order.
+The renderer ([renderer.ts](https://github.com/refracts-systems/tiga/blob/main/packages/tiga/src/renderer.ts)) applies a prop in one of these ways, in this order.
 
 | Prop                       | Applied as                                                                                        |
 | -------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -149,17 +150,25 @@ useFrame(({ delta }) => {
   `onClick` on a `<primitive>` or a `<group>` fires for every mesh inside it.
 - Only objects with a handler are raycast, with their descendants.
 - A click is a down and an up less than 6 px apart, so an orbit drag selects nothing.
-  `onPointerMissed` on an element fires for a click that did not hit it.
+  `onPointerMissed` on an element fires for a click that did not hit it. `<Canvas onPointerMissed>`
+  fires for a click that hit nothing at all, for example to clear a selection.
 
 ## Errors
 
-Every Tiga error has a `TIGA_E0xx` code, a fix and a section in `docs/errors.md`. Do not catch and
+Every Tiga error has a `TIGA_E0xx` code, a fix and a section in [Errors](https://tiga.rickyraz.com/docs/errors/). Do not catch and
 ignore one. `TIGA_E001` (unknown tag) names the nearest tag or the `extend()` call to add.
 
 ## Pointers
 
-- `llms.txt` at the repo root: the API in one page.
-- `AGENTS.md`, "Writing a Tiga app with Solid 2": each rule with the failure it prevents.
-- `docs/architecture.md`: the frame loop, demand mode and the renderer.
-- Tests show every behavior above: `packages/tiga/test/*.test.tsx`; `renderTest()` from
-  `@solid-tiga/test` draws on Dawn and reads pixels back.
+This file ships inside the npm package, so the links below point to the web, not to repo paths.
+
+- [llms.txt](https://tiga.rickyraz.com/llms.txt): the whole API in one page.
+- [Docs](https://tiga.rickyraz.com/docs/getting-started/): getting started, the R3F port guide,
+  errors, troubleshooting.
+- [AGENTS.md](https://github.com/refracts-systems/tiga/blob/main/AGENTS.md), "Writing a Tiga app with Solid 2": each rule with the failure it
+  prevents.
+- [Architecture](https://tiga.rickyraz.com/docs/architecture/): the frame loop, demand mode and the
+  renderer.
+- [Tests](https://github.com/refracts-systems/tiga/blob/main/packages/tiga/test): every behavior above, as a test. `renderTest()` from
+  `@solid-tiga/test` draws on Dawn and reads pixels back, so you can test your own scenes the same
+  way.

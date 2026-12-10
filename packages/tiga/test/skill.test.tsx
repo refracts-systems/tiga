@@ -28,14 +28,34 @@ describe("skills/solid-tiga", () => {
     expect(codes.filter((code) => !(code in errors))).toEqual([])
   })
 
-  it("points only to files in this repo", () => {
-    const paths = [
-      ...text.matchAll(/`((?:packages|docs)\/[\w./-]+\.(?:ts|md)|llms\.txt|AGENTS\.md)`/g),
-    ]
-      .map((match) => match[1] ?? "")
-      .filter((path) => !path.includes("*"))
-    expect(paths.length).toBeGreaterThan(3)
+  // The skill ships in the npm package, where repo paths do not exist, so it
+  // links to GitHub and to the docs site instead. Both must still resolve.
+  it("links to GitHub files that exist in this repo", () => {
+    const blob = "https://github.com/refracts-systems/tiga/blob/main/"
+    const paths = [...text.matchAll(/\]\((https:\/\/github\.com[^)]+)\)/g)].map((match) => {
+      const url = match[1] ?? ""
+      return url.startsWith(blob) ? url.slice(blob.length) : url
+    })
+    expect(paths.length).toBeGreaterThan(2)
     expect(paths.filter((path) => !existsSync(root + path))).toEqual([])
+  })
+
+  it("links to docs site pages that exist", () => {
+    const pages = [...text.matchAll(/\]\(https:\/\/tiga\.rickyraz\.com(\/[^)]*)\)/g)].map(
+      (match) => match[1] ?? "",
+    )
+    expect(pages.length).toBeGreaterThan(2)
+    const missing = pages.filter((page) => {
+      if (page === "/llms.txt") return false
+      const slug = /^\/docs\/([\w-]+)\/$/.exec(page)?.[1]
+      if (slug === "getting-started") return false
+      return !slug || !existsSync(`${root}docs/${slug}.md`)
+    })
+    expect(missing).toEqual([])
+  })
+
+  it("does not send readers to repo paths, which npm users do not have", () => {
+    expect(text).not.toMatch(/`(?:packages|docs)\/[\w./-]+\.(?:ts|md)`|at the repo root/)
   })
 })
 
