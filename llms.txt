@@ -1,33 +1,117 @@
 # Tiga
 
-> Tiga is a three.js renderer for Solid 2, built on `@solidjs/universal`, WebGPU first. You write three.js scenes as Solid JSX (`<mesh>`, `<boxGeometry>`, `<meshStandardMaterial>`); signals update single three properties with no diffing, and Tiga disposes what it created when it leaves the tree. 0.1.0 is on npm (`npm install solid-tiga`). The 0.1 API is stable: 0.1.x releases fix bugs and performance only (measurements in `benchmarks/results/SUMMARY.md`). R3F parity: pierced props, `dispose={null}`, `useGraph`, `useLoader` arrays/preload, and `createPortal`.
+> Tiga is a three.js renderer for Solid 2, built on Solid's universal renderer (`@solidjs/universal`), WebGPU first. You write three.js scenes as Solid JSX (`<mesh>`, `<boxGeometry>`, `<meshStandardMaterial>`). A signal updates the one three property that reads it, with no diffing, and Tiga disposes what it built when it leaves the tree. The API follows React Three Fiber where it can. 0.1.0 is on npm and its API is stable: 0.1.x releases only fix bugs and performance.
 
-Facts an agent gets wrong without being told:
+Docs site: https://tiga.rickyraz.com/docs/getting-started/
 
-- Import from `solid-tiga`, never `tiga` (npm rejects that name). Platform packages are `@solid-tiga/web`, `@solid-tiga/test`, `@solid-tiga/vite`, `@solid-tiga/nativescript`.
-- This is Solid 2, not Solid 1 or React: `Loading` not `Suspense`, `Errored` not `ErrorBoundary`, `onSettled` not `onMount`, `createEffect(compute, apply)` takes two functions, and writing a signal in a component body throws.
-- In a browser, put Tiga JSX inside `<Canvas>` from `@solid-tiga/web` (since 0.0.1-alpha.1): it creates the WebGPU renderer, scene, camera and frame loop, and throws `TIGA_E009` (no WebGPU) or `TIGA_E010` (device lost) to the nearest `<Errored>`. After a device loss it records the GPU adapter in localStorage and, for an hour, throws `TIGA_E015` on that adapter instead of starting (since 0.0.1-alpha.3); call `clearGpuResets()` from `@solid-tiga/web` before `reset()` to try anyway. Without it, render into a three object you own: `render(() => <mesh />, rootOf(scene))`. Inside it, `useFrame((state) => ..., phase?)` from `solid-tiga` runs each frame (phases `input`, `fixed`, `update` (default), `late`, `render`; a `render` callback takes over drawing) and `useThree()` returns `{ scene, camera, renderer, loop }` (`renderer` is a getter that stays `undefined` until WebGPU is ready, so keep the object and read `state.renderer` in a frame callback instead of destructuring it); both throw `TIGA_E011` outside `<Canvas>` or `renderTest()`. Signals written in a frame callback reach three before the next phase. As in R3F (since 0.0.1-alpha.4): `<Canvas>` takes `camera` as a `Camera` or as props (`{ position: [0, 2, 5], fov: 60 }`; default fov 75 at z = 5), `orthographic`, `dpr` (default `[1, 2]`), `shadows`, `flat` (default tone mapping is ACES filmic), `linear` and `gl` (renderer parameters, or a factory that may be async); every Canvas prop is reactive and may come from an async memo; `useThree()` also returns `size()` and `viewport()` (accessors, safe to destructure), `pointer`, `clock` (the loop's time) and `setDpr()`; `applyProps(object, props)` sets props on an object you hold. `<Canvas frameloop="demand">` (since 0.0.1-alpha.3) draws only when a prop changed, a node was added or removed, or the canvas resized; a signal written in `useFrame` that feeds a prop keeps it running. After changing a three object directly (`mesh.rotation.y += delta`, OrbitControls), call `useThree().invalidate()`; prop changes need no call. The default is `"always"`.
-- Load files with `useLoader(GLTFLoader, url)` from `solid-tiga` (since 0.0.1-alpha.3), with any three loader class. It returns an accessor that is pending until the file arrives, so wrap the component in `<Loading>`; show a model with `<primitive object={gltf().scene} />`. Pass a URL array for `() => Loaded[]` (holds the previous list until every URL loads); `useLoader.preload` / `.clear` warm and release the cache. `useGraph(() => gltf().scene)` indexes named `{ nodes, materials }`. `dispose={null}` skips disposal for a node and its shadow subtree; pierced props (`position-x`) are fine-grained bindings. `createPortal(() => <mesh />, container)` mounts into another Object3D/Scene (injects a Scene under non-Scenes); call in a component body. Components loading the same URL with the same loader share one result, disposed after the last unmounts. Failed loads retry twice with backoff (HTTP 4xx is not retried), then throw `TIGA_E016` to `<Errored>`; `reset` loads again. Options: `{ extend: (loader) => ..., retries, delay }`. A three object has one parent: show a shared model once, or `clone()` it. Do not read a pending accessor inside a `ref` callback. R3F habits that stay different: see the Tiga skill table and `docs/r3f-port.md`.
-- Pointer events (since 0.0.1-alpha.2): `onClick`, `onPointerDown`, `onPointerUp`, `onPointerMove`, `onPointerOver`, `onPointerOut`, `onPointerEnter`, `onPointerLeave` and `onPointerMissed` on any Object3D element or `<primitive>`; since 0.0.1-alpha.4, as in R3F: `onDoubleClick`, `onContextMenu` (both reach only objects under the last pointer down), `onWheel` (`event.deltaY`; the listener is passive), `onPointerCancel`, `event.nativeEvent`, `event.delta` (pixels from the last down, for click, double click and context menu), and pointer capture (`event.target.setPointerCapture(event.pointerId)` in `onPointerDown` keeps moves coming when the ray misses; it ends on pointer up with `onLostPointerCapture`). Handlers may call a Solid 2 `action` that writes a `createOptimistic` guess: the guess reaches three at once and Tiga never awaits the returned promise. The handler gets `event.object` (the mesh hit) and `event.eventObject` (the element with the handler), `point`, `distance`, `uv` and `intersections`. As in R3F an event reaches every object under the pointer, nearest first, and bubbles to ancestors; `event.stopPropagation()` stops both. Only objects with a handler are hit-tested, so a mesh without one does not block the ones behind. A drag of more than 6 px is not a click. `<Canvas onPointerMissed>` fires when a click hits nothing; in tests, `t.click(x, y)` and `t.pointer(type, x, y)` from `renderTest()` send input in the same 0–1 coordinates as `pixel()`.
-- A `ref` gets Tiga's node, not the three object: write `<mesh ref={(node) => (mesh = node.object)}>`, then move it in `useFrame(({ delta }) => { mesh.rotation.y += delta })`. `ref={(m) => m.rotation...}` as in R3F reads `undefined`.
-- Props: vectors, eulers and colors take `set()` arguments (`position={[1, 2, 3]}`, `scale={2}`, `color="orange"`); `args` are constructor arguments; `attach` names the parent property, as a path (`attach="material.map"`, `attach="material-0"` for an array) or a function `(parent, self) => cleanup`.
-- Classes outside the catalogue (OrbitControls, your own) need `extend({ OrbitControls })` from `solid-tiga` (since 0.0.1-alpha.2) before the first render that uses them; the tag is the name with a lower-case first letter. Add the types with `declare module "solid-tiga" { interface TigaElements extends ExtendedElements<{ OrbitControls: typeof OrbitControls }> {} }`. An object you already have (a loaded glTF scene) goes in `<primitive object={gltf.scene} />`; Tiga never disposes it, and `undefined` shows nothing until it arrives.
-- Shared resources (one texture on many meshes) go through `solid-tiga/resource`: `createResourceCache` and `useResource`.
+**Setup**
+
+```sh
+npm install solid-tiga solid-js @solidjs/universal three
+npm install @solid-tiga/web            # <Canvas>, WebGPU, pointer events
+npm install -D @solid-tiga/vite        # DOM and Tiga JSX in one file
+npm install -D @solid-tiga/test webgpu # renderTest() on Dawn
+```
+
+Needs `solid-js` ^2.0.4 and `three` 0.187.x.
+
+```ts
+// vite.config.ts
+import { tiga } from "@solid-tiga/vite"
+import { defineConfig } from "vite"
+
+export default defineConfig({ plugins: [tiga()] })
+```
+
+```tsx
+import { Canvas } from "@solid-tiga/web"
+import { createSignal } from "solid-js"
+
+export default function App() {
+  const [x, setX] = createSignal(0)
+  return (
+    <Canvas>
+      <mesh position={[x(), 0, 0]} onClick={() => setX((v) => v + 1)}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="orange" />
+      </mesh>
+    </Canvas>
+  )
+}
+```
+
+**Facts an agent gets wrong without being told**
+
+**Packages and Solid 2**
+
+- Import from `solid-tiga`, never `tiga` (npm rejects that name). Platform packages: `@solid-tiga/web`, `@solid-tiga/test`, `@solid-tiga/vite`, `@solid-tiga/nativescript` (not released yet).
+- This is Solid 2, not Solid 1 or React: `Loading` not `Suspense`, `Errored` not `ErrorBoundary`, `onSettled` not `onMount`. `createEffect(compute, apply)` takes two functions. Writing a signal in a component body throws.
+- DOM and Tiga JSX can share a `.jsx` file only when `@solid-tiga/vite` compiles it. A DOM tag directly inside a Tiga tag is a compile error.
+
+**`<Canvas>`**
+
+- In a browser, Tiga JSX goes inside `<Canvas>` from `@solid-tiga/web`. It creates the WebGPU renderer, scene, camera and frame loop.
+- Errors go to the nearest `<Errored>`: `TIGA_E009` (no WebGPU), `TIGA_E010` (device lost). After a device loss, `<Canvas>` remembers the GPU adapter in localStorage and throws `TIGA_E015` on it for an hour instead of starting. Call `clearGpuResets()` from `@solid-tiga/web` before `reset()` to try anyway.
+- Props, as in R3F: `camera` (a `Camera`, or props such as `{ position: [0, 2, 5], fov: 60 }`; default fov 75 at z = 5), `orthographic`, `dpr` (default `[1, 2]`), `shadows`, `flat` (default tone mapping is ACES filmic), `linear`, and `gl` (renderer parameters, or a factory that may be async). Every prop is reactive and may come from an async memo.
+- `frameloop="demand"` draws only when a prop changed, a node was added or removed, or the canvas resized. A signal written in `useFrame` that feeds a prop keeps it running. After changing a three object directly (`mesh.rotation.y += delta`, OrbitControls), call `useThree().invalidate()`. Prop changes need no call. The default is `"always"`.
+- Without `<Canvas>`, render into a three object you own: `render(() => <mesh />, rootOf(scene))`.
+
+**Hooks**
+
+- `useFrame((state) => ..., phase?)` from `solid-tiga` runs every frame. Phases: `input`, `fixed`, `update` (default), `late`, `render`. A `render` callback takes over drawing. A signal written in a frame callback reaches three before the next phase.
+- `useThree()` returns `{ scene, camera, renderer, loop }`, plus `size()` and `viewport()` (accessors, safe to destructure), `pointer`, `clock` (the loop's time), `setDpr()` and `invalidate()`. `renderer` is a getter that stays `undefined` until WebGPU is ready: keep the object and read `state.renderer` inside a frame callback instead of destructuring it.
+- Both hooks throw `TIGA_E011` outside `<Canvas>` or `renderTest()`.
+- `applyProps(object, props)` sets props on an object you hold.
+
+**Refs and props**
+
+- A `ref` gets Tiga's node, not the three object: `<mesh ref={(node) => (mesh = node.object)}>`, then `useFrame(({ delta }) => { mesh.rotation.y += delta })`. The R3F form `ref={(m) => m.rotation...}` reads `undefined`.
+- Vectors, eulers and colors take `set()` arguments: `position={[1, 2, 3]}`, `scale={2}`, `color="orange"`. Dashed names reach inside (`position-x`, `material-color`), each as its own fine-grained binding.
+- `args` are constructor arguments. Changing them rebuilds the object in place.
+- `attach` names the parent property, as a path (`attach="material.map"`, `attach="material-0"` for an array) or a function `(parent, self) => cleanup`.
+- Classes outside the catalogue (OrbitControls, your own) need `extend({ OrbitControls })` from `solid-tiga` before the first render that uses them. The tag is the name with a lower-case first letter. Types: `declare module "solid-tiga" { interface TigaElements extends ExtendedElements<{ OrbitControls: typeof OrbitControls }> {} }`.
+- An object you already have goes in `<primitive object={gltf.scene} />`. Tiga never disposes it, and `undefined` shows nothing until it arrives.
+- `dispose={null}` skips disposal for a node and everything under it.
+- Many similar meshes: use one `InstancedMesh`, write its matrices in one `useFrame`, and show it with `<primitive>`, rather than thousands of `<mesh>` elements.
+
+**Loading files**
+
+- `useLoader(GLTFLoader, url)` from `solid-tiga` works with any three loader class. It returns an accessor that is pending until the file arrives, so wrap the component in `<Loading>`. Show a model with `<primitive object={gltf().scene} />`.
+- Pass a URL array to get `() => Loaded[]`; it keeps the previous list until every URL loads. `useLoader.preload` and `useLoader.clear` warm and release the cache. Options: `{ extend: (loader) => ..., retries, delay }`.
+- Components loading the same URL with the same loader share one result, disposed after the last one unmounts.
+- Failed loads retry twice with backoff (HTTP 4xx is not retried), then throw `TIGA_E016` to `<Errored>`. `reset` loads again.
+- `useGraph(() => gltf().scene)` indexes the named `{ nodes, materials }`.
+- A three object has one parent: show a shared model once, or `clone()` it. Do not read a pending accessor inside a `ref` callback.
+- Other shared resources (one texture on many meshes) go through `solid-tiga/resource`: `createResourceCache` and `useResource`.
+- `createPortal(() => <mesh />, container)` mounts into another Object3D or Scene (it injects a Scene under a non-Scene). Call it in a component body.
+
+**Pointer events**
+
+- Handlers on any Object3D element or `<primitive>`: `onClick`, `onDoubleClick`, `onContextMenu`, `onWheel`, `onPointerDown`, `onPointerUp`, `onPointerMove`, `onPointerOver`, `onPointerOut`, `onPointerEnter`, `onPointerLeave`, `onPointerCancel`, `onPointerMissed`.
+- The event has `object` (the mesh hit), `eventObject` (the element with the handler), `point`, `distance`, `uv`, `intersections`, `nativeEvent` and `delta` (pixels since the last pointer down).
+- As in R3F, an event reaches every object under the pointer, nearest first, and bubbles to ancestors. `event.stopPropagation()` stops both. Only objects with a handler are hit-tested, so a mesh without one does not block the ones behind it.
+- A drag of more than 6 px is not a click. `onDoubleClick` and `onContextMenu` reach only objects under the last pointer down. The `onWheel` listener is passive.
+- Pointer capture: `event.target.setPointerCapture(event.pointerId)` in `onPointerDown` keeps moves coming when the ray misses, until pointer up, then `onLostPointerCapture` fires.
+- `<Canvas onPointerMissed>` fires when a click hits nothing.
+- A handler may call a Solid 2 `action` that writes a `createOptimistic` guess. The guess reaches three at once, and Tiga never awaits the returned promise.
+
+**Errors and tests**
+
 - Every error is a `TigaError` with a code `TIGA_E###`, a fix, and often a hint such as "Did you mean <boxGeometry>?". Look the code up in the errors page before changing code.
-- DOM and Tiga JSX can share a `.jsx` file only when compiled by `@solid-tiga/vite`; a DOM tag directly inside a Tiga tag is a compile error.
-- Tests run in Node: `renderTest()` from `@solid-tiga/test` draws on Dawn (the `webgpu` package) and reads pixels back.
+- Tests run in Node: `renderTest()` from `@solid-tiga/test` draws on Dawn (the `webgpu` package) and reads pixels back. `t.click(x, y)` and `t.pointer(type, x, y)` send input in the same 0–1 coordinates as `pixel()`.
 
 ## Docs
 
 - [AGENTS.md](https://raw.githubusercontent.com/refracts-systems/tiga/main/AGENTS.md): commands, hard rules, what is not built, Solid 2 rules for Tiga apps, tests, commit format
 - [Tiga skill](https://raw.githubusercontent.com/refracts-systems/tiga/main/packages/tiga/skills/solid-tiga/SKILL.md): what each prop does inside the renderer, and the React Three Fiber habits that break in Tiga; shipped in the npm package as `node_modules/solid-tiga/skills/solid-tiga/SKILL.md`
 - [Errors](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/errors.md): every `TIGA_E###` code, its cause and its fix
+- [R3F port checklist](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/r3f-port.md): every line that changes when porting a typical R3F scene
 - [Architecture](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/architecture.md): layers, packages, renderer rules, resources, platform adapters, frame phases, the compiler
 - [Troubleshooting](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/troubleshooting.md): WebGPU that does not start, falls back to WebGL, or loses its device
 
 ## Examples
 
-- [Demos](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/README.md): twelve hash-routed scenes in one Vite app (`#props` … `#error`); table maps each hash to the file and the pattern it teaches
+- [Demos](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/README.md): twelve hash-routed scenes in one Vite app (`#props` … `#error`); a table maps each hash to its file and the pattern it teaches
 - [Viewport](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/viewport.jsx): `<Canvas>` inside `<Errored>` with a retry button, and GPU counters from `onCreated`
 - [Shared texture demo](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/demos/texture.jsx): `useResource` with `<Loading>`, `isPending` and `latest`
 
@@ -40,6 +124,6 @@ Facts an agent gets wrong without being told:
 
 ## Optional
 
+- [Benchmarks](https://raw.githubusercontent.com/refracts-systems/tiga/main/benchmarks/results/SUMMARY.md): frame times at scale, raycast cost, instancing, Tiga next to R3F
 - [Roadmap](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/roadmap.md): phases, exit checks, progress
-- [R3F port checklist](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/r3f-port.md): every line that changes when porting a typical R3F scene
 - [README](https://raw.githubusercontent.com/refracts-systems/tiga/main/README.md): the project in one page
