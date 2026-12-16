@@ -75,6 +75,7 @@ export interface CanvasSettingsProps {
   /** The camera <Canvas> makes is orthographic. Changing it swaps the camera. */
   orthographic?: boolean | undefined
   background?: ColorRepresentation | undefined
+  /** Default `"demand"`: a frame runs when something changed or a useFrame is mounted. */
   frameloop?: FrameLoopMode | undefined
   /** Default `[1, 2]`. */
   dpr?: Dpr | undefined
@@ -180,7 +181,7 @@ export function createCanvasSettings(
   })
 
   createRenderEffect(
-    () => props.frameloop ?? "always",
+    () => props.frameloop ?? "demand",
     (mode) => {
       loop.mode = mode
     },

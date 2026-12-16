@@ -149,15 +149,21 @@ platform calls `loop.tick(now, draw)` from its frame callback: `<Canvas>` from
 - `fixed` runs at most 5 steps per frame and drops the rest. A tab that comes back from the
   background doesn't replay a burst of physics.
 
-**Demand mode.** With `<Canvas frameloop="demand">`, Tiga draws a frame only when something
-changed. The renderer reports when it applies a new prop value, rebuilds an object, or adds or
+**Demand mode.** `<Canvas>` defaults to `frameloop="demand"`: Tiga draws a frame only when
+something changed. The renderer reports when it applies a new prop value, rebuilds an object, or adds or
 removes a node, and the platform turns that into `loop.invalidate()`. Setting the same value again
 (`[1, 0, 0]` twice) doesn't count, and neither do event handlers or text.
 
-A signal written inside `useFrame` reaches its prop in that phase's flush, which asks for the next
-frame. Animation driven by signals keeps the loop running and lets it stop once the value settles.
-A change made directly on a three object, such as OrbitControls moving the camera, is invisible to
-Solid, so call `invalidate()` yourself. On start-up Tiga draws every frame until the scene settles,
+A mounted `useFrame` asks for the next frame after every frame it ran in, so code that moves three
+objects directly keeps drawing. A callback with `running={signal}` asks only while the signal is
+true, and one with `autoInvalidate: false` never asks: then a signal it writes reaches its prop in
+that phase's flush, which asks for the next frame, and the loop stops once the value settles. A
+change made on a three object outside `useFrame`, such as OrbitControls moving the camera on a
+drag, is invisible to Solid, so call `invalidate()` yourself.
+
+**Ordering.** Within a phase, a callback can name itself and list `after` and `before` names.
+Those edges win over `priority`; a name nobody has yet is ignored until a callback takes it, and a
+cycle throws `TIGA_E020`. On start-up Tiga draws every frame until the scene settles,
 as a guard against GPU resets.
 
 ## What Tiga takes from Solid 2's graph

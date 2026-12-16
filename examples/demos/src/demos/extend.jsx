@@ -109,11 +109,16 @@ export function Orbit() {
   // The renderer and its canvas exist only after <Canvas> has set up WebGPU,
   // so the controls connect on the first frame that has them. Read
   // three.renderer there: it is a getter, so destructuring it early gets undefined.
-  useFrame(() => {
-    const element = three.renderer?.domElement
-    if (!controls.domElement && element) controls.connect(element)
-    controls.update()
-  })
+  // autoInvalidate: false, because the "change" listener below asks for frames
+  // only while the camera moves; otherwise this would keep a demand loop awake.
+  useFrame(
+    () => {
+      const element = three.renderer?.domElement
+      if (!controls.domElement && element) controls.connect(element)
+      controls.update()
+    },
+    { autoInvalidate: false },
+  )
   onCleanup(() => {
     camera.position.copy(start)
     camera.lookAt(0, 0, 0)

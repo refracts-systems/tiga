@@ -192,3 +192,12 @@ Fix: name a path that exists (`position-x`, `material-color`). Mount a child mat
 `<Instances>` helper; codes are never reused. Phase 7 may claim a new code if helpers need one.
 
 Fix: if you see this error, report a bug — nothing in the 0.1 API should throw it.
+
+## TIGA_E020
+
+**Frame callbacks wait on each other.** `useFrame(fn, { name, after, before })` orders callbacks
+within one phase. The message names the callbacks whose `after` and `before` form a loop, such
+as `a` after `b` while `b` is after `a`. The callback that closed the loop is not added.
+
+Fix: remove one of the names so the phase has an order, or move one callback to another phase
+(`input`, `fixed`, `update`, `late`).

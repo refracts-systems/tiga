@@ -6,6 +6,7 @@ import {
   type FramePhase,
   type FrameState,
 } from "./frame.ts"
+import { TigaError } from "./errors.ts"
 import { clearChangeBatch } from "./renderer.ts"
 
 // The frame loop: five phases per frame, a flush() after each phase and after
@@ -18,12 +19,33 @@ import { clearChangeBatch } from "./renderer.ts"
 // prop change in the scene, a resize or invalidate() asks for one; the
 // platform runs tick() only while frames are pending. The loop never
 // schedules frames itself: onInvalidate() tells the platform to.
+//
+// Within a phase, callbacks run by name order first (`after` / `before`),
+// then by priority, then in subscription order. A name nobody has yet is
+// ignored until a subscriber takes it.
 
 export interface SubscribeOptions {
   /** Default `"update"`. */
   phase?: FramePhase
   /** Lower runs first within a phase. Default 0; ties run in subscription order. */
   priority?: number
+  /** A key that other callbacks in the same phase can order themselves against. */
+  name?: string
+  /** Run after the callbacks with these names. Wins over priority. */
+  after?: string | readonly string[]
+  /** Run before the callbacks with these names. Wins over priority. */
+  before?: string | readonly string[]
+  /**
+   * Skip the callback while this returns false. Pass a signal's accessor to
+   * pause and resume it. A paused callback asks for no frames.
+   */
+  running?: () => boolean
+  /**
+   * In demand mode, ask for the next frame after every frame this callback
+   * ran in, so code that changes three objects directly keeps drawing.
+   * Default false here; useFrame() defaults it to true outside `render`.
+   */
+  autoInvalidate?: boolean
 }
 
 export interface FrameLoop {
@@ -75,17 +97,59 @@ interface Subscriber {
   callback: FrameCallback
   priority: number
   order: number
+  name: string | undefined
+  after: readonly string[]
+  before: readonly string[]
+  running: (() => boolean) | undefined
+  autoInvalidate: boolean
+}
+
+const list = (keys: string | readonly string[] | undefined): readonly string[] =>
+  keys === undefined ? [] : typeof keys === "string" ? [keys] : keys
+
+const active = (subscriber: Subscriber): boolean => subscriber.running?.() ?? true
+
+/**
+ * Orders one phase: by priority and subscription order, then moved so every
+ * `after` / `before` edge holds. Throws TIGA_E020 on a cycle.
+ */
+function order(subscribers: Subscriber[], phase: FramePhase): Subscriber[] {
+  const base = subscribers.toSorted((a, b) => a.priority - b.priority || a.order - b.order)
+  if (!base.some((s) => s.after.length > 0 || s.before.length > 0)) return base
+  const named = (key: string): Subscriber[] => base.filter((s) => s.name === key)
+  // first[i] holds what must run before base[i].
+  const first = new Map<Subscriber, Set<Subscriber>>(base.map((s) => [s, new Set()]))
+  for (const s of base) {
+    for (const key of s.after)
+      for (const other of named(key)) if (other !== s) first.get(s)?.add(other)
+    for (const key of s.before)
+      for (const other of named(key)) if (other !== s) first.get(other)?.add(s)
+  }
+  const sorted: Subscriber[] = []
+  const left = base.slice()
+  while (left.length > 0) {
+    // The earliest in base order whose dependencies already ran.
+    const index = left.findIndex((s) => [...(first.get(s) ?? [])].every((d) => sorted.includes(d)))
+    if (index === -1) {
+      const names = left.map((s) => s.name ?? "(unnamed)").join(", ")
+      throw new TigaError("TIGA_E020", `the ${phase} callbacks ${names} wait on each other`)
+    }
+    sorted.push(...left.splice(index, 1))
+  }
+  return sorted
 }
 
 export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
   const fixedStep = options.fixedStep ?? 1 / 60
   const maxFixedSteps = options.maxFixedSteps ?? 5
   const phases = new Map<FramePhase, Subscriber[]>(framePhases.map((phase) => [phase, []]))
+  // Callbacks that keep a demand loop drawing, in any phase.
+  const keepAlive = new Set<Subscriber>()
   const state: FrameState = { time: 0, delta: 0, frame: 0 }
   let start: number | undefined
   let last = 0
   let backlog = 0
-  let order = 0
+  let count = 0
   let mode: FrameLoopMode = options.mode ?? "always"
   // One frame to start with: the scene has never been drawn.
   let pending = 1
@@ -93,9 +157,19 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
 
   const run = (phase: FramePhase, frame: FrameState): void => {
     // A copy: a callback may unsubscribe itself, or mount something that subscribes.
-    for (const subscriber of (phases.get(phase) ?? []).slice()) subscriber.callback(frame)
+    for (const subscriber of (phases.get(phase) ?? []).slice()) {
+      if (active(subscriber)) subscriber.callback(frame)
+    }
     // Signal writes from this phase reach three before the next phase reads it.
     flush()
+  }
+
+  const invalidate = (frames = 1): void => {
+    const next = Math.max(pending, Math.min(60, Math.max(1, Math.floor(frames))))
+    // Coalesce: N prop updates in one flush share one ask when pending is set.
+    if (next === pending) return
+    pending = next
+    for (const listener of listeners) listener()
   }
 
   return {
@@ -109,34 +183,43 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
     set mode(next) {
       if (next === mode) return
       mode = next
-      this.invalidate()
+      invalidate()
     },
 
     get pending() {
       return pending
     },
 
-    invalidate(frames = 1) {
-      const next = Math.max(pending, Math.min(60, Math.max(1, Math.floor(frames))))
-      // Coalesce: N prop updates in one flush share one ask when pending is set.
-      if (next === pending) return
-      pending = next
-      for (const listener of listeners) listener()
-    },
+    invalidate,
 
     onInvalidate(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
 
-    subscribe(callback, { phase = "update", priority = 0 } = {}) {
-      const list = phases.get(phase) ?? []
-      const subscriber: Subscriber = { callback, priority, order: order++ }
-      list.push(subscriber)
-      list.sort((a, b) => a.priority - b.priority || a.order - b.order)
+    subscribe(callback, given = {}) {
+      const phase = given.phase ?? "update"
+      const subscriber: Subscriber = {
+        callback,
+        priority: given.priority ?? 0,
+        order: count++,
+        name: given.name,
+        after: list(given.after),
+        before: list(given.before),
+        running: given.running,
+        autoInvalidate: given.autoInvalidate ?? false,
+      }
+      const current = phases.get(phase) ?? []
+      // Throws before anything changes when the new edges make a cycle.
+      phases.set(phase, order([...current, subscriber], phase))
+      if (subscriber.autoInvalidate) {
+        keepAlive.add(subscriber)
+        if (active(subscriber)) invalidate()
+      }
       return () => {
-        const index = list.indexOf(subscriber)
-        if (index !== -1) list.splice(index, 1)
+        keepAlive.delete(subscriber)
+        const remaining = (phases.get(phase) ?? []).filter((s) => s !== subscriber)
+        phases.set(phase, order(remaining, phase))
       }
     },
 
@@ -173,6 +256,15 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       else draw()
 
       state.frame++
+      // After every phase, so a callback that unmounted itself this frame
+      // no longer counts.
+      if (mode === "demand")
+        for (const subscriber of keepAlive) {
+          if (active(subscriber)) {
+            invalidate()
+            break
+          }
+        }
     },
   }
 }

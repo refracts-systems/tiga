@@ -1,16 +1,15 @@
 // Demo 9: frameloop="demand". The canvas draws only when something changed.
 // - Hover and click write signals that feed props (color, scale). Applying a
 //   changed prop asks the loop for one frame, with no invalidate().
-// - "Spin" writes a rotation signal in useFrame. Each write asks for the next
-//   frame, so the loop runs while it spins and stops when it stops. Turning
-//   it on needs one invalidate(): the checkbox changes no prop, and a resting
-//   loop runs no useFrame to notice.
+// - "Spin" is a useFrame with running={spin}. While it runs it asks for the
+//   next frame; unticked, it pauses and the loop rests. Ticking it again wakes
+//   the loop, with no invalidate().
 // - The orbit controls move the camera directly, not through a prop, so they
 //   call invalidate() on "change" (see Orbit in ./extend.jsx).
-// - The frame counter is DOM only. Showing it through a Tiga prop would ask
-//   for a frame on every frame, and the loop would never rest.
-import { createEffect, createSignal, For, onCleanup } from "solid-js"
-import { useFrame, useThree } from "solid-tiga"
+// - The frame counter is DOM only, and its useFrame passes
+//   autoInvalidate: false: it counts frames without asking for any.
+import { createSignal, For, onCleanup } from "solid-js"
+import { useFrame } from "solid-tiga"
 import { Orbit } from "./extend.jsx"
 
 const [mode, setMode] = createSignal("demand")
@@ -31,9 +30,12 @@ export const canvas = () => ({ frameloop: mode() })
 const colors = ["#8fb3ff", "#5fd38d", "#f2994a"]
 
 function Counter() {
-  useFrame(() => {
-    setFrames((count) => count + 1)
-  })
+  useFrame(
+    () => {
+      setFrames((count) => count + 1)
+    },
+    { autoInvalidate: false },
+  )
   return null
 }
 
@@ -69,13 +71,7 @@ function Box(props) {
 }
 
 function Spinner() {
-  const three = useThree()
-  createEffect(spin, (on) => {
-    if (on) three.invalidate()
-  })
-  useFrame(({ delta }) => {
-    if (spin()) setAngle((value) => value + delta)
-  })
+  useFrame(({ delta }) => setAngle((value) => value + delta), { running: spin })
   return null
 }
 

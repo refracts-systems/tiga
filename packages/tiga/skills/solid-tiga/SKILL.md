@@ -19,8 +19,8 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
 2. **Animate through signals or through the object. Both are fine.**
    - R3F habit: `setState` in `useFrame` is forbidden, so everything mutates refs.
    - Tiga: `useFrame(({ delta }) => setAngle((a) => a + delta))` costs one prop write, not a
-     re-render. Mutating `mesh.rotation.y` also works; under `frameloop="demand"` it needs
-     `invalidate()`.
+     re-render. Mutating `mesh.rotation.y` also works: a mounted `useFrame` keeps the demand
+     loop drawing.
 3. **A ref gets the renderer node, not the three object.**
    - Wrong: `ref={(mesh) => mesh.rotation.set(0, 1, 0)}`
    - Right: `ref={(node) => (mesh = node.object)}`, or keep `node` and read `node.object` when
@@ -123,22 +123,22 @@ return (
 
 - `<Canvas>` runs `useFrame` callbacks in phases, with a `flush()` after each. A signal written in
   `update` reaches three before `late` runs; there is no frame of lag.
-- `frameloop="always"` (default) runs every display frame. `frameloop="demand"` runs a frame only
-  when a prop changed, a node came or went, or the canvas resized. For the first two seconds after
-  the canvas starts it also redraws every frame, without running `useFrame`.
-- In demand mode a resting loop runs no `useFrame`. A callback that waits for a flag never sees
-  the flag change. Call `useThree().invalidate()` when you set it:
+- `frameloop="demand"` (default) runs a frame when a prop changed, a node came or went, the
+  canvas resized, or a mounted `useFrame` is running. For the first two seconds after the canvas
+  starts it also redraws every frame, without running `useFrame`. `frameloop="always"` runs every
+  display frame.
+- Every mounted `useFrame` outside `render` keeps the loop drawing. To animate only sometimes,
+  pause it with a signal; turning it back on wakes the loop:
 
 ```jsx
-const three = useThree()
-createEffect(spin, (on) => {
-  if (on) three.invalidate()
-})
-useFrame(({ delta }) => {
-  if (spin()) setAngle((a) => a + delta)
-})
+useFrame(({ delta }) => setAngle((a) => a + delta), { running: spin })
 ```
 
+- `autoInvalidate: false` makes a callback run without asking for frames. Use it for a frame
+  counter, and for `controls.update()` when the controls' `change` listener calls
+  `invalidate()`; otherwise demand mode never rests.
+- Order callbacks in one phase by name: `useFrame(follow, { name: "camera", after: "physics" })`.
+  A cycle throws `TIGA_E020`.
 - Show a per-frame value (an FPS counter) in the DOM. Feeding it to a Tiga prop asks for a frame
   every frame, and demand mode never rests.
 
