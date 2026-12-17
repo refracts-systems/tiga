@@ -199,6 +199,15 @@ Fix: name a path that exists (`position-x`, `material-color`). Mount a child mat
 
 Fix: if you see this error, report a bug — nothing in the 0.1 API should throw it.
 
+## TIGA_E022
+
+**`tiga({ devtools: true })` can't find the dock.** With `devtools: true`, `@solid-tiga/vite` mounts
+the solid-start-devtools dock in the dev page and needs `@solidjs/start-devtools` in the app's
+`package.json`. The message names the project root it looked from.
+
+Fix: `pnpm add -D @solidjs/start-devtools`. Or leave `devtools` unset: the dock then mounts when
+`package.json` lists the package and stays away when it doesn't.
+
 ## TIGA_E021
 
 **A plugin claims a prop it can't have.** Under `<Plugins use={[...]}>`, each prop a plugin lists in

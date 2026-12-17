@@ -31,6 +31,7 @@ export type ErrorCode =
   | "TIGA_E019"
   | "TIGA_E020"
   | "TIGA_E021"
+  | "TIGA_E022"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -117,6 +118,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E021: (what) => ({
     message: what,
     fix: "Give the plugin's prop another name. Tiga reserves args, attach, dispose, ref, children, object and the event handler names, and each prop has one owner under a <Plugins>.",
+  }),
+  TIGA_E022: (root) => ({
+    message: `tiga({ devtools: true }) needs @solidjs/start-devtools, and the package.json above ${root} doesn't list it`,
+    fix: "Install it as a dev dependency (pnpm add -D @solidjs/start-devtools), or drop devtools: true to mount the dock only when package.json lists it.",
   }),
 }
 

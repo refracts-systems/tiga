@@ -37,6 +37,12 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 - `tiga()` compiles `<T is={Import}>` into a plain tag with one binding per prop, as fast as a
   catalogue tag. A dynamic `is` stays the runtime component.
+- On the dev server, `tiga()` names the effects Solid compiles for Tiga elements by what they write
+  (`mesh.position, meshStandardMaterial.color`), as Solid's compiler does for DOM elements. The
+  solid-start-devtools dock and Solid's diagnostics then show them by name. Builds are unchanged.
+- `tiga({ devtools })` mounts the solid-start-devtools dock in the dev page, as SolidStart does:
+  by default when the app's `package.json` lists `@solidjs/start-devtools`. `devtools: true` without it throws the
+  new `TIGA_E022`.
 - `tiga({ editor: true })` tags each Tiga element with where it is written, on the dev server only,
   and writes changes from `<Editor>` back into the file. Only literal values are rewritten.
 

@@ -34,6 +34,22 @@ MathML tags go to `@solidjs/web`. Every other tag goes to `solid-tiga`. A compon
 - `dom: false`: compile everything for Tiga, for apps with no DOM (NativeScript).
 - `editor: true`: on the dev server, tag each Tiga element with its file, line and column, and
   write edits from `<Editor>` (`@solid-tiga/web/editor`) back into the file. Builds are unchanged.
+- `devtools`: on the dev server, mount the solid-start-devtools dock, as SolidStart does. Unset, it
+  mounts when your package.json lists `@solidjs/start-devtools`. `true` throws
+  [`TIGA_E022`](../../docs/errors.md#tiga_e022) without it, and `false` turns it off.
+
+## Devtools
+
+Install the dock and run the dev server:
+
+```sh
+pnpm add -D @solidjs/start-devtools
+```
+
+On the dev server, `tiga()` names each effect Solid compiles for Tiga by what it writes, such as
+`mesh.position, meshStandardMaterial.color`. Solid's compiler names the effects of DOM elements
+this way, but not those of Tiga elements. With the names, the dock's Timeline shows which props
+a click changed and why, and the reactivity graph labels the effects. Builds carry no names.
 
 ## `<T is>`
 
