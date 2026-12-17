@@ -30,6 +30,7 @@ export type ErrorCode =
   | "TIGA_E018"
   | "TIGA_E019"
   | "TIGA_E020"
+  | "TIGA_E021"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -112,6 +113,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E020: (what) => ({
     message: what,
     fix: "Remove one of the after/before names so the callbacks in that phase have an order, or split them across phases.",
+  }),
+  TIGA_E021: (what) => ({
+    message: what,
+    fix: "Give the plugin's prop another name. Tiga reserves args, attach, dispose, ref, children, object and the event handler names, and each prop has one owner under a <Plugins>.",
   }),
 }
 

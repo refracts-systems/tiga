@@ -1,6 +1,15 @@
 import { createRenderer, type Renderer } from "@solidjs/universal"
+import { runWithOwner, untrack, type Owner } from "solid-js"
 import { Color, Object3D } from "three"
 import { catalogue, classOf, tagName } from "./catalogue.ts"
+import {
+  currentScope,
+  pluginScopes,
+  type PluginHooks,
+  type PluginNode,
+  type PluginScope,
+  type TigaPlugin,
+} from "./plugins.ts"
 import { TigaError } from "./errors.ts"
 import { isEventName, type EventHandler, type EventName } from "./event-names.ts"
 import type { TigaElement } from "./jsx.ts"
@@ -61,6 +70,8 @@ export class Instance {
   handlers: Partial<Record<EventName, EventHandler>> = {}
   /** On a root: called when anything under it changes. See observeRoot(). */
   onChange: (() => void) | undefined = undefined
+  /** The <Plugins> this element was created under; undefined for almost every app. */
+  plugins: PluginState | undefined = undefined
 
   constructor(tag: string, object: ThreeObject) {
     this.tag = tag
@@ -96,6 +107,58 @@ function changed(node: Instance): void {
   if (changeDirty.has(root)) return
   changeDirty.add(root)
   root.onChange()
+}
+
+interface PluginState {
+  scope: PluginScope
+  owner: Owner | null
+  hooks: Map<TigaPlugin, PluginHooks>
+}
+
+/** In createElement, before any prop: join the <Plugins> scope, if any. */
+function joinPlugins(instance: Instance): void {
+  const found = currentScope()
+  if (!found) return
+  instance.plugins = { scope: found.scope, owner: found.owner, hooks: new Map() }
+  setupPlugins(instance)
+}
+
+function setupPlugins(instance: Instance): void {
+  const state = instance.plugins
+  if (!state) return
+  const node: PluginNode = {
+    get tag() {
+      return instance.tag
+    },
+    get object() {
+      return instance.object
+    },
+    get props() {
+      return instance.props
+    },
+    changed: () => changed(instance),
+  }
+  // Under the component that created the element, outside any effect: an
+  // element's setup runs once, not again whenever a prop's effect re-runs.
+  runWithOwner(state.owner, () =>
+    untrack(() => {
+      for (const plugin of state.scope.plugins) {
+        const hooks = plugin.setup?.(node)
+        if (hooks) state.hooks.set(plugin, hooks)
+      }
+    }),
+  )
+}
+
+/** The plugin that owns prop `name` on this element, if any. */
+function ownerOf(instance: Instance, name: string): TigaPlugin | undefined {
+  return instance.plugins?.scope.owners.get(name)
+}
+
+function pluginsSawObject(instance: Instance, previous: unknown): void {
+  for (const hooks of instance.plugins?.hooks.values() ?? []) {
+    hooks.object?.(instance.object, previous)
+  }
 }
 
 function track(instance: Instance): Instance {
@@ -260,6 +323,16 @@ function disposeTree(
     }
   }
   interactive.delete(instance)
+  if (instance.plugins) {
+    for (const [plugin, hooks] of instance.plugins.hooks) {
+      try {
+        hooks.cleanup?.()
+      } catch (error) {
+        failures.push([`${instance.tag} (plugin ${plugin.name})`, error])
+      }
+    }
+    instance.plugins.hooks.clear()
+  }
   return failures
 }
 
@@ -289,6 +362,13 @@ function revive(instance: Instance): void {
   instance.disposed = false
   stats.revived++
   if (Object.keys(instance.handlers).length > 0) interactive.add(instance)
+  if (instance.plugins) {
+    setupPlugins(instance)
+    for (const [name, value] of Object.entries(instance.props)) {
+      const plugin = ownerOf(instance, name)
+      if (plugin) instance.plugins.hooks.get(plugin)?.prop?.(name, value)
+    }
+  }
   for (const child of instance.children) revive(child)
 }
 
@@ -380,6 +460,13 @@ function writeProp(
 
 function applyProp(instance: Instance, name: string, value: unknown): void {
   instance.props[name] = value
+  if (instance.plugins !== undefined) {
+    const plugin = ownerOf(instance, name)
+    if (plugin) {
+      instance.plugins.hooks.get(plugin)?.prop?.(name, value)
+      return
+    }
+  }
   // Event handlers stay on the Instance. onBeforeRender and the other
   // Object3D callbacks are not in the list, so they are assigned as usual.
   if (isEventName(name)) {
@@ -456,8 +543,9 @@ function recreate(instance: Instance, args: unknown): void {
   track(instance)
   stats.recreated++
   for (const [name, value] of Object.entries(instance.props)) {
-    if (name !== "args") applyProp(instance, name, value)
+    if (name !== "args" && !ownerOf(instance, name)) applyProp(instance, name, value)
   }
+  pluginsSawObject(instance, old)
   for (const child of instance.children) {
     unlink(child)
     link(instance, child)
@@ -487,11 +575,15 @@ function swapPrimitive(instance: Instance, object: unknown): void {
   const parent = instance.parent
   if (parent) unlink(instance)
   for (const child of instance.children) unlink(child)
+  const previous = instance.object
   instance.object = next
+  pluginsSawObject(instance, previous)
   if (next === undefined) return
   track(instance)
   for (const [name, value] of Object.entries(instance.props)) {
-    if (name !== "object" && name !== "args") applyProp(instance, name, value)
+    if (name !== "object" && name !== "args" && !ownerOf(instance, name)) {
+      applyProp(instance, name, value)
+    }
   }
   for (const child of instance.children) link(instance, child)
   if (parent) link(parent, instance)
@@ -513,6 +605,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
       // `object={gltf.scene}` is not a literal, so it usually arrives later.
       const instance = new Instance(tag, undefined)
       instance.owned = false
+      if (pluginScopes > 0) joinPlugins(instance)
       for (const [name, value] of Object.entries(staticProps ?? {})) {
         if (name === "object") swapPrimitive(instance, value)
         else applyProp(instance, name, value)
@@ -522,6 +615,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
     // Only literal props arrive here. `args={[size(), 1, 1]}` arrives later
     // through setProperty, after the object was built without args.
     const instance = track(new Instance(tag, construct(tag, staticProps?.["args"])))
+    if (pluginScopes > 0) joinPlugins(instance)
     for (const [name, value] of Object.entries(staticProps ?? {})) {
       if (name === "args") instance.props["args"] = value
       else applyProp(instance, name, value)

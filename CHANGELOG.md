@@ -25,6 +25,11 @@ All packages release together at one version. Versions before 0.1 may break anyt
   canvas]} />`. Props, `args`, events and `ref` take their types from the class. Changing `is`
   rebuilds the object. Errors name it `<T is={OrbitControls}>`.
 
+- `<Plugins use={[...]}>` runs a `TigaPlugin` for every element inside it. A plugin can own props,
+  hear when the object is rebuilt, clean up on disposal and ask for a frame with `node.changed()`.
+  Plugin props are typed through `TigaPluginProps`. A reserved or doubly claimed prop throws the
+  new `TIGA_E021`. Apps without `<Plugins>` pay nothing.
+
 ### @solid-tiga/vite
 
 - `tiga()` compiles `<T is={Import}>` into a plain tag with one binding per prop, as fast as a
