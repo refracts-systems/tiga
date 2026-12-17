@@ -4,8 +4,23 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased (0.2)
 
+### Breaking
+
+- `<Canvas>` defaults to `frameloop="demand"`. A still scene stops drawing. A mounted `useFrame`
+  keeps the loop drawing, so `mesh.rotation.y += delta` inside it works as before. Set
+  `frameloop="always"` to keep the old behaviour. `renderTest()` still defaults to `"always"`.
+- A `useFrame` that only reads or counts (a frame counter, `controls.update()` next to a
+  `change` listener that calls `invalidate()`) now keeps a demand loop awake. Pass
+  `autoInvalidate: false` to it.
+
 ### solid-tiga
 
+- `useFrame` options gain `name`, `after` and `before`, to order callbacks within a phase by
+  name instead of by priority numbers. A cycle throws the new `TIGA_E020`.
+- `running`: pass a signal or an async memo to pause a callback. A pending value counts as
+  paused, and turning it back on wakes a resting demand loop, with no `invalidate()`.
+- `autoInvalidate`: `true` by default for `useFrame` outside the `render` phase, `false` for
+  `loop.subscribe()`.
 - `<T is={Class}>` builds any class without `extend()`: `<T is={OrbitControls} args={[camera,
   canvas]} />`. Props, `args`, events and `ref` take their types from the class. Changing `is`
   rebuilds the object. Errors name it `<T is={OrbitControls}>`.

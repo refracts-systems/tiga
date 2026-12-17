@@ -1,4 +1,11 @@
-import { createComponent, createContext, onCleanup, useContext, type Accessor } from "solid-js"
+import {
+  createComponent,
+  createContext,
+  createEffect,
+  onCleanup,
+  useContext,
+  type Accessor,
+} from "solid-js"
 import type { Camera, Scene, Vector2 } from "three"
 import type { WebGPURenderer } from "three/webgpu"
 import { TigaError } from "./errors.ts"
@@ -62,15 +69,41 @@ export function useThree(): TigaState {
 /**
  * Run `callback` every frame while the calling component is mounted.
  *
- * `options` is a phase name or `{ phase, priority }`; the default phase is
- * `"update"`. A `"render"` callback takes over drawing from <Canvas>.
+ * `options` is a phase name or `{ phase, priority, name, after, before,
+ * running, autoInvalidate }`; the default phase is `"update"`. A `"render"`
+ * callback takes over drawing from <Canvas>.
+ *
+ * In demand mode a mounted useFrame keeps asking for frames, so changing a
+ * three object directly in it keeps drawing. Pass `running={signal}` to
+ * pause it, or `autoInvalidate: false` when it only writes signals: then the
+ * loop stops once they settle.
  */
 export function useFrame(
   callback: FrameCallback,
   options?: SubscribeOptions["phase"] | SubscribeOptions,
 ): void {
   const state = stateFor("useFrame()")
-  const subscribe = typeof options === "string" ? { phase: options } : options
+  const given = typeof options === "string" ? { phase: options } : (options ?? {})
+  const autoInvalidate = given.autoInvalidate ?? (given.phase ?? "update") !== "render"
+  const running = given.running
+  // The loop reads `running` every frame, outside any tracking scope, where
+  // Solid 2 refuses a pending async value. So the accessor is read here, in
+  // an effect, and the loop reads the last value it settled on. Until the
+  // first value arrives (an async flag still loading), the callback waits.
+  let on = false
+  if (running) {
+    createEffect(running, (next) => {
+      on = next
+      // A paused callback asks for nothing, so an idle demand loop would
+      // never notice it resume: ask for a frame when it does.
+      if (next && autoInvalidate) state.loop.invalidate()
+    })
+  }
+  const subscribe: SubscribeOptions = {
+    ...given,
+    autoInvalidate,
+    ...(running ? { running: () => on } : {}),
+  }
   onCleanup(state.loop.subscribe(callback, subscribe))
 }
 

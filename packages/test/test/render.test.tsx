@@ -190,7 +190,8 @@ describe("renderTest", { timeout: 30_000 }, () => {
     const [selected, setSelected] = createSignal(false)
     let updates = 0
     function Counter(): TigaElement {
-      useFrame(() => void updates++)
+      // Counts frames without asking for any.
+      useFrame(() => void updates++, { autoInvalidate: false })
       return null as unknown as TigaElement
     }
     const t = await renderTest(

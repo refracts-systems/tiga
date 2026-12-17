@@ -29,6 +29,7 @@ export type ErrorCode =
   | "TIGA_E017"
   | "TIGA_E018"
   | "TIGA_E019"
+  | "TIGA_E020"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -107,6 +108,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E019: (what) => ({
     message: what,
     fix: "This code is reserved and unused in 0.1. Report a bug if you see it.",
+  }),
+  TIGA_E020: (what) => ({
+    message: what,
+    fix: "Remove one of the after/before names so the callbacks in that phase have an order, or split them across phases.",
   }),
 }
 

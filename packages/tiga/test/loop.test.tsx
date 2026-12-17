@@ -19,6 +19,21 @@ import {
 
 const noDraw = (): void => {}
 
+// Runs one frame of a loop that `setup` subscribed to, and returns what ran.
+const ranIn = (setup: (loop: FrameLoop, log: string[]) => void): string[] => {
+  const loop = createFrameLoop()
+  const ran: string[] = []
+  setup(loop, ran)
+  loop.tick(0, noDraw)
+  return ran
+}
+
+// Draws by itself: a render callback.
+function Draw(): TigaElement {
+  useFrame(() => {}, "render")
+  return <group />
+}
+
 // A component that needs a canvas, rendered without one.
 function Lost(): TigaElement {
   useFrame(() => {})
@@ -251,7 +266,7 @@ describe("demand mode", () => {
     const [angle, setAngle] = createSignal(0)
     function Spinner(): TigaElement {
       // Turns for five frames, then holds still.
-      useFrame(({ frame }) => setAngle(Math.min(frame + 1, 5) * 0.1))
+      useFrame(({ frame }) => setAngle(Math.min(frame + 1, 5) * 0.1), { autoInvalidate: false })
       return <mesh rotation={[0, angle(), 0]} />
     }
     const { loop, dispose } = mount(() => <Spinner />, createFrameLoop({ mode: "demand" }))
@@ -278,11 +293,124 @@ describe("demand mode", () => {
     dispose()
   })
 
+  it("keeps drawing while a useFrame is mounted, so direct three changes show", () => {
+    let mesh: Mesh | undefined
+    function Spin(): TigaElement {
+      useFrame(({ delta }) => {
+        if (mesh) mesh.rotation.y += delta
+      })
+      return <mesh ref={(node: { object: Mesh }) => (mesh = node.object)} />
+    }
+    const [shown, setShown] = createSignal(true)
+    const { loop, dispose } = mount(
+      () => (
+        <Show when={shown()}>
+          <Spin />
+        </Show>
+      ),
+      createFrameLoop({ mode: "demand" }),
+    )
+    expect(drain(loop, 30)).toBe(30)
+    expect(loop.pending).toBe(1)
+    setShown(false)
+    flush()
+    // The unmount asks for one last frame, then nothing keeps the loop going.
+    drain(loop, 30)
+    expect(loop.pending).toBe(0)
+    dispose()
+  })
+
+  it("idles when nothing but the clock is subscribed", () => {
+    const { loop, dispose } = mount(() => <mesh />, createFrameLoop({ mode: "demand" }))
+    expect(drain(loop, 30)).toBeLessThan(5)
+    expect(loop.pending).toBe(0)
+    dispose()
+  })
+
+  it("does not keep drawing for a render callback", () => {
+    const { loop, dispose } = mount(() => <Draw />, createFrameLoop({ mode: "demand" }))
+    expect(drain(loop, 30)).toBeLessThan(5)
+    dispose()
+  })
+
+  it("pauses a callback while running() is false, and wakes the loop when it turns true", () => {
+    const [on, setOn] = createSignal(true)
+    let calls = 0
+    function Spin(): TigaElement {
+      useFrame(() => void calls++, { running: on })
+      return <group />
+    }
+    const { loop, dispose } = mount(() => <Spin />, createFrameLoop({ mode: "demand" }))
+    expect(drain(loop, 10)).toBe(10)
+    expect(calls).toBe(10)
+    setOn(false)
+    flush()
+    drain(loop, 10)
+    expect(loop.pending).toBe(0)
+    const paused = calls
+    setOn(true)
+    flush()
+    expect(loop.pending).toBe(1)
+    drain(loop, 5)
+    expect(calls).toBe(paused + 5)
+    dispose()
+  })
+
   it("asks for a frame when the mode changes", () => {
     const loop = createFrameLoop({ mode: "demand" })
     loop.tick(0, noDraw)
     loop.mode = "always"
     expect(loop.pending).toBe(1)
+  })
+})
+
+describe("ordering by name", () => {
+  it("runs a callback after the names it lists, whatever the priority or order", () => {
+    const ran = ranIn((loop, log) => {
+      loop.subscribe(() => void log.push("camera"), { name: "camera", after: "physics" })
+      loop.subscribe(() => void log.push("input"), { name: "input", priority: 5 })
+      loop.subscribe(() => void log.push("physics"), { name: "physics", priority: 10 })
+    })
+    expect(ran).toEqual(["input", "physics", "camera"])
+  })
+
+  it("runs a callback before the names it lists", () => {
+    const ran = ranIn((loop, log) => {
+      loop.subscribe(() => void log.push("a"), { name: "a" })
+      loop.subscribe(() => void log.push("b"), { name: "b", before: ["a"] })
+    })
+    expect(ran).toEqual(["b", "a"])
+  })
+
+  it("ignores a name nobody has yet, and honours it once someone takes it", () => {
+    const loop = createFrameLoop()
+    const ran: string[] = []
+    loop.subscribe(() => void ran.push("late"), { name: "late", after: "early" })
+    loop.tick(0, noDraw)
+    expect(ran).toEqual(["late"])
+    loop.subscribe(() => void ran.push("early"), { name: "early", priority: 99 })
+    ran.length = 0
+    loop.tick(16, noDraw)
+    expect(ran).toEqual(["early", "late"])
+  })
+
+  it("only orders callbacks within one phase", () => {
+    const ran = ranIn((loop, log) => {
+      loop.subscribe(() => void log.push("late"), { phase: "late", name: "follow" })
+      loop.subscribe(() => void log.push("update"), { after: "follow" })
+    })
+    expect(ran).toEqual(["update", "late"])
+  })
+
+  it("throws TIGA_E020 on a cycle and keeps the phase as it was", () => {
+    const loop = createFrameLoop()
+    const ran: string[] = []
+    loop.subscribe(() => void ran.push("a"), { name: "a", after: "b" })
+    expect(() => loop.subscribe(() => void ran.push("b"), { name: "b", after: "a" })).toThrow(
+      expect.objectContaining({ code: "TIGA_E020" }) as Error,
+    )
+    loop.tick(0, noDraw)
+    expect(ran).toEqual(["a"])
   })
 })
 

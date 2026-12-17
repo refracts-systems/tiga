@@ -44,9 +44,9 @@ These follow React Three Fiber:
   to an orthographic camera.
 - `dpr` (default `[1, 2]`), `shadows`, `flat`, `linear`, and `gl` (renderer parameters, or a
   factory that may be async).
-- `frameloop`: `"always"` (default) or `"demand"`. In demand mode Tiga draws only when a prop
-  changed, a node came or went, or the canvas resized. After changing a three object directly,
-  call `useThree().invalidate()`.
+- `frameloop`: `"demand"` (default) or `"always"`. In demand mode Tiga draws only when a prop
+  changed, a node came or went, the canvas resized, or a `useFrame` is mounted and running. After
+  changing a three object outside `useFrame`, call `useThree().invalidate()`.
 - `onCreated({ renderer, scene, camera })` runs once WebGPU is ready.
 - `onPointerMissed` fires when a click hits nothing.
 

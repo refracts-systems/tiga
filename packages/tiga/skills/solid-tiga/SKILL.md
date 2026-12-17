@@ -16,11 +16,13 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
    - Wrong: `const [x, setX] = useState(0)` and expecting the component to re-render.
    - Right: `const [x, setX] = createSignal(0)` and `<mesh position={[x(), 0, 0]} />`. Only that
      prop's effect re-runs.
-2. **Animate through signals or through the object. Both are fine.**
+2. **Animate through signals first; mutate the object when you must.**
    - R3F habit: `setState` in `useFrame` is forbidden, so everything mutates refs.
-   - Tiga: `useFrame(({ delta }) => setAngle((a) => a + delta))` costs one prop write, not a
-     re-render. Mutating `mesh.rotation.y` also works; under `frameloop="demand"` it needs
-     `invalidate()`.
+   - Tiga: `useFrame(({ delta }) => setAngle((a) => a + delta), { autoInvalidate: false })`
+     costs one prop write, not a re-render, and the demand loop stops by itself once the value
+     stops changing.
+   - Mutating `mesh.rotation.y` also works: by default a mounted `useFrame` keeps the demand
+     loop drawing, settled or not.
 3. **A ref gets the renderer node, not the three object.**
    - Wrong: `ref={(mesh) => mesh.rotation.set(0, 1, 0)}`
    - Right: `ref={(node) => (mesh = node.object)}`, or keep `node` and read `node.object` when
@@ -134,22 +136,33 @@ return (
 
 - `<Canvas>` runs `useFrame` callbacks in phases, with a `flush()` after each. A signal written in
   `update` reaches three before `late` runs; there is no frame of lag.
-- `frameloop="always"` (default) runs every display frame. `frameloop="demand"` runs a frame only
-  when a prop changed, a node came or went, or the canvas resized. For the first two seconds after
-  the canvas starts it also redraws every frame, without running `useFrame`.
-- In demand mode a resting loop runs no `useFrame`. A callback that waits for a flag never sees
-  the flag change. Call `useThree().invalidate()` when you set it:
+- `frameloop="demand"` (default) runs a frame when a prop changed, a node came or went, the
+  canvas resized, or a mounted `useFrame` is running. For the first two seconds after the canvas
+  starts it also redraws every frame, without running `useFrame`. `frameloop="always"` runs every
+  display frame.
+- The Solid way: write signals in `useFrame` and pass `autoInvalidate: false`. A signal that
+  feeds a prop asks for the next frame only when its value changes, so the loop runs while
+  something moves and rests when it settles:
 
 ```jsx
-const three = useThree()
-createEffect(spin, (on) => {
-  if (on) three.invalidate()
-})
-useFrame(({ delta }) => {
-  if (spin()) setAngle((a) => a + delta)
+useFrame(({ delta }) => setAngle((a) => Math.min(a + delta, target())), {
+  autoInvalidate: false,
 })
 ```
 
+- By default (`autoInvalidate` true) every mounted `useFrame` outside `render` keeps the loop
+  drawing, so code that mutates three objects directly works as in R3F. To animate only
+  sometimes, pause it with `running`; a signal or an async memo both work, a pending one counts
+  as paused, and turning it on wakes the loop:
+
+```jsx
+useFrame(({ delta }) => setAngle((a) => a + delta), { running: spin })
+```
+
+- `autoInvalidate: false` is also right for a frame counter, and for `controls.update()` when the
+  controls' `change` listener calls `invalidate()`; otherwise demand mode never rests.
+- Order callbacks in one phase by name: `useFrame(follow, { name: "camera", after: "physics" })`.
+  A cycle throws `TIGA_E020`.
 - Show a per-frame value (an FPS counter) in the DOM. Feeding it to a Tiga prop asks for a frame
   every frame, and demand mode never rests.
 
