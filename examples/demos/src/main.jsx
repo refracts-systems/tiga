@@ -17,6 +17,7 @@ import * as portal from "./demos/portal.jsx"
 import * as mixed from "./demos/mixed.jsx"
 import * as props from "./demos/props.jsx"
 import * as texture from "./demos/texture.jsx"
+import * as viewer from "./demos/viewer.jsx"
 import { Viewport } from "./viewport.jsx"
 
 // ?webgl hides navigator.gpu, as a browser without WebGPU would, so the
@@ -39,6 +40,7 @@ const demos = [
   parity,
   drag,
   editor,
+  viewer,
   error,
 ]
 const fromHash = () => demos.find((demo) => `#${demo.id}` === location.hash) ?? demos[0]

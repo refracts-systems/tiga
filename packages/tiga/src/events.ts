@@ -114,6 +114,12 @@ export interface EventsOptions {
   /** The platform's capture, so input keeps coming after the pointer leaves the surface. */
   capturePointer?: ((pointerId: number) => void) | undefined
   releasePointer?: ((pointerId: number) => void) | undefined
+  /**
+   * A handler ran for this input. A platform asks its loop for a frame here,
+   * so a handler that moves an object directly (`e.object.position.y += 1`)
+   * is drawn in frameloop="demand" too. A prop it set asks for one anyway.
+   */
+  onHandled?: (() => void) | undefined
 }
 
 export interface TigaEvents {
@@ -185,6 +191,8 @@ export function createEvents(options: EventsOptions): TigaEvents {
   const lastDown = new Map<number, Down>()
   // Per pointer: the objects holding it, with the hit they captured on.
   const captured = new Map<number, Map<Instance, Intersection | undefined>>()
+  /** A handler ran during the current handle(). */
+  let ran = false
 
   const intersect = (input: TigaPointerInput): Intersection[] => {
     const { width, height } = options.size()
@@ -265,7 +273,9 @@ export function createEvents(options: EventsOptions): TigaEvents {
     const delta =
       clickLike.has(name) && down ? Math.round(Math.hypot(input.x - down.x, input.y - down.y)) : 0
     const nativeEvent = input.native ?? syntheticEvent(domType[name])
+    // Called only for a handler that exists: `handlers.onX?.(make(...))`.
     return (instance: Instance, hit: Intersection | undefined): ThreeEvent => {
+      ran = true
       const target: PointerCaptureTarget = {
         setPointerCapture(pointerId) {
           let holders = captured.get(pointerId)
@@ -419,65 +429,74 @@ export function createEvents(options: EventsOptions): TigaEvents {
 
   return {
     handle(input) {
-      clearChangeBatch()
-      flush()
-      if (input.type === "leave") {
-        // An object holding the pointer keeps its hover until it lets go.
-        const before = hovered.get(input.pointerId)
-        const holders = new Set(captured.get(input.pointerId)?.keys())
-        if (before) leave(input, before, holders, [])
-        if (holders.size === 0) {
-          hovered.delete(input.pointerId)
-          downs.delete(input.pointerId)
-        }
-        flush()
-        return
+      ran = false
+      try {
+        handleInput(input)
+      } finally {
+        if (ran) options.onHandled?.()
       }
-      const hits = intersect(input)
-      const targets = targetsOf(hits, input.pointerId)
-      switch (input.type) {
-        case "wheel":
-          deliver("onWheel", targets, input, hits)
-          break
-        case "dblclick":
-        case "contextmenu": {
-          const down = lastDown.get(input.pointerId)
-          const name = input.type === "dblclick" ? "onDoubleClick" : "onContextMenu"
-          if (down) clickTo(name, down, input, targets, hits)
-          break
-        }
-        case "cancel": {
-          deliver("onPointerCancel", targets, input, hits)
-          downs.delete(input.pointerId)
-          releaseAll(input)
-          const before = hovered.get(input.pointerId)
-          hovered.delete(input.pointerId)
-          if (before) leave(input, before, new Set(), [])
-          break
-        }
-        default: {
-          hover(input, targets, hits)
-          if (input.type === "down") {
-            const reached = deliver("onPointerDown", targets, input, hits)
-            // Every target under the pointer may click, not only the ones
-            // that had an onPointerDown.
-            for (const { instance } of targets) reached.add(instance)
-            const down = { x: input.x, y: input.y, targets: reached }
-            downs.set(input.pointerId, down)
-            lastDown.set(input.pointerId, down)
-          } else if (input.type === "up") {
-            deliver("onPointerUp", targets, input, hits)
-            const down = downs.get(input.pointerId)
-            downs.delete(input.pointerId)
-            // As in the DOM, only the main button clicks; a secondary one
-            // makes a context menu instead.
-            if (down && (input.button ?? 0) === 0) clickTo("onClick", down, input, targets, hits)
-            // Capture ends with the up. A holder the ray misses loses its hover.
-            if (releaseAll(input)) hover(input, targetsOf(hits, input.pointerId), hits)
-          }
-        }
-      }
-      flush()
     },
+  }
+
+  function handleInput(input: TigaPointerInput): void {
+    clearChangeBatch()
+    flush()
+    if (input.type === "leave") {
+      // An object holding the pointer keeps its hover until it lets go.
+      const before = hovered.get(input.pointerId)
+      const holders = new Set(captured.get(input.pointerId)?.keys())
+      if (before) leave(input, before, holders, [])
+      if (holders.size === 0) {
+        hovered.delete(input.pointerId)
+        downs.delete(input.pointerId)
+      }
+      flush()
+      return
+    }
+    const hits = intersect(input)
+    const targets = targetsOf(hits, input.pointerId)
+    switch (input.type) {
+      case "wheel":
+        deliver("onWheel", targets, input, hits)
+        break
+      case "dblclick":
+      case "contextmenu": {
+        const down = lastDown.get(input.pointerId)
+        const name = input.type === "dblclick" ? "onDoubleClick" : "onContextMenu"
+        if (down) clickTo(name, down, input, targets, hits)
+        break
+      }
+      case "cancel": {
+        deliver("onPointerCancel", targets, input, hits)
+        downs.delete(input.pointerId)
+        releaseAll(input)
+        const before = hovered.get(input.pointerId)
+        hovered.delete(input.pointerId)
+        if (before) leave(input, before, new Set(), [])
+        break
+      }
+      default: {
+        hover(input, targets, hits)
+        if (input.type === "down") {
+          const reached = deliver("onPointerDown", targets, input, hits)
+          // Every target under the pointer may click, not only the ones
+          // that had an onPointerDown.
+          for (const { instance } of targets) reached.add(instance)
+          const down = { x: input.x, y: input.y, targets: reached }
+          downs.set(input.pointerId, down)
+          lastDown.set(input.pointerId, down)
+        } else if (input.type === "up") {
+          deliver("onPointerUp", targets, input, hits)
+          const down = downs.get(input.pointerId)
+          downs.delete(input.pointerId)
+          // As in the DOM, only the main button clicks; a secondary one
+          // makes a context menu instead.
+          if (down && (input.button ?? 0) === 0) clickTo("onClick", down, input, targets, hits)
+          // Capture ends with the up. A holder the ray misses loses its hover.
+          if (releaseAll(input)) hover(input, targetsOf(hits, input.pointerId), hits)
+        }
+      }
+    }
+    flush()
   }
 }
