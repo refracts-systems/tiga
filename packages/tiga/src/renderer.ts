@@ -873,13 +873,18 @@ export function applyProps(object: object, props: Record<string, unknown>): void
 const OWNER_NAME = "_name"
 const OWNER_PARENT = "_parent"
 
+/** Tiga components that render children written elsewhere. */
+const tigaWrappers = new Set(["<Plugins>", "<Canvas>", "<Editor>", "<T>"])
+
 /** The component that created `instance`, such as "<Box>". Dev only: undefined in production. */
 export function componentOf(instance: Instance): string | undefined {
   // Solid 2 names a component's owner "<Box>" in dev. Private fields: read with care.
   let owner = instance.createdIn as Record<string, unknown> | null | undefined
   for (let depth = 0; owner && depth < 50; depth++) {
     const name = owner[OWNER_NAME]
-    if (typeof name === "string" && name.startsWith("<")) return name
+    // Components are capitalised; Solid also names owners such as "<provider>".
+    // Tiga's own wrappers render your children, so the author is further up.
+    if (typeof name === "string" && /^<[A-Z]/.test(name) && !tigaWrappers.has(name)) return name
     owner = owner[OWNER_PARENT] as typeof owner
   }
   return undefined

@@ -52,6 +52,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
   an element built. `inspect(id)` gives an object's props as written and the values three holds
   now. `subscribe()` hears elements come, go and change. Objects no element built, such as a
   `<primitive>`'s insides, are listed without an element.
+- `setDevtoolsHook()` and `withDevtools()`: a hook for dev tools that need every canvas from its
+  first element. Platforms wrap their scene with `withDevtools()`; while no hook is set it
+  returns the scene code as it is.
 - `PluginNode.component` names the component that wrote an element (dev only), and the new
   `change(change, prop)` hook hears every prop set, insert and removal of an element.
 - `loop.invalidate(frames, reason)` and `observeRoot(root, listener, trace)` take an optional
@@ -67,10 +70,19 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `tiga({ devtools })` mounts the solid-start-devtools dock in the dev page, as SolidStart does:
   by default when the app's `package.json` lists `@solidjs/start-devtools`. `devtools: true` without it throws the
   new `TIGA_E022`.
+- `tiga({ mcp: true })` serves tiga-mcp at `/__tiga/mcp` on the dev server: an MCP server a coding
+  agent connects to (`claude mcp add --transport http tiga <url>`) to read the scene an open page
+  draws. Tools: `scene_tree`, `find_objects`, `inspect_object`, `frame_trace`, `leaks`,
+  `renderer_stats`, `list_pages`. It relays each call to the page over Vite's HMR channel,
+  needs no dependency, and refuses requests from other sites' pages.
 - `tiga({ editor: true })` tags each Tiga element with where it is written, on the dev server only,
   and writes changes from `<Editor>` back into the file. Only literal values are rewritten.
 
 ### @solid-tiga/web
+
+- `@solid-tiga/web/mcp`: the page side of tiga-mcp. `connectMcp(import.meta.hot)` answers the
+  dev server's tool calls; `tiga({ mcp: true })` loads it for you. `<Canvas>` wraps its scene
+  with `withDevtools()`, which costs nothing while no devtools hook is set.
 
 - `<Canvas fallback="webgl2">` draws with three's WebGL 2 backend when the browser has no WebGPU
   (no `navigator.gpu`, or no adapter) instead of throwing `TIGA_E009`. Opt-in: without it,

@@ -115,6 +115,15 @@ import { Editor } from "@solid-tiga/web/editor"
   a refused write.
 - It works on the dev server only. In a build nothing is tagged, so nothing can be selected.
 
+## For coding agents: tiga-mcp
+
+With `tiga({ mcp: true })` in your Vite config, the dev server serves an MCP server at
+`/__tiga/mcp`, and `@solid-tiga/web/mcp` answers it from the page open in your browser: the
+scene tree, one object's props and values, what asked for each frame, leaks and renderer
+stats. The Vite option loads the page module before your app; without it, call
+`connectMcp(import.meta.hot)` yourself before the first `<Canvas>` mounts. See the
+[`@solid-tiga/vite` README](../vite/README.md#tiga-mcp) for the tools.
+
 ## Without `<Canvas>`
 
 `createWebAdapter(canvas)` gives you the pieces on their own: a WebGPU surface, resize events,

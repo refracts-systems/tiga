@@ -36,6 +36,7 @@
     "magic-string": "catalog:"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "catalog:",
     "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:",

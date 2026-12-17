@@ -59,6 +59,7 @@ export {
   type LeakReport,
   type WatchLeaksOptions,
 } from "./leaks.ts"
+export { setDevtoolsHook, withDevtools, type DevtoolsHook } from "./devtools.ts"
 export {
   createInspector,
   type Inspector,

@@ -13,10 +13,20 @@ import { readFileSync } from "node:fs"
 import { dirname, isAbsolute, join, relative } from "node:path"
 import type { Plugin } from "vite"
 import { lowerT } from "./lower-t.ts"
+import { mcpPlugin } from "./mcp.ts"
 import { nameBindings } from "./names.ts"
 import { applyEditorWrite, EditorState, tagSources, type EditorWrite } from "./source.ts"
 
 export { lowerT, type LoweredT } from "./lower-t.ts"
+export {
+  allowedOrigin,
+  McpRelay,
+  mcpPath,
+  mcpTools,
+  serveMcp,
+  type McpClient,
+  type McpHot,
+} from "./mcp.ts"
 export { nameBindings, type NamedBindings } from "./names.ts"
 export {
   applyEditorWrite,
@@ -65,6 +75,13 @@ export interface TigaPluginOptions extends Omit<Partial<SolidPluginOptions>, "ss
    * TIGA_E022 when it doesn't; `false` never mounts it.
    */
   devtools?: boolean
+  /**
+   * Dev server only: serve tiga-mcp at `/__tiga/mcp`, so a coding agent can
+   * read the scene an open page draws (scene tree, objects, frame reasons,
+   * leaks). Needs `@solid-tiga/web`. Every canvas then mounts an inspector,
+   * which costs a little per element in dev; builds are unchanged.
+   */
+  mcp?: boolean
 }
 
 /** The tags compiled for the DOM under these options, sorted. */
@@ -103,7 +120,15 @@ export function tiga(options: TigaPluginOptions = {}): Plugin[] {
       throw new TigaError("TIGA_E006", option)
     }
   }
-  const { dom: _dom, domTags: _domTags, tigaTags: _tigaTags, editor, devtools, ...rest } = options
+  const {
+    dom: _dom,
+    domTags: _domTags,
+    tigaTags: _tigaTags,
+    editor,
+    devtools,
+    mcp,
+    ...rest
+  } = options
   const solidOptions = tigaSolidOptions(options)
   const plugins = [
     ...(editor ? [editorPlugin(options)] : []),
@@ -111,6 +136,7 @@ export function tiga(options: TigaPluginOptions = {}): Plugin[] {
     ...solid({ ...rest, solid: solidOptions }),
     bindingNamesPlugin(solidOptions.moduleName ?? "solid-tiga"),
     ...(devtools === false ? [] : [devtoolsPlugin(devtools === true)]),
+    ...(mcp ? [mcpPlugin()] : []),
   ]
   if (solidOptions.generate !== "dynamic" || !solidOptions.moduleName) return plugins
   return [...plugins, domHelperImports(solidOptions.moduleName)]

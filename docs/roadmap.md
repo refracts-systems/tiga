@@ -174,7 +174,8 @@ without UI, and adds the panel when the hook exists:
 - [x] Scene tree and inspector data, built as a plugin (the plugin API's second user):
       `createInspector()`, and the Inspector demo. The plugin API gained `node.component` and
       a `change` hook for it
-- [ ] `tiga-mcp`: the same data for coding agents
+- [x] `tiga-mcp`: the same data for coding agents. `tiga({ mcp: true })` serves it from the dev
+      server at `/__tiga/mcp`, relayed to the open page over Vite's HMR channel
 - [ ] Scene panel through the dock's library API (#56), or Tiga's own panel if it never lands
 - [x] Exit check: the loop and a planted leak in `examples/demos` are caught (the Demand demo's
       "plant a loop" and "plant a leak")

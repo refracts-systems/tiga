@@ -1,4 +1,4 @@
-import { createSignal, flush, Show } from "solid-js"
+import { createContext, createSignal, flush, Show } from "solid-js"
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from "three"
 import { afterEach, describe, expect, it } from "vitest"
 import {
@@ -58,6 +58,24 @@ function findNode(
   return undefined
 }
 
+const Theme = createContext("dark")
+function Lights() {
+  return (
+    <Theme value="light">
+      <ambientLight name="ambient" />
+    </Theme>
+  )
+}
+
+/** Children passed through <Plugins> still belong to the component that wrote them. */
+function Wrapped() {
+  return (
+    <Plugins use={[]}>
+      <ambientLight name="wrapped" />
+    </Plugins>
+  )
+}
+
 const named = (name: string) => (node: InspectorNode) => node.name === name
 // Named, so the inspector shows it as { fn: "select" }.
 function select() {}
@@ -92,6 +110,18 @@ describe("createInspector", () => {
       ["material", "material", "MeshBasicMaterial"],
     ])
     expect(box?.children[0]?.element?.tag).toBe("boxGeometry")
+  })
+
+  it("names the component, not a context provider between them", () => {
+    const inspector = createInspector()
+    mount(inspector, () => <Lights />)
+    expect(findNode(inspector.tree(), named("ambient"))?.element?.component).toBe("<Lights>")
+  })
+
+  it("names the component that wrote an element passed through <Plugins>", () => {
+    const inspector = createInspector()
+    mount(inspector, () => <Wrapped />)
+    expect(findNode(inspector.tree(), named("wrapped"))?.element?.component).toBe("<Wrapped>")
   })
 
   it("lists objects no element built, without an element", () => {
