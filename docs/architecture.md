@@ -213,6 +213,19 @@ both work, and a pending value counts as paused. A change made on a three object
 `invalidate()` yourself. On start-up Tiga draws every frame until the scene settles, as a guard
 against GPU resets.
 
+**Why a frame ran.** `loop.trace()` records every ask for a frame, the ones `invalidate()`
+coalesces too, with its reason: a prop, an insert or a removal from the renderer, an
+`invalidate()` and its source, or the `useFrame` that kept the loop awake. Each ask also says
+whether it was made during a frame or between frames (an event, a timer). The renderer reports
+changes before it coalesces them, and only does the work while a listener is attached.
+
+`watchWastedFrames()` builds on it. A demand loop that never rests is fine while it draws
+something new, so the watcher waits until the loop has kept itself awake for two seconds, with
+no ask from outside a frame, and then compares two samples of the scene's world matrices,
+visibility, materials and lights. Equal samples mean wasted frames, and it reports the callbacks
+that asked for them. It can't see a change it doesn't sample, such as a TSL uniform or a
+texture drawn into, so the report names callbacks and leaves the verdict to you.
+
 **Ordering.** Within a phase, a callback can name itself and list `after` and `before` names.
 Those edges win over `priority`; a name nobody has yet is ignored until a callback takes it, and a
 cycle throws `TIGA_E020`.

@@ -14,6 +14,8 @@ export {
   resetStats,
   rootOf,
   observeRoot,
+  observeRootFor,
+  type ChangeTrace,
   clearChangeBatch,
   applyProps,
   setProp,
@@ -40,10 +42,22 @@ export {
 } from "./frame.ts"
 export {
   createFrameLoop,
+  callSite,
+  maxTracedRequests,
+  type FrameRecord,
+  type FrameRequest,
+  type FrameRequestReason,
   type FrameLoop,
   type FrameLoopOptions,
   type SubscribeOptions,
 } from "./loop.ts"
+export {
+  describeReason,
+  sceneSample,
+  watchWastedFrames,
+  type WastedFramesReport,
+  type WatchFramesOptions,
+} from "./watch-frames.ts"
 export { useFrame, useThree, withTiga, type TigaState } from "./context.ts"
 export {
   calculateDpr,

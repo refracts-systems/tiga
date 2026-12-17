@@ -32,6 +32,15 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `useThree().backend` reads `"webgpu"` or `"webgl2"`, so code can skip compute and storage
   buffers on WebGL 2.
 - `PluginNode.source` gives where an element is written, when `tiga({ editor: true })` tagged it.
+- `loop.trace(listener)` says why each frame ran: the prop Tiga set (`<mesh> position`), the
+  node it added or removed, an `invalidate()` and its source (`resize`), or the `useFrame` whose
+  `autoInvalidate` asked. It keeps the asks that `invalidate()` coalesces and marks the ones
+  made during a frame. Without a listener it costs nothing.
+- `watchWastedFrames({ loop, scene, onReport })` finds a demand loop that keeps drawing the same
+  picture, such as a `useFrame` that only counts, and names the callback that keeps it awake. A
+  `useFrame` that turns a mesh is left alone.
+- `loop.invalidate(frames, reason)` and `observeRoot(root, listener, trace)` take an optional
+  reason, so a platform names its own asks. `observeRootFor(root, loop)` wires both.
 
 ### @solid-tiga/vite
 

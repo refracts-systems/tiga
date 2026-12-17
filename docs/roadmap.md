@@ -166,14 +166,15 @@ without UI, and adds the panel when the hook exists:
 - [ ] `TIGA_E0xx` errors in the dock's Health view: waits for #56, since a diagnostics code links
       to Solid's repair guide
 - [x] `tiga({ devtools })` mounts the dock in apps outside SolidStart
-- [ ] Frame-request attribution: who asked for each frame, and a loop detector for an idle demand
-      scene that keeps drawing
+- [x] Frame-request attribution: who asked for each frame (`loop.trace()`), and a loop detector
+      for an idle demand scene that keeps drawing (`watchWastedFrames()`)
 - [ ] Leak check: live nodes against the renderer's geometry and texture counts, with the owner
       of what was never disposed
 - [ ] Scene tree and inspector data, built as a plugin (the plugin API's second user)
 - [ ] `tiga-mcp`: the same data for coding agents
 - [ ] Scene panel through the dock's library API (#56), or Tiga's own panel if it never lands
-- [ ] Exit check: the loop and a planted leak in `examples/demos` are caught
+- [ ] Exit check: the loop and a planted leak in `examples/demos` are caught (the loop half
+      works: the Demand demo's "plant a loop")
 
 Hardening before beta:
 

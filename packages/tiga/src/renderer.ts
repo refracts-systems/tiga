@@ -71,6 +71,8 @@ export class Instance {
   handlers: Partial<Record<EventName, EventHandler>> = {}
   /** On a root: called when anything under it changes. See observeRoot(). */
   onChange: (() => void) | undefined = undefined
+  /** On a root: hears every change, before `onChange` coalesces them. */
+  onTrace: ChangeTrace | undefined = undefined
   /** The <Plugins> this element was created under; undefined for almost every app. */
   plugins: PluginState | undefined = undefined
 
@@ -100,10 +102,24 @@ export function clearChangeBatch(): void {
   changeDirty.clear()
 }
 
+/** What changed under a root, for a frame trace. `node` is what changed. */
+export type ChangeTrace = (
+  change: "prop" | "insert" | "remove" | "plugin",
+  node: Instance,
+  prop: string | undefined,
+) => void
+
 /** Tell the root above `node` that something visible changed: demand mode draws a frame. */
-function changed(node: Instance): void {
+function changed(
+  node: Instance,
+  change: "prop" | "insert" | "remove" | "plugin" = "prop",
+  prop?: string,
+  subject: Instance = node,
+): void {
   let root = node
   while (root.parent) root = root.parent
+  // Before the coalesce: a trace wants every change, not the first of a batch.
+  root.onTrace?.(change, subject, prop)
   if (!root.onChange) return
   if (changeDirty.has(root)) return
   changeDirty.add(root)
@@ -141,7 +157,7 @@ function setupPlugins(instance: Instance): void {
       const source = instance.props[SOURCE_PROP]
       return typeof source === "string" ? source : undefined
     },
-    changed: () => changed(instance),
+    changed: () => changed(instance, "plugin"),
   }
   // Under the component that created the element, outside any effect: an
   // element's setup runs once, not again whenever a prop's effect re-runs.
@@ -644,7 +660,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
     // in demand mode, no frame.
     if (name !== "args" && name in node.props && sameValue(node.props[name], value)) return
     // A handler swap changes nothing on screen; everything else here does.
-    if (!isEventName(name)) changed(node)
+    if (!isEventName(name)) changed(node, "prop", name)
     if (node.tag === PRIMITIVE && name === "object") {
       swapPrimitive(node, value)
       return
@@ -691,7 +707,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
     node.parent = parent
     if (node.tag !== TEXT && parent.tag !== TEXT) {
       link(parent, node)
-      changed(node)
+      changed(node, "insert")
     }
   },
   removeNode,
@@ -703,7 +719,7 @@ function removeNode(parent: Instance, node: Instance): void {
   node.parent = undefined
   if (node.tag === TEXT) return
   unlink(node)
-  changed(parent)
+  changed(parent, "remove", undefined, node)
   scheduleDispose(node)
 }
 
@@ -801,12 +817,57 @@ export function applyProps(object: object, props: Record<string, unknown>): void
  * applied, an args recreate, a node added or removed. Event handlers and text
  * do not count. A platform's demand mode passes its loop's invalidate().
  * Returns a function that stops it. One listener per root.
+ *
+ * `trace`, when given, hears every change with what changed, including the
+ * ones `listener` hears only once per batch. A platform passes it to its
+ * loop's trace.
  */
-export function observeRoot(root: Instance, listener: () => void): () => void {
+export function observeRoot(root: Instance, listener: () => void, trace?: ChangeTrace): () => void {
   root.onChange = listener
+  root.onTrace = trace
   return () => {
     if (root.onChange === listener) root.onChange = undefined
+    if (root.onTrace === trace) root.onTrace = undefined
   }
+}
+
+/**
+ * The `observeRoot()` pair for a frame loop: every change asks for a frame,
+ * and while the loop traces, each one is named in the trace.
+ */
+export function observeRootFor(root: Instance, loop: FrameLoopLike): () => void {
+  return observeRoot(
+    root,
+    // While tracing, the trace below already asked, with the reason.
+    () => {
+      if (!loop.tracing) loop.invalidate()
+    },
+    (change, node, prop) => {
+      // One boolean when nobody traces: the tag is named only for a trace.
+      if (!loop.tracing) return
+      const tag = tagName(node.tag)
+      loop.invalidate(
+        1,
+        prop === undefined
+          ? { kind: "change", change, tag }
+          : { kind: "change", change, tag, prop },
+      )
+    },
+  )
+}
+
+/** The part of a FrameLoop observeRootFor() needs; loop.ts imports this module. */
+interface FrameLoopLike {
+  readonly tracing: boolean
+  invalidate(
+    frames?: number,
+    reason?: {
+      kind: "change"
+      change: "prop" | "insert" | "remove" | "plugin"
+      tag: string
+      prop?: string
+    },
+  ): void
 }
 
 /** Wrap a three object you already own (usually the Scene) as a render() root. */

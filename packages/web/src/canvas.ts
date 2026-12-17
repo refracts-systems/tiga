@@ -2,7 +2,7 @@ import { createRenderEffect, createSignal, onSettled } from "solid-js"
 import {
   createEvents,
   createFrameLoop,
-  observeRoot,
+  observeRootFor,
   render,
   rootOf,
   TigaError,
@@ -299,7 +299,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
         camera.updateProjectionMatrix()
       }
     }
-    loop.invalidate()
+    loop.invalidate(1, { kind: "invalidate", source: "resize" })
   }
 
   const draw = (): void => {
@@ -485,7 +485,7 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
   // and useThree() in the children reach this canvas.
   const root = rootOf(scene)
   // Demand mode: anything Tiga changes in the scene asks for a frame.
-  observeRoot(root, () => loop.invalidate())
+  observeRootFor(root, loop)
   render(
     withTiga(state, () => props.children as TigaElement),
     root,
