@@ -57,8 +57,10 @@ JSX.
   Materials and geometries never appear in `Object3D.children`, yet Solid still needs a parent and
   a next sibling for every node, so the Instances form their own tree.
 - **Props.** If a value has `set()` (Vector3, Euler, Color), Tiga calls `set(...value)`. Anything
-  else is assigned. Dashed names reach inside, as in R3F: `position-x`, `material-color`. Each one
-  is its own Solid binding, so changing `position-x` touches only that number.
+  else is assigned. Dashed names reach inside, as in R3F: `position-x`, `material-color`. Solid's
+  compiler gives each JSX template one effect for all its reactive props. When a write re-runs
+  it, Tiga skips every prop whose value is unchanged (`setProperty`), so changing `position-x`
+  touches only that number in three.
 - **Args.** `args` are constructor arguments. Change them and Tiga builds a new object in place,
   then moves the props and children over.
 - **Attach.** `attach` names the parent property to set, or a path into it (`material.map`,
