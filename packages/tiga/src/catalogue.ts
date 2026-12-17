@@ -80,12 +80,24 @@ export function tagOf(Class: Constructor): string {
  * plugin turns a static `is` into a plain tag, so the element gets one
  * binding per prop like a catalogue tag, and registers the class here when
  * the module loads.
+ *
+ * `replace: true` lets a tag move to another class. The plugin passes it:
+ * its tag names one import of one file, so a new class under the same tag is
+ * that import after HMR ran its module again. Elements built before keep
+ * their objects; new ones use the new class.
  */
-export function registerTag(tag: string, Class: Constructor, name: string = Class.name): void {
+export function registerTag(
+  tag: string,
+  Class: Constructor,
+  name: string = Class.name,
+  options: { replace?: boolean } = {},
+): void {
   if (typeof Class !== "function") throw new TigaError("TIGA_E014", `<T is={${String(Class)}}>`)
   const known = byTag.get(tag)
   if (known === Class) return
-  if (known !== undefined) throw new TigaError("TIGA_E014", `${tag} is already ${known.name}`)
+  if (known !== undefined && !options.replace) {
+    throw new TigaError("TIGA_E014", `${tag} is already ${known.name}`)
+  }
   byTag.set(tag, Class)
   shown.set(tag, `T is={${name || "anonymous"}}`)
 }

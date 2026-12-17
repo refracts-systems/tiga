@@ -1,5 +1,5 @@
-import { flush, For } from "solid-js"
-import { Mesh, PerspectiveCamera, Scene, type Object3D } from "three"
+import { createSignal, flush, For, type Accessor } from "solid-js"
+import { Mesh, PerspectiveCamera, Scene, type Camera, type Object3D } from "three"
 import type { TransformControls } from "three/addons/controls/TransformControls.js"
 import { afterEach, beforeEach, expect, it } from "vitest"
 import { Editor, type EditorChannel } from "@solid-tiga/web/editor"
@@ -72,7 +72,7 @@ afterEach(() => {
   delete (globalThis as { document?: unknown }).document
 })
 
-function mount(code: (hot: EditorChannel) => TigaElement) {
+function mount(code: (hot: EditorChannel) => TigaElement, swap?: Accessor<Camera>) {
   const sent: Array<[string, unknown]> = []
   const warnings: string[] = []
   const replies: Array<(data: never) => void> = []
@@ -92,7 +92,7 @@ function mount(code: (hot: EditorChannel) => TigaElement) {
   const loop = createFrameLoop({ mode: "always" })
   const { state } = createTigaState({
     scene,
-    camera,
+    camera: swap ?? camera,
     loop,
     renderer: () => ({ domElement: canvas }) as never,
     dpr: 1,
@@ -121,7 +121,7 @@ function mount(code: (hot: EditorChannel) => TigaElement) {
     controls.dispatchEvent({ type: "objectChange" })
     controls.dispatchEvent({ type: "dragging-changed", value: false })
   }
-  return { canvas, controls, sent, warnings, answer, dragWith }
+  return { canvas, controls, sent, warnings, answer, dragWith, loop }
 }
 
 const tagged = (line: number) => ({ __tigaSource: `src/a.jsx:${line}:5:0123abcd` })
@@ -242,6 +242,18 @@ it("refuses to write an element that draws more than one object, and puts it bac
   expect(warnings).toEqual([
     "src/a.jsx:9:5:0123abcd draws 2 objects (a list or a reused component); not written",
   ])
+})
+
+it("follows the camera when <Canvas> swaps it", () => {
+  const first = new PerspectiveCamera()
+  const second = new PerspectiveCamera()
+  const [camera, setCamera] = createSignal<Camera>(first)
+  const { controls, loop } = mount(() => <mesh {...tagged(1)} />, camera)
+  expect(controls.camera).toBe(first)
+  setCamera(second)
+  flush()
+  loop.tick(16, () => {})
+  expect(controls.camera).toBe(second)
 })
 
 it("removes its canvas listeners on unmount", () => {

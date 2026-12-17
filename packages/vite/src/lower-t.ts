@@ -199,7 +199,7 @@ export function lowerT(code: string, id: string): LoweredT | undefined {
   const register = [...registered]
     .map(
       ([tag, { value, className }]) =>
-        `__tigaRegisterTag(${JSON.stringify(tag)}, ${value}, ${JSON.stringify(className)});`,
+        `__tigaRegisterTag(${JSON.stringify(tag)}, ${value}, ${JSON.stringify(className)}, { replace: true });`,
     )
     .join("\n")
   // After the imports, so the classes exist and every tag is bound before
