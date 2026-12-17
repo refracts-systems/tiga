@@ -287,7 +287,12 @@ import { Editor } from "@solid-tiga/web/editor"
   value, rounded to 4 decimals, or adds the attribute after the last one. It refuses an
   expression (`position={pos()}`), an element that also sets `position-x`, a file it didn't tag,
   and a file someone else changed since. `<Editor>` itself refuses an element that draws more
-  than one object.
+  than one object. Either way the object goes back to where it was, so the page never shows a
+  change the file doesn't have. Ctrl+Z writes the previous value back.
+- **Staying in sight.** One drag can't take a scale axis below a tenth of where it began:
+  TransformControls otherwise passes through 0, and an object at scale 0 can't be seen or clicked
+  again. A move stops at 90% of `camera.far`, because dragging along the axis that points at the
+  camera can throw an object past the far plane in one pixel.
 - **No remount.** The page already shows the value just written, so the server skips the HMR
   update for its own write and the selection stays. Tags on the page then point into an older
   version of the file. The server keeps each version's changes and moves the position along them,

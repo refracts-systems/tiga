@@ -11,6 +11,7 @@
 //     </Canvas>
 //
 // W, E and R switch between move, rotate and scale. Escape deselects.
+// Ctrl+Z (Cmd+Z) undoes the last write, in the page and in the file.
 
 import { createComponent, onCleanup } from "solid-js"
 import {
@@ -21,7 +22,7 @@ import {
   type TigaElement,
   type TigaPlugin,
 } from "solid-tiga"
-import { Object3D, Raycaster, Vector2 } from "three"
+import { Object3D, Raycaster, Vector2, Vector3 } from "three"
 import {
   TransformControls,
   type TransformControlsMode,
@@ -50,7 +51,19 @@ interface Written {
   error?: string
 }
 
-const propOf: Record<TransformControlsMode, "position" | "rotation" | "scale"> = {
+type Prop = "position" | "rotation" | "scale"
+
+/** One drag: what it changed, and back to what. Values are exact; writes round them. */
+interface Change {
+  node: PluginNode
+  prop: Prop
+  before: number[]
+  after: number[]
+  /** Sent by Ctrl+Z: a failure puts `after` back, and success adds no history. */
+  undo?: boolean
+}
+
+const propOf: Record<TransformControlsMode, Prop> = {
   translate: "position",
   rotate: "rotation",
   scale: "scale",
@@ -63,11 +76,30 @@ const round = (value: number): number => Math.round(value * 1e4) / 1e4
  */
 export const minScale = 0.01
 
-/** The written value of one transform prop of `object`. */
-function valueOf(object: Object3D, prop: "position" | "rotation" | "scale"): number[] {
+/** One drag can't make an object smaller than this share of its scale when the drag began. */
+export const minScaleRatio = 0.1
+
+/** One transform prop of `object`, as [x, y, z]. */
+function valueOf(object: Object3D, prop: Prop): number[] {
   const { x, y, z } = object[prop]
-  return [round(x), round(y), round(z)]
+  return [x, y, z]
 }
+
+function setValue(object: Object3D, prop: Prop, [x = 0, y = 0, z = 0]: readonly number[]): void {
+  if (prop === "rotation") object.rotation.set(x, y, z)
+  else object[prop].set(x, y, z)
+}
+
+/** How far from the camera a drag may take an object, as a share of camera.far. */
+export const reachOfFar = 0.9
+const scratch = new Vector3()
+const scratch2 = new Vector3()
+
+/** The smallest scale one drag may reach on an axis that started at `start`. */
+const floorOf = (start: number): number => Math.max(minScale, Math.abs(start) * minScaleRatio)
+
+const same = (a: readonly number[], b: readonly number[]): boolean =>
+  a.every((value, index) => round(value) === round(b[index] ?? Number.NaN))
 
 /** Edit the scene inside it in the browser, writing changes back to the source. */
 export function Editor(props: EditorProps): TigaElement {
@@ -108,27 +140,70 @@ export function Editor(props: EditorProps): TigaElement {
     three.invalidate()
   }
 
-  function write(): void {
-    const node = selected
-    if (!node?.source || !(node.object instanceof Object3D) || !controls) return
-    const copies = [...nodes].filter((other) => other.source === node.source).length
+  /** The drag under way: the node, the prop and its value when the drag began. */
+  let drag:
+    | (Omit<Change, "after"> & { scale: [number, number, number]; lastSeen: Vector3 })
+    | undefined
+  /** Writes sent and not answered yet, by source. */
+  const pending = new Map<string, Change>()
+  /** Writes the server made, newest last, for Ctrl+Z. */
+  const history: Change[] = []
+
+  /** Put `change.node` back to `value`, on the page only. */
+  function show(change: Change, value: readonly number[]): void {
+    if (!(change.node.object instanceof Object3D)) return
+    setValue(change.node.object, change.prop, value)
+    change.node.changed()
+    three.invalidate()
+  }
+
+  function send(change: Change, value: readonly number[]): void {
+    const source = change.node.source
+    if (!source || !props.hot) return
+    pending.set(source, change)
+    props.hot.send("tiga:write", { source, props: { [change.prop]: value.map(round) } })
+  }
+
+  /** A drag ended: write it, or put the object back if it can't be written. */
+  function finish(): void {
+    const started = drag
+    drag = undefined
+    const object = started?.node.object
+    if (!started?.node.source || !(object instanceof Object3D)) return
+    const change: Change = { ...started, after: valueOf(object, started.prop) }
+    if (same(change.before, change.after)) return
+    const source = started.node.source
+    const copies = [...nodes].filter((other) => other.source === source).length
+    let refused: string | undefined
     if (copies > 1) {
-      warn(`${node.source} draws ${copies} objects (a list or a reused component); not written`)
+      refused = `${source} draws ${copies} objects (a list or a reused component); not written`
+    } else if (!props.hot) {
+      refused = "no hot channel: pass hot={import.meta.hot} to write changes to the source"
+    }
+    if (refused) {
+      // The page shows only what the file holds.
+      show(change, change.before)
+      warn(refused)
       return
     }
-    if (!props.hot) {
-      warn("no hot channel: pass hot={import.meta.hot} to write changes to the source")
-      return
-    }
-    const prop = propOf[controls.mode]
-    props.hot.send("tiga:write", {
-      source: node.source,
-      props: { [prop]: valueOf(node.object, prop) },
-    })
+    send(change, change.after)
+  }
+
+  /** Ctrl+Z: put the last written change back, on the page and in the file. */
+  function undo(): void {
+    const change = history.pop()
+    if (!change || !nodes.has(change.node)) return
+    show(change, change.before)
+    send({ ...change, undo: true }, change.before)
   }
 
   const onWritten = (data: Written): void => {
-    if (data.error) warn(data.error)
+    const change = pending.get(data.source)
+    pending.delete(data.source)
+    if (data.error) {
+      warn(data.error)
+      if (change) show(change, change.undo ? change.after : change.before)
+    } else if (change && !change.undo) history.push(change)
   }
 
   function connect(element: HTMLElement): void {
@@ -142,17 +217,42 @@ export function Editor(props: EditorProps): TigaElement {
     })
     made.addEventListener("objectChange", () => {
       const object = made.object
-      if (made.mode !== "scale" || !object) return
+      if (!object || !drag) return
+      if (made.mode === "translate") {
+        // Near the axis that points at the camera, one pixel moves the object
+        // a long way. Past the camera's far plane it isn't drawn at all, so it
+        // stays at the last place it could still be seen.
+        const far = (three.camera as { far?: number }).far
+        const cameraAt = three.camera.getWorldPosition(scratch)
+        const distance = object.getWorldPosition(scratch2).distanceTo(cameraAt)
+        if (far !== undefined && distance > far * reachOfFar) object.position.copy(drag.lastSeen)
+        else drag.lastSeen.copy(object.position)
+        return
+      }
+      if (made.mode !== "scale") return
+      const [x, y, z] = drag.scale
       const { scale } = object
       scale.set(
-        Math.max(scale.x, minScale),
-        Math.max(scale.y, minScale),
-        Math.max(scale.z, minScale),
+        Math.max(scale.x, floorOf(x)),
+        Math.max(scale.y, floorOf(y)),
+        Math.max(scale.z, floorOf(z)),
       )
     })
     made.addEventListener("dragging-changed", (event) => {
-      props.onDragChange?.(event.value as boolean)
-      if (!event.value) write()
+      const dragging = event.value as boolean
+      props.onDragChange?.(dragging)
+      const object = selected?.object
+      if (dragging && selected && object instanceof Object3D) {
+        const prop = propOf[made.mode]
+        const { x, y, z } = object.scale
+        drag = {
+          node: selected,
+          prop,
+          before: valueOf(object, prop),
+          scale: [x, y, z],
+          lastSeen: object.position.clone(),
+        }
+      } else if (!dragging) finish()
     })
 
     const raycaster = new Raycaster()
@@ -176,8 +276,14 @@ export function Editor(props: EditorProps): TigaElement {
       select(hit)
     }
     const onKey = (event: KeyboardEvent): void => {
-      if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select"))
+      // Typing in a form field is not a command.
+      const target = event.target as { closest?: (selector: string) => unknown } | null
+      if (target?.closest?.("input, textarea, select, [contenteditable]")) return
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "z") {
+        event.preventDefault()
+        undo()
         return
+      }
       const mode = ({ w: "translate", e: "rotate", r: "scale" } as const)[event.key]
       if (mode) made.setMode(mode)
       else if (event.key === "Escape") select(undefined)

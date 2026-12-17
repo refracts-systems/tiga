@@ -91,7 +91,11 @@ import { Editor } from "@solid-tiga/web/editor"
 </Canvas>
 ```
 
-- W, E and R switch between move, rotate and scale. Escape deselects.
+- W, E and R switch between move, rotate and scale. Escape deselects. Ctrl+Z (Cmd+Z) undoes the
+  last write, in the page and in the file.
+- One scale drag stops at a tenth of the size it started at, and a move stops short of the
+  camera's far plane, so an object can't leave your sight.
+- A write that can't happen puts the object back, so the page never shows what the file doesn't.
 - Only literal values are written: `position={[0, 1, 0]}` changes, `position={pos()}` doesn't.
 - An element that draws more than one object (inside `<For>`, or in a component used twice) is
   not written, since one drag would move every copy.

@@ -14,7 +14,7 @@ import { Editor } from "@solid-tiga/web/editor"
 export const id = "editor"
 export const title = "Editor"
 export const summary =
-  "pnpm dev only. Click an object, drag the gizmo, and this demo's source file changes. W, E and R switch move, rotate and scale; Escape deselects."
+  "pnpm dev only. Click an object, drag the gizmo, and this demo's source file changes. W, E and R switch move, rotate and scale; Ctrl+Z undoes; Escape deselects."
 
 const [log, setLog] = createSignal([])
 const record = (line) => setLog((lines) => [line, ...lines].slice(0, 6))
