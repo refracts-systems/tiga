@@ -256,6 +256,43 @@ such as `<Canvas>` bridges the two. Putting a DOM tag directly inside a Tiga tag
 NativeScript tags and Tiga tags can't share a file yet: dynamic mode accepts only the `dom`
 override.
 
+## Editor (dev only)
+
+`tiga({ editor: true })` and `<Editor>` from `@solid-tiga/web/editor` let you drag objects in the
+browser and keep the result in your source file.
+
+```ts
+// vite.config.ts
+export default defineConfig({ plugins: [tiga({ editor: true })] })
+```
+
+```tsx
+import { Editor } from "@solid-tiga/web/editor"
+
+;<Canvas>
+  <Editor hot={import.meta.hot}>
+    <Scene />
+  </Editor>
+</Canvas>
+```
+
+- **Tagging.** On the dev server, the first Vite pass adds `__tigaSource="file:line:column:hash"`
+  to every Tiga element. It runs before any other pass, and only when the code still equals the
+  file on disk, so the position is the one you see in your editor. The renderer keeps the prop
+  for itself, like `attach`, and plugins read it as `node.source`. Builds carry no tags.
+- **Selecting.** `<Editor>` is a plugin. A click raycasts the scene and walks up from the hit to
+  the nearest element with a tag, then attaches three's `TransformControls` to it.
+- **Writing.** When a drag ends, the new value goes over Vite's HMR channel, not over HTTP, so
+  another site open in the browser can't post one. The server rewrites only the attribute's
+  value, rounded to 4 decimals, or adds the attribute after the last one. It refuses an
+  expression (`position={pos()}`), an element that also sets `position-x`, a file it didn't tag,
+  and a file someone else changed since. `<Editor>` itself refuses an element that draws more
+  than one object.
+- **No remount.** The page already shows the value just written, so the server skips the HMR
+  update for its own write and the selection stays. Tags on the page then point into an older
+  version of the file. The server keeps each version's changes and moves the position along them,
+  so the next drag still finds its element.
+
 ## Worker simulations (L4, planned)
 
 The goal: run a heavy simulation, such as a Rust soft-body crate compiled to WebAssembly with SIMD,

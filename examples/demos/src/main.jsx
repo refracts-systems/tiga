@@ -5,6 +5,7 @@ import { createSignal, For, Show } from "solid-js"
 import { render } from "@solidjs/web"
 import * as demand from "./demos/demand.jsx"
 import * as drag from "./demos/drag.jsx"
+import * as editor from "./demos/editor.jsx"
 import * as error from "./demos/error.jsx"
 import * as events from "./demos/events.jsx"
 import * as extend from "./demos/extend.jsx"
@@ -29,6 +30,7 @@ const demos = [
   demand,
   parity,
   drag,
+  editor,
   error,
 ]
 const fromHash = () => demos.find((demo) => `#${demo.id}` === location.hash) ?? demos[0]

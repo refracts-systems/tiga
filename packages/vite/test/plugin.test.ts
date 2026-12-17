@@ -1,6 +1,15 @@
 import { fileURLToPath } from "node:url"
 import { transform } from "@solidjs/compiler"
-import { tiga, tigaSolidOptions, domTagsFor, clashingTags } from "@solid-tiga/vite"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import {
+  applyEditorWrite,
+  tiga,
+  tigaSolidOptions,
+  domTagsFor,
+  clashingTags,
+  type EditorState,
+} from "@solid-tiga/vite"
 import { build, createServer, normalizePath, type Rollup } from "vite"
 import { describe, expect, test } from "vitest"
 
@@ -203,6 +212,96 @@ describe("tiga()", () => {
       expect(code).toContain('"mesh"')
     } finally {
       await server.close()
+    }
+  }, 60_000)
+})
+
+describe("tiga({ editor: true })", () => {
+  test("tags Tiga elements in dev, and nothing in a build", async () => {
+    const server = await createServer({
+      root: fixture,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [tiga({ editor: true })],
+      resolve: { alias },
+      server: { middlewareMode: true, hmr: false, ws: false },
+    })
+    try {
+      const code = (await server.transformRequest("/main.jsx"))?.code ?? ""
+      expect(code).toMatch(/__tigaSource: "main\.jsx:14:5:[0-9a-f]{8}"/)
+      expect(code).not.toMatch(/__tigaSource: "main\.jsx:2[0-9]:/)
+    } finally {
+      await server.close()
+    }
+    const result = (await build({
+      root: fixture,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [tiga({ editor: true })],
+      resolve: { alias },
+      build: { write: false, minify: false },
+    })) as Rollup.RollupOutput
+    const chunk = result.output.find((o): o is Rollup.OutputChunk => o.type === "chunk")
+    expect(chunk?.code).toContain('"mesh"')
+    expect(chunk?.code).not.toMatch(/__tigaSource: "/)
+  }, 60_000)
+})
+
+describe("tiga({ editor: true }) on a dev server", () => {
+  test("skips HMR for its own write, and the next transform has the new value", async () => {
+    // Inside the repo, so solid-js resolves from the file.
+    const root = await mkdtemp(join(fixture, "..", "tmp-editor-"))
+    const file = join(root, "a.jsx")
+    await writeFile(file, `export const A = () => <mesh position={[0, 0, 0]} />\n`)
+    const server = await createServer({
+      root,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [tiga({ editor: true })],
+      resolve: { alias },
+      server: { middlewareMode: true, ws: false },
+    })
+    const sent: unknown[] = []
+    const hot = server.environments.client.hot
+    const send = hot.send.bind(hot)
+    hot.send = ((...args: Parameters<typeof send>) => {
+      sent.push(args[0])
+      send(...args)
+    }) as typeof hot.send
+    const hmr = (): Promise<void> =>
+      new Promise((done) => {
+        server.watcher.emit("change", normalizePath(file))
+        setTimeout(done, 200)
+      })
+    try {
+      const first = (await server.transformRequest("/a.jsx"))?.code ?? ""
+      const source = /__tigaSource: "([^"]+)"/.exec(first)?.[1] ?? ""
+      expect(source).toMatch(/^a\.jsx:1:24:/)
+      const plugin = server.config.plugins.find((p) => p.name === "solid-tiga:editor")
+      expect(plugin).toBeDefined()
+
+      // The editor's write: no update goes to the page.
+      const state = (server as unknown as { tigaEditor?: EditorState }).tigaEditor
+      expect(state).toBeDefined()
+      if (!state) return
+      expect(await applyEditorWrite(state, { source, props: { position: [1, 2, 3] } })).toEqual({
+        ok: true,
+      })
+      await hmr()
+      expect(sent.filter((payload) => (payload as { type?: string }).type === "update")).toEqual([])
+      expect((await server.transformRequest("/a.jsx"))?.code).toMatch(/1,\s*2,\s*3/)
+
+      // Anyone else's change still updates the page.
+      await writeFile(file, `export const A = () => <mesh position={[4, 5, 6]} />\n`)
+      await hmr()
+      expect(
+        sent.some((payload) =>
+          ["update", "full-reload"].includes((payload as { type?: string }).type ?? ""),
+        ),
+      ).toBe(true)
+    } finally {
+      await server.close()
+      await rm(root, { recursive: true, force: true })
     }
   }, 60_000)
 })

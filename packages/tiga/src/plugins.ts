@@ -28,6 +28,11 @@ export interface PluginNode {
   /** Every prop as last applied, the plugin's own included. */
   readonly props: Readonly<Record<string, unknown>>
   /**
+   * Where the element is written: "file:line:column:hash", added by
+   * `tiga({ editor: true })` in dev. Undefined otherwise.
+   */
+  readonly source: string | undefined
+  /**
    * Tell Tiga something visible changed outside a prop write, so demand mode
    * draws a frame. Call it after moving the object yourself.
    */
@@ -64,7 +69,11 @@ export interface PluginScope {
   owners: ReadonlyMap<string, TigaPlugin>
 }
 
+/** The prop `tiga({ editor: true })` adds to each element in dev: where it is written. */
+export const SOURCE_PROP = "__tigaSource"
+
 const reserved = new Set<string>([
+  SOURCE_PROP,
   "args",
   "attach",
   "dispose",

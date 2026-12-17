@@ -146,6 +146,13 @@ return (
 - After changing an object outside a prop write, call `node.changed()`: the default demand loop
   draws nothing otherwise.
 
+## Editor
+
+- `tiga({ editor: true })` plus `<Editor hot={import.meta.hot}>` from `@solid-tiga/web/editor`
+  writes dragged transforms back into the source file, on the dev server only.
+- To keep an object draggable, give it literal props (`position={[0, 1, 0]}`). A computed value
+  or an element inside `<For>` stays as written.
+
 ## Frames
 
 - `<Canvas>` runs `useFrame` callbacks in phases, with a `flush()` after each. A signal written in

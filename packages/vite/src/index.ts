@@ -9,10 +9,26 @@
 import solid, { type Options as SolidPluginOptions, type SolidOptions } from "@solidjs/vite-plugin"
 import { DOMElements, MathMLElements, SVGElements } from "@solidjs/web"
 import { TigaError } from "solid-tiga/errors"
+import { readFileSync } from "node:fs"
+import { isAbsolute, relative } from "node:path"
 import type { Plugin } from "vite"
 import { lowerT } from "./lower-t.ts"
+import { applyEditorWrite, EditorState, tagSources, type EditorWrite } from "./source.ts"
 
 export { lowerT, type LoweredT } from "./lower-t.ts"
+export {
+  applyEditorWrite,
+  EditorState,
+  parseSource,
+  type EditorWrite,
+  type Shift,
+  tagSources,
+  writeSource,
+  type SourceEdit,
+  type SourceValue,
+  type TaggedSource,
+  type WriteResult,
+} from "./source.ts"
 
 /**
  * DOM, SVG and MathML tag names that are also three.js class names. They
@@ -34,6 +50,12 @@ export interface TigaPluginOptions extends Omit<Partial<SolidPluginOptions>, "ss
    * such as `line` for `THREE.Line`. See `clashingTags`.
    */
   tigaTags?: readonly string[]
+  /**
+   * Dev server only: tag every Tiga element with where it is written, and let
+   * `<Editor>` from `@solid-tiga/web/editor` write dragged transforms back
+   * into the file. Builds and `vite preview` are unchanged. Default `false`.
+   */
+  editor?: boolean
 }
 
 /** The tags compiled for the DOM under these options, sorted. */
@@ -72,11 +94,70 @@ export function tiga(options: TigaPluginOptions = {}): Plugin[] {
       throw new TigaError("TIGA_E006", option)
     }
   }
-  const { dom: _dom, domTags: _domTags, tigaTags: _tigaTags, ...rest } = options
+  const { dom: _dom, domTags: _domTags, tigaTags: _tigaTags, editor, ...rest } = options
   const solidOptions = tigaSolidOptions(options)
-  const plugins = [lowerTPlugin(), ...solid({ ...rest, solid: solidOptions })]
+  const plugins = [
+    ...(editor ? [editorPlugin(options)] : []),
+    lowerTPlugin(),
+    ...solid({ ...rest, solid: solidOptions }),
+  ]
   if (solidOptions.generate !== "dynamic" || !solidOptions.moduleName) return plugins
   return [...plugins, domHelperImports(solidOptions.moduleName)]
+}
+
+/** The server's answer: "tiga:written". */
+export type EditorWritten = { source: string; ok: true } | { source: string; error: string }
+
+/**
+ * Dev only. Tags Tiga elements with their source position, before any other
+ * pass moves the code, and writes edits from <Editor> back to disk. Edits
+ * come over Vite's HMR channel, never over HTTP, so another site open in the
+ * browser can't post one.
+ */
+function editorPlugin(options: TigaPluginOptions): Plugin {
+  const domTags = new Set(options.dom === false ? [] : domTagsFor(options))
+  let state = new EditorState(process.cwd())
+  return {
+    name: "solid-tiga:editor",
+    enforce: "pre",
+    apply: "serve",
+    configResolved(config) {
+      state = new EditorState(config.root)
+    },
+    transform(code, id) {
+      const path = id.split("?")[0] ?? id
+      if (!/\.[jt]sx$/.test(path) || path.includes("/node_modules/")) return undefined
+      // Positions must point into the file on disk, so tag only code no
+      // earlier pass has changed.
+      let disk: string
+      try {
+        disk = readFileSync(path, "utf8")
+      } catch {
+        return undefined
+      }
+      if (disk !== code) return undefined
+      const file = relative(state.root, path).replaceAll("\\", "/")
+      if (file.startsWith("..") || isAbsolute(file)) return undefined
+      state.tagged.add(file)
+      return tagSources(code, path, file, domTags)
+    },
+    // The page already shows what the editor wrote: no remount, so the
+    // selection and the scene's state stay. Vite still drops its cached
+    // transform of the file, so a reload gets the new values.
+    async hotUpdate({ file, read }) {
+      if (this.environment.name !== "client") return undefined
+      const relativeFile = relative(state.root, file).replaceAll("\\", "/")
+      return state.ownWrite(relativeFile, await read()) ? [] : undefined
+    },
+    configureServer(server) {
+      // For tests and tools: the state behind this server's editor.
+      ;(server as { tigaEditor?: EditorState }).tigaEditor = state
+      server.hot.on("tiga:write", async (data: EditorWrite, client) => {
+        const result = await applyEditorWrite(state, data)
+        client.send("tiga:written", { source: data.source, ...result })
+      })
+    },
+  }
 }
 
 /** Lowers <T is={Import}> to a registered tag before Solid compiles the file. */
