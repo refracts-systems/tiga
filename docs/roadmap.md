@@ -162,9 +162,10 @@ Phase 5, devtools. solid-start-devtools has no API for library panels yet; #56 p
 Tiga first uses what Solid's public dev API (`OBSERVE`) gives today, builds the devtools data
 without UI, and adds the panel when the hook exists:
 
-- [ ] Named prop effects, so the dock's Timeline shows `mesh.position` re-runs and why
-- [ ] `TIGA_E0xx` errors as findings in the dock's Health view (`OBSERVE.diagnostics.emit`)
-- [ ] `tiga({ devtools: true })` mounts the dock in apps outside SolidStart
+- [x] Named prop effects, so the dock's Timeline shows `mesh.position` re-runs and why
+- [ ] `TIGA_E0xx` errors in the dock's Health view: waits for #56, since a diagnostics code links
+      to Solid's repair guide
+- [x] `tiga({ devtools })` mounts the dock in apps outside SolidStart
 - [ ] Frame-request attribution: who asked for each frame, and a loop detector for an idle demand
       scene that keeps drawing
 - [ ] Leak check: live nodes against the renderer's geometry and texture counts, with the owner

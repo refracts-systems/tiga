@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url"
 import { transform } from "@solidjs/compiler"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import {
   applyEditorWrite,
@@ -212,6 +212,102 @@ describe("tiga()", () => {
       expect(code).toContain('"mesh"')
     } finally {
       await server.close()
+    }
+  }, 60_000)
+})
+
+describe("tiga() binding names", () => {
+  test("names Tiga effects on the dev server, and not in a build", async () => {
+    const server = await createServer({
+      root: fixture,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [tiga()],
+      resolve: { alias },
+      server: { middlewareMode: true, hmr: false, ws: false },
+    })
+    try {
+      const code = (await server.transformRequest("/main.jsx"))?.code ?? ""
+      expect(code).toContain('{ name: "mesh.position, boxGeometry.args, meshBasicMaterial.color" }')
+    } finally {
+      await server.close()
+    }
+    const result = (await build({
+      root: fixture,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [tiga()],
+      resolve: { alias },
+      build: { write: false, minify: false },
+    })) as Rollup.RollupOutput
+    const chunk = result.output.find((o): o is Rollup.OutputChunk => o.type === "chunk")
+    expect(chunk?.code).not.toContain('name: "mesh.position')
+  }, 60_000)
+})
+
+// No dependency discovery: the optimizer writes into the temporary root while
+// the test removes it.
+const serveDock = (root: string, devtools?: boolean) =>
+  createServer({
+    root,
+    configFile: false,
+    logLevel: "silent",
+    plugins: [tiga(devtools === undefined ? {} : { devtools })],
+    resolve: { alias },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, hmr: false, ws: false },
+  })
+const page = "<!doctype html><html><body></body></html>"
+
+describe("tiga({ devtools })", () => {
+  test("devtools: true throws TIGA_E022 when the dock isn't installed", async () => {
+    await expect(serveDock(fixture, true)).rejects.toThrow(/TIGA_E022/)
+  })
+
+  test("unset, it mounts nothing when the dock isn't installed", async () => {
+    const server = await serveDock(fixture)
+    try {
+      expect(await server.transformIndexHtml("/index.html", page)).not.toContain("mountDevToolbar")
+    } finally {
+      await server.close()
+    }
+  }, 60_000)
+
+  test("unset, it mounts the dock when the package is installed", async () => {
+    const root = await mkdtemp(join(fixture, "..", "tmp-devtools-"))
+    const dock = join(root, "node_modules", "@solidjs", "start-devtools")
+    await mkdir(dock, { recursive: true })
+    await writeFile(
+      join(root, "package.json"),
+      JSON.stringify({ devDependencies: { "@solidjs/start-devtools": "1.0.1" } }),
+    )
+    await writeFile(
+      join(dock, "package.json"),
+      JSON.stringify({ name: "@solidjs/start-devtools", type: "module", exports: "./index.js" }),
+    )
+    await writeFile(join(dock, "index.js"), "export function mountDevToolbar() {}\n")
+    try {
+      const server = await serveDock(root)
+      try {
+        const html = await server.transformIndexHtml("/index.html", page)
+        const mountUrl = "/@id/__x00__virtual:solid-tiga/devtools"
+        expect(html).toContain(`<script type="module" src="${mountUrl}"></script>`)
+        // The browser can't load a bare specifier: Vite must have turned it into a URL.
+        const mount = (await server.transformRequest("virtual:solid-tiga/devtools"))?.code ?? ""
+        expect(mount).toContain("devtools.mountDevToolbar()")
+        expect(mount).not.toContain('from "@solidjs/start-devtools"')
+        expect(mount).toMatch(/from "\/[^"]*start-devtools[^"]*"/)
+      } finally {
+        await server.close()
+      }
+      const off = await serveDock(root, false)
+      try {
+        expect(await off.transformIndexHtml("/index.html", page)).not.toContain("mountDevToolbar")
+      } finally {
+        await off.close()
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true, maxRetries: 5 })
     }
   }, 60_000)
 })

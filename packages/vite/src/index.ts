@@ -10,12 +10,14 @@ import solid, { type Options as SolidPluginOptions, type SolidOptions } from "@s
 import { DOMElements, MathMLElements, SVGElements } from "@solidjs/web"
 import { TigaError } from "solid-tiga/errors"
 import { readFileSync } from "node:fs"
-import { isAbsolute, relative } from "node:path"
+import { dirname, isAbsolute, join, relative } from "node:path"
 import type { Plugin } from "vite"
 import { lowerT } from "./lower-t.ts"
+import { nameBindings } from "./names.ts"
 import { applyEditorWrite, EditorState, tagSources, type EditorWrite } from "./source.ts"
 
 export { lowerT, type LoweredT } from "./lower-t.ts"
+export { nameBindings, type NamedBindings } from "./names.ts"
 export {
   applyEditorWrite,
   EditorState,
@@ -56,6 +58,13 @@ export interface TigaPluginOptions extends Omit<Partial<SolidPluginOptions>, "ss
    * into the file. Builds and `vite preview` are unchanged. Default `false`.
    */
   editor?: boolean
+  /**
+   * Dev server only: mount the solid-start-devtools dock
+   * (`@solidjs/start-devtools`) in the page, as SolidStart does. Unset, it
+   * mounts when the app's package.json lists the package; `true` throws
+   * TIGA_E022 when it doesn't; `false` never mounts it.
+   */
+  devtools?: boolean
 }
 
 /** The tags compiled for the DOM under these options, sorted. */
@@ -94,12 +103,14 @@ export function tiga(options: TigaPluginOptions = {}): Plugin[] {
       throw new TigaError("TIGA_E006", option)
     }
   }
-  const { dom: _dom, domTags: _domTags, tigaTags: _tigaTags, editor, ...rest } = options
+  const { dom: _dom, domTags: _domTags, tigaTags: _tigaTags, editor, devtools, ...rest } = options
   const solidOptions = tigaSolidOptions(options)
   const plugins = [
     ...(editor ? [editorPlugin(options)] : []),
     lowerTPlugin(),
     ...solid({ ...rest, solid: solidOptions }),
+    bindingNamesPlugin(solidOptions.moduleName ?? "solid-tiga"),
+    ...(devtools === false ? [] : [devtoolsPlugin(devtools === true)]),
   ]
   if (solidOptions.generate !== "dynamic" || !solidOptions.moduleName) return plugins
   return [...plugins, domHelperImports(solidOptions.moduleName)]
@@ -156,6 +167,108 @@ function editorPlugin(options: TigaPluginOptions): Plugin {
         const result = await applyEditorWrite(state, data)
         client.send("tiga:written", { source: data.source, ...result })
       })
+    },
+  }
+}
+
+/**
+ * Dev only. Names the effects Solid compiled for Tiga elements
+ * (`mesh.position`), so devtools and diagnostics can tell them apart.
+ */
+function bindingNamesPlugin(moduleName: string): Plugin {
+  return {
+    name: "solid-tiga:binding-names",
+    enforce: "post",
+    apply: "serve",
+    transform(code, id) {
+      const path = id.split("?")[0] ?? id
+      if (!/\.[jt]sx$/.test(path) || path.includes("/node_modules/")) return undefined
+      return nameBindings(code, path, moduleName)
+    },
+  }
+}
+
+/** The dock's devtools package. */
+const DEVTOOLS_PACKAGE = "@solidjs/start-devtools"
+/** The module that mounts the dock, and the URL the page loads it from. */
+const DEVTOOLS_MOUNT = "virtual:solid-tiga/devtools"
+const RESOLVED_DEVTOOLS_MOUNT = "\0" + DEVTOOLS_MOUNT
+const DEVTOOLS_MOUNT_URL = "/@id/__x00__" + DEVTOOLS_MOUNT
+/** Where the dock asks to open a file (its `OPEN_IN_EDITOR_PATH`). */
+const DOCK_OPEN_IN_EDITOR = "/__solid/devtools/open-in-editor"
+
+/**
+ * Whether the app lists the dock: the nearest package.json above `root`
+ * depends on it. Resolving the package instead would also find a copy that
+ * only a dependency installed (pnpm's NODE_PATH, an optional peer), as
+ * @solidjs/vite-plugin's own check avoids.
+ */
+function listsDevtools(root: string): boolean {
+  for (let dir = root; ; dir = dirname(dir)) {
+    let text: string | undefined
+    try {
+      text = readFileSync(join(dir, "package.json"), "utf8")
+    } catch {
+      text = undefined
+    }
+    if (text !== undefined) {
+      const manifest = JSON.parse(text) as {
+        dependencies?: Record<string, string>
+        devDependencies?: Record<string, string>
+      }
+      return Boolean(
+        manifest.dependencies?.[DEVTOOLS_PACKAGE] ?? manifest.devDependencies?.[DEVTOOLS_PACKAGE],
+      )
+    }
+    if (dirname(dir) === dir) return false
+  }
+}
+
+/**
+ * Dev only. Mounts the solid-start-devtools dock in apps outside SolidStart,
+ * where @solidjs/vite-plugin does not. "Open in editor" goes to Vite's own
+ * `/__open-in-editor`.
+ */
+function devtoolsPlugin(required: boolean): Plugin {
+  let installed = false
+  return {
+    name: "solid-tiga:devtools",
+    apply: "serve",
+    configResolved(config) {
+      installed = listsDevtools(config.root)
+      if (required && !installed) throw new TigaError("TIGA_E022", config.root)
+    },
+    configureServer(server) {
+      if (!installed) return
+      server.middlewares.use((request, _response, next) => {
+        if (request.url?.startsWith(DOCK_OPEN_IN_EDITOR)) {
+          request.url = "/__open-in-editor" + request.url.slice(DOCK_OPEN_IN_EDITOR.length)
+        }
+        next()
+      })
+    },
+    // A module Vite serves, not an inline script: import analysis then turns
+    // the bare import into a URL, and the module gets its own import.meta.hot.
+    resolveId(id) {
+      return id === DEVTOOLS_MOUNT ? RESOLVED_DEVTOOLS_MOUNT : undefined
+    },
+    load(id) {
+      if (id !== RESOLVED_DEVTOOLS_MOUNT) return undefined
+      return [
+        `import * as devtools from "${DEVTOOLS_PACKAGE}"`,
+        "if (import.meta.hot && devtools.connectDevServer) devtools.connectDevServer(import.meta.hot)",
+        "devtools.mountDevToolbar()",
+      ].join("\n")
+    },
+    transformIndexHtml() {
+      if (!installed) return undefined
+      return [
+        {
+          tag: "script",
+          attrs: { type: "module", src: DEVTOOLS_MOUNT_URL },
+          injectTo: "body",
+        },
+      ]
     },
   }
 }
