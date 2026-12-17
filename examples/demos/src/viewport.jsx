@@ -30,6 +30,7 @@ export function Viewport(props) {
   homeCamera(camera)
 
   let renderer
+  const [backend, setBackend] = createSignal("starting")
   // A demo may pass shadowRadius; three reads it as a uniform, so no recompile.
   const [light, setLight] = createSignal()
   createRenderEffect(
@@ -79,8 +80,10 @@ export function Viewport(props) {
           flat={props.canvas?.flat ?? false}
           dpr={props.canvas?.dpr ?? [1, 2]}
           shadows={props.canvas?.shadows ?? true}
+          fallback="webgl2"
           onCreated={(state) => {
             renderer = state.renderer
+            setBackend(state.backend)
             // Dev only: lets you test device loss from the console with
             // tigaRenderer.backend.device.destroy().
             if (import.meta.env.DEV) globalThis.tigaRenderer = state.renderer
@@ -98,6 +101,9 @@ export function Viewport(props) {
         </Canvas>
       </Errored>
       <figcaption>
+        <span>
+          backend <b data-testid="backend">{backend()}</b>
+        </span>
         <span>
           geometries <b data-testid="geometries">{gpu().geometries}</b>
         </span>

@@ -18,6 +18,12 @@ import * as props from "./demos/props.jsx"
 import * as texture from "./demos/texture.jsx"
 import { Viewport } from "./viewport.jsx"
 
+// ?webgl hides navigator.gpu, as a browser without WebGPU would, so the
+// demos run on <Canvas fallback="webgl2">. It runs before any canvas starts.
+if (new URLSearchParams(location.search).has("webgl")) {
+  Object.defineProperty(navigator, "gpu", { value: undefined, configurable: true })
+}
+
 const demos = [
   props,
   list,

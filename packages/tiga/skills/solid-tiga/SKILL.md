@@ -51,7 +51,7 @@ Only the intentional differences stay in the table:
 | `useFrame((state, delta) => ...)`             | `useFrame(({ time, delta, frame }) => ..., phase?)`; phases `input fixed update late render` |
 | `state.camera` inside `useFrame`              | `const three = useThree()` in the body, then `three.camera` in the callback                  |
 | `useThree((s) => s.camera)` (store selector)  | `useThree().camera`: no selector; `size` / `viewport` are accessors (`size().width`)         |
-| `useThree().gl`                               | `useThree().renderer`: getter, `undefined` until WebGPU is ready                             |
+| `useThree().gl`                               | `useThree().renderer`: getter, `undefined` until the renderer is ready                       |
 | `ref={(mesh) => ...}` (the three object)      | `ref` is the renderer node: `ref={(node) => (mesh = node.object)}`                           |
 | `<Suspense>` / `<ErrorBoundary>`              | Solid's `<Loading>` / `<Errored>`                                                            |
 | `items.map(... key=...)`                      | `<For each={items()}>{(item) => ...}</For>`                                                  |
@@ -152,6 +152,12 @@ return (
   writes dragged transforms back into the source file, on the dev server only.
 - To keep an object draggable, give it literal props (`position={[0, 1, 0]}`). A computed value
   or an element inside `<For>` stays as written.
+
+## WebGPU and WebGL 2
+
+- `<Canvas>` is WebGPU only and throws `TIGA_E009` without it. `<Canvas fallback="webgl2">`
+  draws with three's WebGL 2 backend instead.
+- Code that needs compute or storage buffers checks `useThree().backend === "webgpu"` first.
 
 ## Frames
 

@@ -84,7 +84,13 @@ number (`0xf2994a`), or `rgb()` / `hsl()`.
 stops here instead of drawing through WebGL or failing later with a WebGL error. The message names
 which of the three it was.
 
-Fix: open the page in a browser with WebGPU and check `chrome://gpu`. On a laptop with two GPUs,
+Fix: to draw anyway, set `<Canvas fallback="webgl2">`: with no `navigator.gpu` or no adapter, it
+uses three's WebGL 2 backend instead of throwing. `useThree().backend` then reads `"webgl2"`, and
+compute and storage buffers aren't available. It doesn't cover the third case: when three falls
+back on its own after an adapter answered, the canvas already has a WebGPU context, and WebGL
+can't use it.
+
+To get WebGPU, open the page in a browser with WebGPU and check `chrome://gpu`. On a laptop with two GPUs,
 give the browser the high-performance GPU in the OS graphics settings; see
 [troubleshooting](troubleshooting.md#the-canvas-stays-empty-and-the-gpu-driver-resets-laptops-with-two-gpus).
 

@@ -7,6 +7,8 @@ import {
   clearGpuResets,
   memoryGpuResetLog,
   startCanvas,
+  webglAdapterName,
+  type RendererDefaults,
   type StartCanvasOptions,
 } from "@solid-tiga/web"
 import { createFrameLoop, createTigaState, TigaError } from "solid-tiga"
@@ -617,5 +619,94 @@ describe("GPU reset guard", () => {
     await settle()
     expect(second.errors).toEqual([])
     second.stop()
+  })
+})
+
+/** A start whose renderer factory records the defaults it got. */
+function fallbackSetup(overrides: Partial<StartCanvasOptions> & { renderer?: FakeRenderer }) {
+  const renderer = overrides.renderer ?? fakeRenderer(false)
+  const asked: RendererDefaults[] = []
+  const t = setup({
+    fallback: "webgl2",
+    renderer,
+    createRenderer: (defaults) => {
+      asked.push(defaults)
+      return renderer as unknown as WebGPURenderer
+    },
+    ...overrides,
+  })
+  return { ...t, asked }
+}
+
+describe('fallback="webgl2"', () => {
+  it("builds on WebGL 2 when the browser has no navigator.gpu, and draws", async () => {
+    const t = fallbackSetup({ gpu: undefined })
+    await settle()
+    expect(t.errors).toEqual([])
+    expect(t.asked[0]?.forceWebGL).toBe(true)
+    expect(t.created.map((state) => (state as { backend: string }).backend)).toEqual(["webgl2"])
+    t.adapter.advance(2)
+    expect(renders(t.renderer)).toBe(2)
+    t.stop()
+  })
+
+  it("builds on WebGL 2 when requestAdapter() gives null", async () => {
+    const t = fallbackSetup({ gpu: gpuWith(null) })
+    await settle()
+    expect(t.errors).toEqual([])
+    expect(t.asked[0]?.forceWebGL).toBe(true)
+    t.stop()
+  })
+
+  it("stays on WebGPU when there is an adapter", async () => {
+    const t = fallbackSetup({ renderer: fakeRenderer(true) })
+    await settle()
+    expect(t.asked[0]?.forceWebGL).toBeUndefined()
+    expect(t.created.map((state) => (state as { backend: string }).backend)).toEqual(["webgpu"])
+    t.stop()
+  })
+
+  it("still throws TIGA_E009 when three falls back by itself with an adapter", async () => {
+    const t = fallbackSetup({ renderer: fakeRenderer(false) })
+    await settle()
+    expect(t.errors.map(codeOf)).toEqual(["TIGA_E009"])
+    expect(String(t.errors[0])).toContain("fell back to WebGL")
+  })
+
+  it("reports a lost WebGL context as TIGA_E010, and guards the next WebGL start", async () => {
+    const resetLog = memoryGpuResetLog()
+    const first = fallbackSetup({ gpu: undefined, resetLog })
+    await settle()
+    first.adapter.advance()
+    // three's WebGL backend passes webglcontextlost on with reason null.
+    first.renderer.onDeviceLost({ reason: null, message: "context lost" })
+    expect(first.errors.map(codeOf)).toEqual(["TIGA_E010"])
+    expect(String(first.errors[0])).toContain(`(adapter: ${webglAdapterName})`)
+    const second = fallbackSetup({ gpu: undefined, resetLog })
+    await settle()
+    expect(second.errors.map(codeOf)).toEqual(["TIGA_E015"])
+  })
+
+  it("does not count its own dispose as a reset", async () => {
+    const resetLog = memoryGpuResetLog()
+    const first = fallbackSetup({ gpu: undefined, resetLog })
+    await settle()
+    first.stop()
+    const second = fallbackSetup({ gpu: undefined, resetLog })
+    await settle()
+    expect(second.errors).toEqual([])
+    second.stop()
+  })
+
+  it("does not fall back from an adapter refused with TIGA_E015: it is the same GPU", async () => {
+    const resetLog = memoryGpuResetLog()
+    const first = setup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    first.adapter.advance()
+    lose(first)
+    const second = fallbackSetup({ gpu: gpuWith(amd), resetLog })
+    await settle()
+    expect(second.errors.map(codeOf)).toEqual(["TIGA_E015"])
+    expect(second.asked).toEqual([])
   })
 })

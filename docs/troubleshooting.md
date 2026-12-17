@@ -55,6 +55,10 @@ renderer, checks `renderer.backend.isWebGPUBackend` after `init()`, and throws
 [`TIGA_E009`](errors.md#tiga_e009) instead of drawing through WebGL. With your own
 `WebGPURenderer`, do both checks yourself.
 
+To draw through WebGL on purpose, set `<Canvas fallback="webgl2">`. It decides before the renderer
+touches the canvas: with no `navigator.gpu` or no adapter, it builds the renderer with
+`forceWebGL: true`, so no WebGPU context gets in the way.
+
 ## The device is lost mid-session
 
 `<Canvas>` stops its loop and throws [`TIGA_E010`](errors.md#tiga_e010) with three's reason and
