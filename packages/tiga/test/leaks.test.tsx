@@ -35,10 +35,10 @@ function Textured(): TigaElement {
 }
 
 /** A scene, a clock the test moves, and a toggle that mounts `content`. */
-function setup(content: () => TigaElement) {
+function setup(content: () => TigaElement, initially = true) {
   const scene = new Scene()
   const root = rootOf(scene)
-  const [shown, setShown] = createSignal(true)
+  const [shown, setShown] = createSignal(initially)
   let time = 0
   const dispose = render(
     () => (
@@ -53,6 +53,10 @@ function setup(content: () => TigaElement) {
     scene,
     watcher,
     dispose,
+    show(): void {
+      setShown(true)
+      flush()
+    },
     /** Unmount, let the dispose microtask run, then move the clock. */
     async hide(): Promise<void> {
       setShown(false)
@@ -99,6 +103,37 @@ describe("watchLeaks()", () => {
     ])
     // Once per leak.
     t.later(5000)
+    expect(t.watcher.check().leaks).toEqual([])
+    t.dispose()
+  })
+
+  it("catches a leak mounted and unmounted between two checks", async () => {
+    const t = setup(() => <LeakyBox />, false)
+    // Mounted after the watcher started, gone before any check: the insert recorded it.
+    t.show()
+    await t.hide()
+    t.later(1100)
+    expect(t.watcher.check().leaks.map((leak) => leak.heldBy)).toEqual([
+      "<mesh> geometry in <LeakyBox>",
+    ])
+    t.dispose()
+  })
+
+  it("hears a dispose in onCleanup for something mounted after watching began", async () => {
+    const t = setup(() => <Careful />, false)
+    t.show()
+    await t.hide()
+    t.later(2000)
+    expect(t.watcher.check().leaks).toEqual([])
+    t.dispose()
+  })
+
+  it("stops hearing changes after stop()", async () => {
+    const t = setup(() => <LeakyBox />, false)
+    t.watcher.stop()
+    t.show()
+    await t.hide()
+    t.later(1100)
     expect(t.watcher.check().leaks).toEqual([])
     t.dispose()
   })

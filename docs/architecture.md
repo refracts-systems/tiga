@@ -236,8 +236,9 @@ swapped back and forth is not a leak) is reported once, with the element and com
 held it. It skips what a cache keeps (`useLoader` marks its values), `dispose={null}` subtrees and
 the geometry and material three's constructors make by themselves. It holds resources through
 `WeakRef`s, and a resource collected without `dispose()` is reported too, since the renderer's
-counts never drop for it. It knows a resource only after a `check()` saw it reachable, so check
-after mounting, not only after unmounting. It is a dev tool: component names come from Solid's dev
+counts never drop for it. While it watches, it also records
+what Tiga inserts or sets as a prop, so something mounted and unmounted between two checks is
+still seen, and a dispose in `onCleanup` (which runs before Tiga removes the node) is heard. It is a dev tool: component names come from Solid's dev
 owners, and three's constructor defaults are only recorded in dev builds. Checks run on a timer, not per frame, because a resting demand loop draws no frames.
 
 **Ordering.** Within a phase, a callback can name itself and list `after` and `before` names.

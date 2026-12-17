@@ -112,6 +112,23 @@ export type ChangeTrace = (
   prop: string | undefined,
 ) => void
 
+/** Hear every change under any root: see observeChanges(). */
+const changeListeners = new Set<(root: Instance, node: Instance, change: ChangeKind) => void>()
+
+type ChangeKind = "prop" | "insert" | "remove" | "plugin"
+
+/**
+ * Hear every change Tiga makes under any root, with the root, the node that
+ * changed and how. The leak watcher uses it to see resources as they enter
+ * a scene, before anything could dispose them. Returns a function that stops it.
+ */
+export function observeChanges(
+  listener: (root: Instance, node: Instance, change: ChangeKind) => void,
+): () => void {
+  changeListeners.add(listener)
+  return () => changeListeners.delete(listener)
+}
+
 /** Tell the root above `node` that something visible changed: demand mode draws a frame. */
 function changed(
   node: Instance,
@@ -123,6 +140,8 @@ function changed(
   while (root.parent) root = root.parent
   // Before the coalesce: a trace wants every change, not the first of a batch.
   root.onTrace?.(change, subject, prop)
+  if (changeListeners.size > 0)
+    for (const listener of changeListeners) listener(root, subject, change)
   if (!root.onChange) return
   if (changeDirty.has(root)) return
   changeDirty.add(root)

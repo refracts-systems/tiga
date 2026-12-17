@@ -16,7 +16,7 @@
 
 import type { Object3D } from "three"
 import { isDefault, isRetained } from "./retained.ts"
-import { describeInstance, instanceOf, type Instance } from "./renderer.ts"
+import { describeInstance, instanceOf, observeChanges, type Instance } from "./renderer.ts"
 
 type Resource = object & {
   isBufferGeometry?: boolean
@@ -218,32 +218,89 @@ export function watchLeaks(options: WatchLeaksOptions): {
     for (const material of materials) see(material, holder, "material", seen, time)
   }
 
-  const reach = (time: number): Set<Resource> => {
-    const seen = new Set<Resource>()
-    const scene = options.scene as Object3D & { background?: unknown; environment?: unknown }
-    see(scene.background, sceneHolder(scene), "background", seen, time)
-    see(scene.environment, sceneHolder(scene), "environment", seen, time)
-    // Tiga's tree first: it names elements and components, and it reaches
-    // what attach put outside three's children.
-    const walk = (instance: Instance, primitive: boolean, kept: boolean): void => {
-      if (instance.disposed) return
-      const holder: Holder = {
-        key: instance,
-        describe: (part) => describeInstance(instance, part),
-        primitive: primitive || !instance.owned,
-        kept: kept || instance.props["dispose"] === null,
+  // Tiga's tree: it names elements and components, and it reaches what
+  // attach put outside three's children.
+  const walk = (
+    instance: Instance,
+    primitive: boolean,
+    kept: boolean,
+    seen: Set<Resource>,
+    time: number,
+  ): void => {
+    if (instance.disposed) return
+    const holder: Holder = {
+      key: instance,
+      describe: (part) => describeInstance(instance, part),
+      primitive: primitive || !instance.owned,
+      kept: kept || instance.props["dispose"] === null,
+    }
+    // Children first, so a <meshBasicMaterial> names its own texture
+    // before the mesh that holds the material does.
+    for (const child of instance.children) walk(child, holder.primitive, holder.kept, seen, time)
+    const object = instance.object as unknown
+    if (kindOf(object)) see(object, holder, undefined, seen, time)
+    else if (object && typeof object === "object" && "isObject3D" in object) {
+      visitObject(object as Object3D, holder, seen, time)
+      // A <primitive>'s insides, which Tiga's tree doesn't list.
+      if (!instance.owned) {
+        ;(object as Object3D).traverse((inner) => {
+          if (inner === object) return
+          visitObject(
+            inner,
+            {
+              key: inner,
+              describe: (part) => {
+                const name = `${objectName(inner)}${part ? ` ${part}` : ""}`
+                return `${name} inside ${describeInstance(instance)}`
+              },
+              primitive: true,
+              kept: holder.kept,
+            },
+            seen,
+            time,
+          )
+        })
       }
-      // Children first, so a <meshBasicMaterial> names its own texture
-      // before the mesh that holds the material does.
-      for (const child of instance.children) walk(child, holder.primitive, holder.kept)
-      const object = instance.object as unknown
+    }
+  }
+
+  // Resources entering the scene: recorded now, with a dispose listener,
+  // so one mounted and unmounted between two checks is still seen, and one
+  // disposed in onCleanup (which runs before Tiga removes the node) is heard.
+  const stopChanges = observeChanges((root, node, change) => {
+    if (root.object !== options.scene || change === "remove") return
+    let kept = false
+    let primitive = false
+    for (let at: Instance | undefined = node.parent; at; at = at.parent) {
+      if (at.props["dispose"] === null) kept = true
+      if (!at.owned) primitive = true
+    }
+    const time = now()
+    // A prop set touches only this node; an insert brings its whole subtree.
+    if (change === "insert") walk(node, primitive, kept, new Set(), time)
+    else {
+      const holder: Holder = {
+        key: node,
+        describe: (part) => describeInstance(node, part),
+        primitive: primitive || !node.owned,
+        kept: kept || node.props["dispose"] === null,
+      }
+      const object = node.object as unknown
+      const seen = new Set<Resource>()
       if (kindOf(object)) see(object, holder, undefined, seen, time)
       else if (object && typeof object === "object" && "isObject3D" in object) {
         visitObject(object as Object3D, holder, seen, time)
       }
     }
+  })
+
+  const reach = (time: number): Set<Resource> => {
+    const seen = new Set<Resource>()
+    const scene = options.scene as Object3D & { background?: unknown; environment?: unknown }
+    see(scene.background, sceneHolder(scene), "background", seen, time)
+    see(scene.environment, sceneHolder(scene), "environment", seen, time)
     const root = instanceOf.get(options.scene)
-    if (root) walk(root, false, false)
+    if (root) walk(root, false, false, seen, time)
     // Then three's graph: a <primitive>'s insides, and anything added by hand.
     options.scene.traverse((object) => {
       // The nearest Tiga element above: a <primitive> makes its insides yours.
@@ -309,6 +366,7 @@ export function watchLeaks(options: WatchLeaksOptions): {
       return report
     },
     stop() {
+      stopChanges()
       for (const record of records) {
         record.ref.deref()?.removeEventListener?.("dispose", record.onDispose)
         record.target?.removeEventListener?.("dispose", record.onDispose)
