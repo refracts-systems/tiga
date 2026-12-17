@@ -74,6 +74,13 @@ JSX.
   objects but wasteful for ten thousand. In 0.1, use one `InstancedMesh`, write its matrices in a
   single `useFrame`, and show it with `<primitive>`. Declarative `<Instances>` helpers come later,
   in the ecosystem phase.
+- **Refs.** Solid runs a ref callback while it makes the element, before async data in the same
+  component may have landed. A read of that data in the ref would throw NotReady into the scope
+  that is making the component: Solid makes the component again, the new ref throws again, and the
+  loop never yields, so fetches and timers never run. Tiga's `ref` runs the callback with no owner,
+  so the read is not linked to that scope, and on NotReady runs it again in `onSettled`. `useThree()`
+  still finds the Canvas in a ref through a fallback (`runDetached` in `detached.ts`). Refs passed
+  through a spread (`{...props}`) are applied later by Solid and do not need this.
 - **Order.** Tiga inserts an Object3D child before its next Object3D sibling, so the order in your
   JSX is the order in the scene.
 - **Disposal.** When a node leaves the tree, Tiga waits one microtask. If nothing put the node back,

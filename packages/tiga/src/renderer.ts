@@ -1,5 +1,14 @@
 import { createRenderer, type Renderer } from "@solidjs/universal"
-import { createRoot, flush, getOwner, runWithOwner, untrack, type Owner } from "solid-js"
+import {
+  createRoot,
+  flush,
+  getOwner,
+  NotReadyError,
+  onSettled,
+  runWithOwner,
+  untrack,
+  type Owner,
+} from "solid-js"
 import { Color, Object3D } from "three"
 import { catalogue, classOf, tagName } from "./catalogue.ts"
 import {
@@ -11,6 +20,7 @@ import {
   type PluginScope,
   type TigaPlugin,
 } from "./plugins.ts"
+import { runDetached } from "./detached.ts"
 import { TigaError } from "./errors.ts"
 import { markDefaults } from "./retained.ts"
 import { isEventName, type EventHandler, type EventName } from "./event-names.ts"
@@ -858,7 +868,25 @@ export const spread: Renderer<Instance>["spread"] = renderer.spread
 export const setProp: Renderer<Instance>["setProp"] = renderer.setProp
 export const mergeProps: Renderer<Instance>["mergeProps"] = renderer.mergeProps
 export const applyRef: Renderer<Instance>["applyRef"] = renderer.applyRef
-export const ref: Renderer<Instance>["ref"] = renderer.ref
+/**
+ * A ref runs as the element is made, which can be before async data under it
+ * has landed. A ref that reads such a value would throw NotReady into the
+ * component that is being made: Solid makes the component again, and its
+ * ref throws again, a loop that never yields. R3F runs refs after Suspense
+ * resolves, so R3F code reads loaded data in refs. Do the same: a ref that
+ * hits a pending read runs again once its scope has settled.
+ */
+export const ref: Renderer<Instance>["ref"] = (fn, element) => {
+  const attempt = (): void => {
+    try {
+      runDetached(() => renderer.ref(fn, element))
+    } catch (error) {
+      if (!(error instanceof NotReadyError) || !getOwner()) throw error
+      onSettled(attempt)
+    }
+  }
+  attempt()
+}
 
 /**
  * Set props on a three object you hold, the way JSX props are set: vectors

@@ -68,6 +68,7 @@ export default function App() {
 **Refs and props**
 
 - A `ref` gets Tiga's node, not the three object: `<mesh ref={(node) => (mesh = node.object)}>`, then `useFrame(({ delta }) => { mesh.rotation.y += delta })`. The R3F form `ref={(m) => m.rotation...}` reads `undefined`.
+- A `ref` may read loaded data such as `gltf().scene`: while it is still loading, Tiga runs the ref again once it lands. A ref has no owner: `useThree()` works in it, `onCleanup` and other contexts do not.
 - Vectors, eulers and colors take `set()` arguments: `position={[1, 2, 3]}`, `scale={2}`, `color="orange"`. Dashed names reach inside (`position-x`, `material-color`), each as its own fine-grained binding.
 - `args` are constructor arguments. Changing them rebuilds the object in place.
 - `attach` names the parent property, as a path (`attach="material.map"`, `attach="material-0"` for an array) or a function `(parent, self) => cleanup`.
@@ -87,7 +88,7 @@ export default function App() {
 - Components loading the same URL with the same loader share one result, disposed after the last one unmounts.
 - Failed loads retry twice with backoff (HTTP 4xx is not retried), then throw `TIGA_E016` to `<Errored>`. `reset` loads again.
 - `useGraph(() => gltf().scene)` indexes the named `{ nodes, materials }`.
-- A three object has one parent: show a shared model once, or `clone()` it. Do not read a pending accessor inside a `ref` callback.
+- A three object has one parent: show a shared model once, or `clone()` it.
 - Other shared resources (one texture on many meshes) go through `solid-tiga/resource`: `createResourceCache` and `useResource`.
 - `createPortal(() => <mesh />, container)` mounts into another Object3D or Scene (it injects a Scene under a non-Scene). Call it in a component body.
 

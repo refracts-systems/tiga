@@ -248,7 +248,7 @@ describe("device pixel ratio", () => {
       const stop = watchDeviceDpr(() => changes++)
       expect(queries.map((query) => query.media)).toEqual(["(resolution: 1dppx)"])
       ;(globalThis as { devicePixelRatio: number }).devicePixelRatio = 2
-      for (const listener of [...(queries[0]?.listeners ?? [])]) listener()
+      for (const listener of Array.from(queries[0]?.listeners ?? [])) listener()
       expect(changes).toBe(1)
       expect(queries.map((query) => query.media)).toEqual([
         "(resolution: 1dppx)",

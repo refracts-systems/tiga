@@ -15,6 +15,10 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### solid-tiga
 
+- A `ref` that reads data still loading (`gltf().scene` from `useLoader`) no longer locks the
+  page. Solid made the component again on every read, back to back, so the file never arrived and
+  timers never ran. Tiga now runs the ref with no owner and again once the data lands.
+  `useThree()` still works in a ref.
 - `useFrame` options gain `name`, `after` and `before`, to order callbacks within a phase by
   name instead of by priority numbers. A cycle throws the new `TIGA_E020`.
 - `running`: pass a signal or an async memo to pause a callback. A pending value counts as

@@ -3,11 +3,13 @@ import {
   createContext,
   createEffect,
   onCleanup,
+  runWithOwner,
   useContext,
   type Accessor,
 } from "solid-js"
 import type { Camera, Scene, Vector2 } from "three"
 import type { WebGPURenderer } from "three/webgpu"
+import { detachedOwner } from "./detached.ts"
 import { TigaError } from "./errors.ts"
 import type { FrameCallback } from "./frame.ts"
 import type { TigaElement } from "./jsx.ts"
@@ -132,6 +134,8 @@ function stateFor(hook: string): TigaState {
   } catch {
     state = undefined
   }
+  const owner = detachedOwner()
+  if (!state && owner) state = runWithOwner(owner, () => useContext(TigaContext))
   if (!state) throw new TigaError("TIGA_E011", hook)
   return state
 }

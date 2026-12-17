@@ -31,6 +31,10 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
    - Wrong: `ref={(mesh) => mesh.rotation.set(0, 1, 0)}`
    - Right: `ref={(node) => (mesh = node.object)}`, or keep `node` and read `node.object` when
      `args` can change (see `args` below).
+   - A ref may read loaded data (`ref={(node) => use(gltf().scene)}`). If the data is still
+     loading, Tiga runs the ref again once it lands, as R3F runs refs after Suspense. The ref runs
+     with no owner: `useThree()` works there, other contexts and `onCleanup` do not (register
+     cleanup in the component body).
 4. **Many similar objects are a batch, not N `<mesh>` prop bindings.**
    - Per-object JSX (`<For>{() => <mesh position={[x(),0,0]} />}</For>`) is one Solid effect per
      dynamic prop per element. That is right for individual objects and wasteful for thousands
