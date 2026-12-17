@@ -18,7 +18,7 @@ import { dirname, resolve } from "node:path"
 import MagicString, { type SourceMap } from "magic-string"
 import { parseAst } from "vite"
 
-interface Node {
+export interface Node {
   type: string
   start: number
   end: number
@@ -74,7 +74,7 @@ const kebab = (name: string): string =>
     .replaceAll(/[^a-zA-Z0-9-]/g, "-")
     .toLowerCase()
 
-function walk(node: unknown, visit: (node: Node) => void): void {
+export function walk(node: unknown, visit: (node: Node) => void): void {
   if (Array.isArray(node)) {
     for (const item of node) walk(item, visit)
     return

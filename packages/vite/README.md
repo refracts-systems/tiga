@@ -32,6 +32,8 @@ MathML tags go to `@solidjs/web`. Every other tag goes to `solid-tiga`. A compon
   `path`, `source`). They compile for the DOM unless you list them here.
 - `domTags: ["my-widget"]`: custom elements aren't in Solid's lists, so add them here.
 - `dom: false`: compile everything for Tiga, for apps with no DOM (NativeScript).
+- `editor: true`: on the dev server, tag each Tiga element with its file, line and column, and
+  write edits from `<Editor>` (`@solid-tiga/web/editor`) back into the file. Builds are unchanged.
 
 ## `<T is>`
 

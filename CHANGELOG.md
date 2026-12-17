@@ -29,11 +29,20 @@ All packages release together at one version. Versions before 0.1 may break anyt
   hear when the object is rebuilt, clean up on disposal and ask for a frame with `node.changed()`.
   Plugin props are typed through `TigaPluginProps`. A reserved or doubly claimed prop throws the
   new `TIGA_E021`. Apps without `<Plugins>` pay nothing.
+- `PluginNode.source` gives where an element is written, when `tiga({ editor: true })` tagged it.
 
 ### @solid-tiga/vite
 
 - `tiga()` compiles `<T is={Import}>` into a plain tag with one binding per prop, as fast as a
   catalogue tag. A dynamic `is` stays the runtime component.
+- `tiga({ editor: true })` tags each Tiga element with where it is written, on the dev server only,
+  and writes changes from `<Editor>` back into the file. Only literal values are rewritten.
+
+### @solid-tiga/web
+
+- `<Editor>` from `@solid-tiga/web/editor`: click an object, drag it with three's
+  `TransformControls` (W, E, R for move, rotate, scale), and the new `position`, `rotation` or
+  `scale` lands in your source file. The page doesn't remount after a write.
 
 ## 0.1.1 (2026-12-10)
 

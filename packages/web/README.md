@@ -71,6 +71,34 @@ resolves.
 
 The [troubleshooting page](https://tiga.rickyraz.com/docs/troubleshooting/) covers each case.
 
+## Editing the scene in the browser
+
+With `tiga({ editor: true })` in your Vite config, `<Editor>` lets you click an object and drag
+it. When you let go, the new value goes into your source file.
+
+```ts
+// vite.config.ts
+export default defineConfig({ plugins: [tiga({ editor: true })] })
+```
+
+```tsx
+import { Editor } from "@solid-tiga/web/editor"
+
+;<Canvas>
+  <Editor hot={import.meta.hot}>
+    <Scene />
+  </Editor>
+</Canvas>
+```
+
+- W, E and R switch between move, rotate and scale. Escape deselects.
+- Only literal values are written: `position={[0, 1, 0]}` changes, `position={pos()}` doesn't.
+- An element that draws more than one object (inside `<For>`, or in a component used twice) is
+  not written, since one drag would move every copy.
+- Pass `onDragChange` to turn your orbit controls off while a drag runs, and `onError` to show
+  a refused write.
+- It works on the dev server only. In a build nothing is tagged, so nothing can be selected.
+
 ## Without `<Canvas>`
 
 `createWebAdapter(canvas)` gives you the pieces on their own: a WebGPU surface, resize events,

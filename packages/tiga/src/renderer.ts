@@ -3,6 +3,7 @@ import { runWithOwner, untrack, type Owner } from "solid-js"
 import { Color, Object3D } from "three"
 import { catalogue, classOf, tagName } from "./catalogue.ts"
 import {
+  SOURCE_PROP,
   currentScope,
   pluginScopes,
   type PluginHooks,
@@ -135,6 +136,10 @@ function setupPlugins(instance: Instance): void {
     },
     get props() {
       return instance.props
+    },
+    get source() {
+      const source = instance.props[SOURCE_PROP]
+      return typeof source === "string" ? source : undefined
     },
     changed: () => changed(instance),
   }
@@ -473,8 +478,8 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
     setHandler(instance, name, value)
     return
   }
-  // attach and dispose={null} are renderer policy, not three fields.
-  if (name === "attach" || name === "dispose") return
+  // attach, dispose={null} and the editor's source tag are renderer policy, not three fields.
+  if (name === "attach" || name === "dispose" || name === SOURCE_PROP) return
   const object = instance.object
   // A <primitive> before its object arrives: the prop is applied on arrival.
   if (object === undefined) return
