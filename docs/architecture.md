@@ -349,6 +349,15 @@ import { Editor } from "@solid-tiga/web/editor"
   and a file someone else changed since. `<Editor>` itself refuses an element that draws more
   than one object. Either way the object goes back to where it was, so the page never shows a
   change the file doesn't have. Ctrl+Z writes the previous value back.
+- **Other props.** A click also hands `onSelect` the element and its tagged material and
+  geometry. `read()` asks the server (`tiga:read`) for the literals the file holds, so a panel
+  offers only what can be written and knows the value to undo to. `commit()` shows the value with
+  `applyProps` and writes it like a drag. The server writes numbers, strings, booleans and lists
+  of numbers. A string a JSX attribute can't hold as is goes in braces. It adds only a missing
+  transform: an attribute added before a `{...props}` spread would lose to it. It never writes
+  `args`, since the page skips the HMR update for its own write and would not rebuild. Writes
+  and reads on one file wait for each other, so two quick edits don't both start from the old
+  file.
 - **Staying in sight.** One drag can't take a scale axis below a tenth of where it began:
   TransformControls otherwise passes through 0, and an object at scale 0 can't be seen or clicked
   again. A move stops at 90% of `camera.far`, because dragging along the axis that points at the

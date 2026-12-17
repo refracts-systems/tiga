@@ -119,8 +119,8 @@ export function parseSource(
   return { file, line: Number(line), column: Number(column), hash }
 }
 
-/** A value the editor can write: a number, a string, or a list of numbers. */
-export type SourceValue = number | string | readonly number[]
+/** A value the editor can write: a number, a string, a boolean, or a list of numbers. */
+export type SourceValue = number | string | boolean | readonly number[]
 
 export interface SourceEdit {
   line: number
@@ -128,6 +128,12 @@ export interface SourceEdit {
   /** If given, the element's tag must still be this. */
   tag?: string
   props: Readonly<Record<string, SourceValue>>
+  /**
+   * Props that may be added when the element doesn't set them. Default: any.
+   * The editor adds only transforms: an attribute added before a
+   * `{...props}` spread would be overridden by it at runtime.
+   */
+  add?: readonly string[]
 }
 
 /** One change writeSource made: `delta` characters more from offset `at` on. */
@@ -143,20 +149,31 @@ const round = (value: number): string => {
   return String(Object.is(rounded, -0) ? 0 : rounded)
 }
 
+/**
+ * A JSX attribute string has no escapes, and decodes HTML entities: one
+ * that needs an escape, or holds an &, goes in braces, where JSON's
+ * escapes are JavaScript's.
+ */
 function format(value: SourceValue): string {
   if (typeof value === "number") return `{${round(value)}}`
-  if (typeof value === "string") return JSON.stringify(value)
+  if (typeof value === "boolean") return `{${String(value)}}`
+  if (typeof value === "string") {
+    // Plain only when JSON needs no escape for it: a tab or another control
+    // character would be read back as a backslash and a letter.
+    const json = JSON.stringify(value)
+    return json === `"${value}"` && !value.includes("&") ? json : `{${json}}`
+  }
   return `{[${value.map(round).join(", ")}]}`
 }
 
 const nameOf = (attribute: Node): string =>
   ((attribute["name"] as Node)["name"] as string | undefined) ?? ""
 
-/** A literal the editor may overwrite: 1, -1, "red", [0, -1, 2]. */
+/** A literal the editor may overwrite: 1, -1, "red", true, [0, -1, 2]. */
 function isLiteral(node: Node): boolean {
   if (node.type === "Literal") {
     const value = node["value"]
-    return typeof value === "number" || typeof value === "string"
+    return typeof value === "number" || typeof value === "string" || typeof value === "boolean"
   }
   if (node.type === "UnaryExpression") {
     return node["operator"] === "-" && isLiteral(node["argument"] as Node)
@@ -169,6 +186,74 @@ function isLiteral(node: Node): boolean {
   return false
 }
 
+/** The value of a literal isLiteral() accepted. */
+function literalValue(node: Node): SourceValue {
+  if (node.type === "Literal") return node["value"] as number | string | boolean
+  if (node.type === "UnaryExpression") return -(literalValue(node["argument"] as Node) as number)
+  return (node["elements"] as Node[]).map((element) => literalValue(element) as number)
+}
+
+/** The opening tag at line:column, or why there is none. */
+function openingAt(
+  code: string,
+  id: string,
+  at: { line: number; column: number; tag?: string },
+): { opening: Node; tag: string; attributes: Node[] } | { error: string } {
+  const body = parse(code, id)
+  if (!body) return { error: "the file does not parse" }
+  const offset = offsetOf(code, at.line, at.column)
+  let opening: Node | undefined
+  walk(body, (node) => {
+    if (node.type === "JSXOpeningElement" && node.start === offset) opening = node
+  })
+  const tag = opening ? tagNameOf(opening) : undefined
+  if (!opening || tag === undefined || (at.tag !== undefined && tag !== at.tag)) {
+    return { error: `no <${at.tag ?? "element"}> at ${at.line}:${at.column} any more` }
+  }
+  const attributes = (opening["attributes"] as Node[]).filter(
+    (attribute) => attribute.type === "JSXAttribute",
+  )
+  return { opening, tag, attributes }
+}
+
+/** What an element sets: its literal props by value, and the names of the rest. */
+export interface ElementLiterals {
+  /** Props written as literals, as written: `"red"` stays a string. A bare `castShadow` is true. */
+  literals: Record<string, SourceValue>
+  /** Props set some other way (`position={pos()}`, a spread), which the editor leaves alone. */
+  other: string[]
+}
+
+/** Read the literal props of the element that starts at line:column. */
+export function readLiterals(
+  code: string,
+  id: string,
+  at: { line: number; column: number; tag?: string },
+): ElementLiterals | { error: string } {
+  const found = openingAt(code, id, at)
+  if ("error" in found) return found
+  const literals: Record<string, SourceValue> = {}
+  const other: string[] = []
+  for (const attribute of found.opening["attributes"] as Node[]) {
+    if (attribute.type !== "JSXAttribute") {
+      other.push("...")
+      continue
+    }
+    const name = nameOf(attribute)
+    if (name === SOURCE_PROP) continue
+    const current = attribute["value"] as Node | null
+    if (current === null) {
+      literals[name] = true
+      continue
+    }
+    const expression =
+      current.type === "JSXExpressionContainer" ? (current["expression"] as Node) : current
+    if (isLiteral(expression)) literals[name] = literalValue(expression)
+    else other.push(name)
+  }
+  return { literals, other }
+}
+
 /**
  * Write `edit.props` into the element that starts at `edit.line:edit.column`.
  * An attribute that holds a literal is overwritten; a missing one is added
@@ -176,20 +261,9 @@ function isLiteral(node: Node): boolean {
  * file is left as it was.
  */
 export function writeSource(code: string, id: string, edit: SourceEdit): WriteResult {
-  const body = parse(code, id)
-  if (!body) return { error: "the file does not parse" }
-  const offset = offsetOf(code, edit.line, edit.column)
-  let opening: Node | undefined
-  walk(body, (node) => {
-    if (node.type === "JSXOpeningElement" && node.start === offset) opening = node
-  })
-  const tag = opening ? tagNameOf(opening) : undefined
-  if (!opening || tag === undefined || (edit.tag !== undefined && tag !== edit.tag)) {
-    return { error: `no <${edit.tag ?? "element"}> at ${edit.line}:${edit.column} any more` }
-  }
-  const attributes = (opening["attributes"] as Node[]).filter(
-    (attribute) => attribute.type === "JSXAttribute",
-  )
+  const found = openingAt(code, id, edit)
+  if ("error" in found) return found
+  const { opening, tag, attributes } = found
   const out = new MagicString(code)
   const shifts: Shift[] = []
   for (const [prop, value] of Object.entries(edit.props)) {
@@ -199,6 +273,9 @@ export function writeSource(code: string, id: string, edit: SourceEdit): WriteRe
     }
     const attribute = attributes.find((candidate) => nameOf(candidate) === prop)
     if (!attribute) {
+      if (edit.add && !edit.add.includes(prop)) {
+        return { error: `<${tag}> doesn't set ${prop}; add it in the file to edit it here` }
+      }
       const last = attributes.at(-1) ?? (opening["name"] as Node)
       const text = ` ${prop}=${format(value)}`
       out.appendLeft(last.end, text)
@@ -206,9 +283,16 @@ export function writeSource(code: string, id: string, edit: SourceEdit): WriteRe
       continue
     }
     const current = attribute["value"] as Node | null
+    if (current === null) {
+      // A bare `castShadow`: true. Write the value out.
+      const text = `${prop}=${format(value)}`
+      out.overwrite(attribute.start, attribute.end, text)
+      shifts.push({ at: attribute.end, delta: text.length - (attribute.end - attribute.start) })
+      continue
+    }
     const expression =
-      current?.type === "JSXExpressionContainer" ? (current["expression"] as Node) : current
-    if (!current || !expression || !isLiteral(expression)) {
+      current.type === "JSXExpressionContainer" ? (current["expression"] as Node) : current
+    if (!expression || !isLiteral(expression)) {
       return { error: `<${tag}> ${prop} is not a literal, so the editor leaves it alone` }
     }
     const text = format(value)
@@ -243,43 +327,83 @@ export class EditorState {
   readonly tagged: Set<string> = new Set()
   /** "file:hash" → the file at that hash and how the next write changed it. */
   readonly versions: Map<string, Version> = new Map()
-  /** file → the content the editor last wrote, so its HMR updates can be skipped. */
-  readonly written: Map<string, string> = new Map()
+  /**
+   * file → what the editor wrote to it, oldest first, until the watcher has
+   * seen it: its HMR updates are skipped. Two quick writes can both be on
+   * disk before the watcher reports the first.
+   */
+  readonly written: Map<string, string[]> = new Map()
+  /** file → the last write or read queued on it. */
+  readonly queue: Map<string, Promise<void>> = new Map()
 
   constructor(root: string) {
     this.root = root
   }
 
+  /** Remember that the editor wrote `code` to `file`. */
+  wrote(file: string, code: string): void {
+    this.written.set(file, [...(this.written.get(file) ?? []), code])
+  }
+
   /**
-   * True while the file holds what the editor last wrote. A watcher may
+   * True while the file holds something the editor wrote. A watcher may
    * report one write more than once, so this stays true until the file holds
-   * something else.
+   * something else; writes older than the one seen are forgotten.
    */
   ownWrite(file: string, code: string): boolean {
-    if (this.written.get(file) === code) return true
-    this.written.delete(file)
-    return false
+    const mine = this.written.get(file) ?? []
+    const at = mine.indexOf(code)
+    if (at === -1) {
+      this.written.delete(file)
+      return false
+    }
+    this.written.set(file, mine.slice(at))
+    return true
   }
 }
 
-/** What <Editor> sends when a drag ends. */
+/** What <Editor> sends when a drag ends or a prop is set. */
 export interface EditorWrite {
   /** The element's __tigaSource. */
   source: string
   props: Record<string, SourceValue>
+  /** Echoed in the answer, so the editor matches it to its write. */
+  id?: number
 }
 
-/**
- * Check one write from <Editor> and apply it to the file on disk. Refuses a
- * file the editor pass did not tag, or one someone else changed since.
- */
-export async function applyEditorWrite(
+/** Props the editor never writes: renderer policy, handlers, and `args` (a rebuild the page wouldn't show). */
+const unwritable = new Set([
+  SOURCE_PROP,
+  "args",
+  "attach",
+  "children",
+  "dispose",
+  "key",
+  "object",
+  "ref",
+])
+/** A JSX attribute name, dashed ones (`material-color`) included. */
+const propName = /^[A-Za-z_$][\w$]*(?:-[\w$]+)*$/
+/** What the editor may add to an element that doesn't set it yet. */
+const addable = ["position", "rotation", "scale"]
+
+/** Why the editor may not write `prop`, or undefined if it may. */
+function refused(prop: string): string | undefined {
+  if (!propName.test(prop)) return `${JSON.stringify(prop)} is not a prop name`
+  if (unwritable.has(prop) || /^on[A-Z]/.test(prop)) return `the editor doesn't write ${prop}`
+  return undefined
+}
+
+/** Where a tag points in the file on disk now, following the editor's own writes. */
+async function locate(
   state: EditorState,
-  data: EditorWrite,
-): Promise<{ ok: true } | { error: string }> {
-  const where = parseSource(String(data.source))
+  source: unknown,
+): Promise<
+  { file: string; path: string; code: string; line: number; column: number } | { error: string }
+> {
+  const where = parseSource(String(source))
   if (!where || !state.tagged.has(where.file)) {
-    return { error: `${String(data.source)} is not in a tagged file` }
+    return { error: `${String(source)} is not in a tagged file` }
   }
   const path = resolve(state.root, where.file)
   const code = await readFile(path, "utf8")
@@ -299,14 +423,72 @@ export async function applyEditorWrite(
     if (hash !== now) return { error: `${where.file} changed since this element was tagged` }
     ;({ line, column } = lineColumn(code, offset))
   }
-  const result = writeSource(code, path, { line, column, props: data.props })
-  if ("error" in result) return result
-  state.versions.set(`${where.file}:${now}`, {
-    code,
-    next: contentHash(result.code),
-    shifts: result.shifts,
+  return { file: where.file, path, code, line, column }
+}
+
+/** Run `task` after every earlier task on `file`: two writes must not both read the old file. */
+function queued<T>(state: EditorState, file: string, task: () => Promise<T>): Promise<T> {
+  const previous = state.queue.get(file) ?? Promise.resolve()
+  const next = previous.then(task, task)
+  const settled = next.then(
+    () => undefined,
+    () => undefined,
+  )
+  state.queue.set(file, settled)
+  void settled.then(() => {
+    if (state.queue.get(file) === settled) state.queue.delete(file)
   })
-  state.written.set(where.file, result.code)
-  await writeFile(path, result.code)
-  return { ok: true }
+  return next
+}
+
+/**
+ * Check one write from <Editor> and apply it to the file on disk. Refuses a
+ * file the editor pass did not tag, or one someone else changed since.
+ */
+export async function applyEditorWrite(
+  state: EditorState,
+  data: EditorWrite,
+): Promise<{ ok: true } | { error: string }> {
+  for (const prop of Object.keys(data.props ?? {})) {
+    const reason = refused(prop)
+    if (reason) return { error: reason }
+  }
+  const file = parseSource(String(data.source))?.file ?? ""
+  return await queued(state, file, async () => {
+    const found = await locate(state, data.source)
+    if ("error" in found) return found
+    const { path, code, line, column } = found
+    const result = writeSource(code, path, { line, column, props: data.props, add: addable })
+    if ("error" in result) return result
+    state.versions.set(`${found.file}:${contentHash(code)}`, {
+      code,
+      next: contentHash(result.code),
+      shifts: result.shifts,
+    })
+    state.wrote(found.file, result.code)
+    await writeFile(path, result.code)
+    return { ok: true as const }
+  })
+}
+
+/** Read the literal props of the element a tag points at, for the editor's props panel. */
+export async function applyEditorRead(
+  state: EditorState,
+  data: { source: string },
+): Promise<ElementLiterals | { error: string }> {
+  const file = parseSource(String(data.source))?.file ?? ""
+  return await queued(state, file, async () => {
+    const found = await locate(state, data.source)
+    if ("error" in found) return found
+    const result = readLiterals(found.code, found.path, found)
+    if ("error" in result) return result
+    // Only what the editor would write.
+    for (const name of Object.keys(result.literals)) {
+      if (refused(name)) {
+        delete result.literals[name]
+        result.other.push(name)
+      }
+    }
+    return result
+  })
 }

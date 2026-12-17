@@ -2,12 +2,15 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
+  applyEditorRead,
   applyEditorWrite,
   EditorState,
   parseSource,
+  readLiterals,
   tagSources,
   writeSource,
 } from "@solid-tiga/vite"
+import { parseAst } from "vite"
 import { describe, expect, test } from "vitest"
 
 const dom = new Set(["div", "span"])
@@ -109,6 +112,51 @@ async function setup(code: string) {
   return { state, tagged: [...tags].map((m) => m[1] ?? ""), read }
 }
 
+describe("literals beyond transforms", () => {
+  const material = `const A = () => <meshStandardMaterial color="orange" roughness={0.5} wireframe transparent={false} map={tex} {...rest} />`
+  const at = { line: 1, column: 17, tag: "meshStandardMaterial" }
+  const write = (props: Record<string, number | string | boolean>, add?: string[]) => {
+    const out = writeSource(material, "/a.jsx", { ...at, props, ...(add ? { add } : {}) })
+    return "code" in out ? out.code : out.error
+  }
+
+  test("reads literals as written, and names the rest", () => {
+    expect(readLiterals(material, "/a.jsx", at)).toEqual({
+      literals: { color: "orange", roughness: 0.5, wireframe: true, transparent: false },
+      other: ["map", "..."],
+    })
+  })
+
+  test("writes booleans, a bare one included", () => {
+    expect(write({ wireframe: false, transparent: true })).toContain(
+      `wireframe={false} transparent={true}`,
+    )
+  })
+
+  test("writes any string so the file still parses and holds it", () => {
+    for (const text of [
+      `say "hi"`,
+      "back\\slash",
+      "two\nlines",
+      "a &amp; b",
+      "tab\there",
+      "plain",
+    ]) {
+      const code = write({ color: text })
+      const ast = parseAst(code, { lang: "jsx" }) as unknown as { body: unknown[] }
+      expect(ast.body).toHaveLength(1)
+      const read = readLiterals(code, "/a.jsx", at)
+      expect("literals" in read && read.literals["color"]).toBe(text)
+    }
+  })
+
+  test("adds only the props it is allowed to add", () => {
+    expect(write({ metalness: 1 }, ["position"])).toBe(
+      "<meshStandardMaterial> doesn't set metalness; add it in the file to edit it here",
+    )
+  })
+})
+
 describe("applyEditorWrite", () => {
   test("writes a tagged file and refuses an untagged one", async () => {
     const { state, tagged, read } = await setup(`const A = () => <mesh position={[0, 0, 0]} />\n`)
@@ -147,6 +195,71 @@ describe("applyEditorWrite", () => {
       await applyEditorWrite(state, { source: tagged[0] ?? "", props: { scale: 2 } }),
     ).toMatchObject({
       error: /changed since/,
+    })
+  })
+})
+
+describe("applyEditorWrite checks", () => {
+  test("refuses a prop name that isn't one, and props the editor never writes", async () => {
+    const { state, tagged } = await setup(`const A = () => <mesh scale={1} />\n`)
+    const source = tagged[0] ?? ""
+    for (const prop of ["a={1} b", "args", "onClick", "ref", "__tigaSource"]) {
+      expect(await applyEditorWrite(state, { source, props: { [prop]: 1 } })).toHaveProperty(
+        "error",
+      )
+    }
+  })
+
+  test("adds transforms, but not other props", async () => {
+    const { state, tagged, read } = await setup(`const A = () => <mesh scale={1} />\n`)
+    const source = tagged[0] ?? ""
+    expect(await applyEditorWrite(state, { source, props: { visible: false } })).toMatchObject({
+      error: /doesn't set visible/,
+    })
+    expect(await applyEditorWrite(state, { source, props: { position: [1, 0, 0] } })).toEqual({
+      ok: true,
+    })
+    expect(await read()).toBe(`const A = () => <mesh scale={1} position={[1, 0, 0]} />\n`)
+  })
+
+  test("lands two writes sent together, one after the other", async () => {
+    const { state, tagged, read } = await setup(
+      `const A = () => <meshStandardMaterial color="orange" roughness={1} />\n`,
+    )
+    const source = tagged[0] ?? ""
+    const both = await Promise.all([
+      applyEditorWrite(state, { source, props: { color: "red" } }),
+      applyEditorWrite(state, { source, props: { roughness: 0.25 } }),
+    ])
+    expect(both).toEqual([{ ok: true }, { ok: true }])
+    expect(await read()).toBe(
+      `const A = () => <meshStandardMaterial color="red" roughness={0.25} />\n`,
+    )
+  })
+
+  test("knows both of two quick writes as its own, so neither reloads the page", async () => {
+    const { state, tagged, read } = await setup(`const A = () => <mesh scale={1} />\n`)
+    const source = tagged[0] ?? ""
+    await applyEditorWrite(state, { source, props: { scale: 2 } })
+    const first = await read()
+    await applyEditorWrite(state, { source, props: { scale: 3 } })
+    const second = await read()
+    expect(state.ownWrite("a.jsx", first)).toBe(true)
+    expect(state.ownWrite("a.jsx", first)).toBe(true)
+    expect(state.ownWrite("a.jsx", second)).toBe(true)
+    expect(state.ownWrite("a.jsx", first)).toBe(false)
+    expect(state.ownWrite("a.jsx", "someone else")).toBe(false)
+  })
+
+  test("reads an element's literals after its own writes moved it", async () => {
+    const { state, tagged } = await setup(
+      `const A = () => <><mesh position={[0, 0, 0]} /><meshBasicMaterial color="red" args={[x]} /></>\n`,
+    )
+    const [first = "", second = ""] = tagged
+    await applyEditorWrite(state, { source: first, props: { position: [10.5, -2, 3.25] } })
+    expect(await applyEditorRead(state, { source: second })).toEqual({
+      literals: { color: "red" },
+      other: ["args"],
     })
   })
 })

@@ -166,7 +166,9 @@ return (
 ## Editor
 
 - `tiga({ editor: true })` plus `<Editor hot={import.meta.hot}>` from `@solid-tiga/web/editor`
-  writes dragged transforms back into the source file, on the dev server only.
+  writes dragged transforms back into the source file, on the dev server only. `onSelect` gives
+  the element and its material as targets with `read()`, `preview()` and `commit()`, for a
+  panel that edits other literal props (color, roughness, wireframe).
 - To keep an object draggable, give it literal props (`position={[0, 1, 0]}`). A computed value
   or an element inside `<For>` stays as written.
 

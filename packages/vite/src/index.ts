@@ -15,7 +15,13 @@ import type { Plugin } from "vite"
 import { lowerT } from "./lower-t.ts"
 import { mcpPlugin } from "./mcp.ts"
 import { nameBindings } from "./names.ts"
-import { applyEditorWrite, EditorState, tagSources, type EditorWrite } from "./source.ts"
+import {
+  applyEditorRead,
+  applyEditorWrite,
+  EditorState,
+  tagSources,
+  type EditorWrite,
+} from "./source.ts"
 
 export { lowerT, type LoweredT } from "./lower-t.ts"
 export {
@@ -29,8 +35,11 @@ export {
 } from "./mcp.ts"
 export { nameBindings, type NamedBindings } from "./names.ts"
 export {
+  applyEditorRead,
   applyEditorWrite,
   EditorState,
+  readLiterals,
+  type ElementLiterals,
   parseSource,
   type EditorWrite,
   type Shift,
@@ -143,7 +152,9 @@ export function tiga(options: TigaPluginOptions = {}): Plugin[] {
 }
 
 /** The server's answer: "tiga:written". */
-export type EditorWritten = { source: string; ok: true } | { source: string; error: string }
+export type EditorWritten =
+  | { source: string; id?: number; ok: true }
+  | { source: string; id?: number; error: string }
 
 /**
  * Dev only. Tags Tiga elements with their source position, before any other
@@ -191,7 +202,12 @@ function editorPlugin(options: TigaPluginOptions): Plugin {
       ;(server as { tigaEditor?: EditorState }).tigaEditor = state
       server.hot.on("tiga:write", async (data: EditorWrite, client) => {
         const result = await applyEditorWrite(state, data)
-        client.send("tiga:written", { source: data.source, ...result })
+        client.send("tiga:written", { source: data.source, id: data.id, ...result })
+      })
+      // The props panel asks what an element sets as literals.
+      server.hot.on("tiga:read", async (data: { source: string; id: number }, client) => {
+        const result = await applyEditorRead(state, data)
+        client.send("tiga:read", { id: data.id, ...result })
       })
     },
   }

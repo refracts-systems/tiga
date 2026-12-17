@@ -1,8 +1,21 @@
-import { createSignal, flush, For, type Accessor } from "solid-js"
-import { Mesh, PerspectiveCamera, Scene, type Camera, type Object3D } from "three"
+import { createSignal, flush, For, Show, type Accessor } from "solid-js"
+import {
+  Color,
+  Mesh,
+  type MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
+  type Camera,
+  type Object3D,
+} from "three"
 import type { TransformControls } from "three/addons/controls/TransformControls.js"
 import { afterEach, beforeEach, expect, it } from "vitest"
-import { Editor, type EditorChannel } from "@solid-tiga/web/editor"
+import {
+  Editor,
+  type EditorChannel,
+  type EditorProps,
+  type EditorTarget,
+} from "@solid-tiga/web/editor"
 import {
   createFrameLoop,
   createTigaState,
@@ -72,17 +85,25 @@ afterEach(() => {
   delete (globalThis as { document?: unknown }).document
 })
 
-function mount(code: (hot: EditorChannel) => TigaElement, swap?: Accessor<Camera>) {
+function mount(
+  code: (hot: EditorChannel) => TigaElement,
+  swap?: Accessor<Camera>,
+  more: Partial<EditorProps> = {},
+) {
   const sent: Array<[string, unknown]> = []
   const warnings: string[] = []
-  const replies: Array<(data: never) => void> = []
+  const replies: Array<[string, (data: never) => void]> = []
   const hot: EditorChannel = {
     send: (event, data) => sent.push([event, data]),
-    on: (_event, listener) => replies.push(listener),
+    on: (event, listener) => replies.push([event, listener]),
   }
-  /** The server's answer to a write. */
+  /** The server's answer to the last write sent. */
   const answer = (data: { source: string; ok?: true; error?: string }) => {
-    for (const reply of replies) reply(data as never)
+    const last = sent.findLast(([event]) => event === "tiga:write")?.[1] as { id: number }
+    reply("tiga:written", { ...data, id: last.id })
+  }
+  const reply = (event: string, data: unknown) => {
+    for (const [name, listener] of replies) if (name === event) listener(data as never)
   }
   const canvas = fakeCanvas()
   const scene = new Scene()
@@ -99,7 +120,7 @@ function mount(code: (hot: EditorChannel) => TigaElement, swap?: Accessor<Camera
   })
   unmount = render(
     withTiga(state, () => (
-      <Editor hot={hot} onError={(message) => warnings.push(message)}>
+      <Editor hot={hot} onError={(message) => warnings.push(message)} {...more}>
         {code(hot)}
       </Editor>
     )),
@@ -121,7 +142,7 @@ function mount(code: (hot: EditorChannel) => TigaElement, swap?: Accessor<Camera
     controls.dispatchEvent({ type: "objectChange" })
     controls.dispatchEvent({ type: "dragging-changed", value: false })
   }
-  return { canvas, controls, sent, warnings, answer, dragWith, loop }
+  return { canvas, controls, sent, warnings, answer, reply, dragWith, loop }
 }
 
 const tagged = (line: number) => ({ __tigaSource: `src/a.jsx:${line}:5:0123abcd` })
@@ -138,7 +159,14 @@ it("selects the clicked element and writes its position when a drag ends", () =>
   expect(controls.object).toBeInstanceOf(Mesh)
   dragWith((mesh) => mesh.position.set(1.234_567, 0, -2))
   expect(sent).toEqual([
-    ["tiga:write", { source: "src/a.jsx:3:5:0123abcd", props: { position: [1.2346, 0, -2] } }],
+    [
+      "tiga:write",
+      {
+        source: "src/a.jsx:3:5:0123abcd",
+        id: expect.any(Number),
+        props: { position: [1.2346, 0, -2] },
+      },
+    ],
   ])
 })
 
@@ -153,7 +181,7 @@ it("stops one scale drag at a tenth of where it began, so the object stays visib
   dragWith((mesh) => mesh.scale.set(0, -2, 0.5))
   expect(sent.at(-1)).toEqual([
     "tiga:write",
-    { source: "src/a.jsx:3:5:0123abcd", props: { scale: [0.1, 0.1, 0.5] } },
+    { source: "src/a.jsx:3:5:0123abcd", id: expect.any(Number), props: { scale: [0.1, 0.1, 0.5] } },
   ])
 })
 
@@ -172,7 +200,7 @@ it("keeps a dragged object nearer than the camera's far plane", () => {
   })
   expect(sent.at(-1)).toEqual([
     "tiga:write",
-    { source: "src/a.jsx:3:5:0123abcd", props: { position: [0, 0, -50] } },
+    { source: "src/a.jsx:3:5:0123abcd", id: expect.any(Number), props: { position: [0, 0, -50] } },
   ])
 })
 
@@ -202,7 +230,7 @@ it("undoes the last write with Ctrl+Z, on the page and in the file", () => {
   expect((controls.object as Mesh).position.x).toBe(0)
   expect(sent.at(-1)).toEqual([
     "tiga:write",
-    { source: "src/a.jsx:3:5:0123abcd", props: { position: [0, 0, 0] } },
+    { source: "src/a.jsx:3:5:0123abcd", id: expect.any(Number), props: { position: [0, 0, 0] } },
   ])
   // Nothing left to undo.
   answer({ source: "src/a.jsx:3:5:0123abcd", ok: true })
@@ -262,4 +290,162 @@ it("removes its canvas listeners on unmount", () => {
   unmount?.()
   unmount = undefined
   expect(canvas.count()).toBe(0)
+})
+
+/** A mesh with a tagged material, selected; its targets as onSelect gave them. */
+function selectMaterial() {
+  let targets: EditorTarget[] = []
+  const changes: Array<[string, unknown]> = []
+  const mounted = mount(
+    () => (
+      <mesh {...tagged(3)}>
+        <boxGeometry />
+        <meshStandardMaterial {...tagged(5)} color="orange" roughness={1} />
+      </mesh>
+    ),
+    undefined,
+    {
+      onSelect: (next) => (targets = next),
+      onChange: (_node, prop, value) => changes.push([prop, value]),
+    },
+  )
+  mounted.canvas.click()
+  const material = targets[1]
+  if (!material) throw new Error("no material target")
+  /** Answer the last read with what the file holds. */
+  const fileHolds = (literals: Record<string, unknown>, other: string[] = []) => {
+    const last = mounted.sent.findLast(([event]) => event === "tiga:read")?.[1] as { id: number }
+    mounted.reply("tiga:read", { id: last.id, literals, other })
+  }
+  const object = material.node.object as MeshStandardMaterial
+  return { ...mounted, targets, material, object, fileHolds, changes }
+}
+
+it("offers the selected element and its tagged material", () => {
+  const { targets } = selectMaterial()
+  expect(targets.map((target) => target.node.tag)).toEqual(["mesh", "meshStandardMaterial"])
+})
+
+it("writes a material's color from a panel, and Ctrl+Z puts it back", async () => {
+  const { material, object, sent, answer, fileHolds, canvas, changes } = selectMaterial()
+  const reading = material.read()
+  fileHolds({ color: "orange", roughness: 1 })
+  expect(await reading).toEqual({ literals: { color: "orange", roughness: 1 }, other: [] })
+  material.preview("roughness", 0.5)
+  expect(object.roughness).toBe(0.5)
+  expect(sent.filter(([event]) => event === "tiga:write")).toEqual([])
+  material.commit("color", "red")
+  expect(object.color.equals(new Color("red"))).toBe(true)
+  expect(sent.at(-1)).toEqual([
+    "tiga:write",
+    { source: "src/a.jsx:5:5:0123abcd", id: expect.any(Number), props: { color: "red" } },
+  ])
+  answer({ source: "src/a.jsx:5:5:0123abcd", ok: true })
+  canvas.key("z", true)
+  expect(object.color.equals(new Color("orange"))).toBe(true)
+  expect(sent.at(-1)?.[1]).toMatchObject({ props: { color: "orange" } })
+  expect(changes).toEqual([
+    ["color", "red"],
+    ["color", "orange"],
+  ])
+})
+
+it("refuses to write a prop the file doesn't hold as a literal", async () => {
+  const { material, sent, warnings, fileHolds } = selectMaterial()
+  const reading = material.read()
+  fileHolds({}, ["color"])
+  await reading
+  material.commit("color", "red")
+  expect(sent.filter(([event]) => event === "tiga:write")).toEqual([])
+  expect(warnings).toEqual([
+    "<meshStandardMaterial> color is not a literal in the file; read() lists what can be written",
+  ])
+})
+
+it("puts back the write the server refused, not a later one", async () => {
+  const { material, object, sent, reply, fileHolds } = selectMaterial()
+  const reading = material.read()
+  fileHolds({ roughness: 1, metalness: 0 })
+  await reading
+  material.commit("roughness", 0.5)
+  const first = (sent.at(-1) as [string, { id: number }])[1].id
+  material.commit("metalness", 0.25)
+  reply("tiga:written", { source: "src/a.jsx:5:5:0123abcd", id: first, error: "nope" })
+  expect(object.roughness).toBe(1)
+  expect(object.metalness).toBe(0.25)
+})
+
+it("clears the selection when the selected element goes away", async () => {
+  let targets: EditorTarget[] = [{} as EditorTarget]
+  const [shown, setShown] = createSignal(true)
+  const { canvas } = mount(
+    () => (
+      <Show when={shown()}>
+        <mesh {...tagged(3)}>
+          <boxGeometry />
+        </mesh>
+      </Show>
+    ),
+    undefined,
+    { onSelect: (next) => (targets = next) },
+  )
+  canvas.click()
+  expect(targets).toHaveLength(1)
+  setShown(false)
+  flush()
+  // Disposal runs a microtask after the element leaves.
+  await Promise.resolve()
+  expect(targets).toEqual([])
+})
+
+it("says up front that an element inside <For> is locked", () => {
+  let targets: EditorTarget[] = []
+  const { canvas } = mount(
+    () => (
+      <For each={[0, 0.001]}>
+        {(x) => (
+          <mesh {...tagged(9)} position-x={x}>
+            <boxGeometry />
+          </mesh>
+        )}
+      </For>
+    ),
+    undefined,
+    { onSelect: (next) => (targets = next) },
+  )
+  canvas.click()
+  expect(targets[0]?.locked).toBe(
+    "src/a.jsx:9:5:0123abcd draws 2 objects (a list or a reused component); not written",
+  )
+})
+
+it("leaves a single element unlocked", () => {
+  const { targets } = selectMaterial()
+  expect(targets.map((target) => target.locked)).toEqual([undefined, undefined])
+})
+
+it("says up front that an element inside <For> is locked", () => {
+  let targets: EditorTarget[] = []
+  const { canvas } = mount(
+    () => (
+      <For each={[0, 0.001]}>
+        {(x) => (
+          <mesh {...tagged(9)} position-x={x}>
+            <boxGeometry />
+          </mesh>
+        )}
+      </For>
+    ),
+    undefined,
+    { onSelect: (next) => (targets = next) },
+  )
+  canvas.click()
+  expect(targets[0]?.locked).toBe(
+    "src/a.jsx:9:5:0123abcd draws 2 objects (a list or a reused component); not written",
+  )
+})
+
+it("leaves a single element unlocked", () => {
+  const { targets } = selectMaterial()
+  expect(targets.map((target) => target.locked)).toEqual([undefined, undefined])
 })
