@@ -46,6 +46,14 @@ All packages release together at one version. Versions before 0.1 may break anyt
   as yours. Call `check()` on a timer; pass `memory` to see the renderer's counts next to it.
   `markRetained(value)` tells it a cache of yours holds a resource on purpose;
   `createResourceCache` and `useLoader` mark what they load.
+- `createInspector()` gives the scene as JSON, for a devtools panel, a test or a coding agent. Put
+  `inspector.plugin` in `<Plugins>`, then `tree()` lists three's scene graph with each mesh's
+  geometry, materials and textures, and names the tag, component and source line of every object
+  an element built. `inspect(id)` gives an object's props as written and the values three holds
+  now. `subscribe()` hears elements come, go and change. Objects no element built, such as a
+  `<primitive>`'s insides, are listed without an element.
+- `PluginNode.component` names the component that wrote an element (dev only), and the new
+  `change(change, prop)` hook hears every prop set, insert and removal of an element.
 - `loop.invalidate(frames, reason)` and `observeRoot(root, listener, trace)` take an optional
   reason, so a platform names its own asks. `observeRootFor(root, loop)` wires both.
 

@@ -171,7 +171,9 @@ without UI, and adds the panel when the hook exists:
 - [x] Leak check: `watchLeaks()` names each geometry, material and texture that left the scene
       without `dispose()`, and the element and component that held it, next to the renderer's
       counts
-- [ ] Scene tree and inspector data, built as a plugin (the plugin API's second user)
+- [x] Scene tree and inspector data, built as a plugin (the plugin API's second user):
+      `createInspector()`, and the Inspector demo. The plugin API gained `node.component` and
+      a `change` hook for it
 - [ ] `tiga-mcp`: the same data for coding agents
 - [ ] Scene panel through the dock's library API (#56), or Tiga's own panel if it never lands
 - [x] Exit check: the loop and a planted leak in `examples/demos` are caught (the Demand demo's

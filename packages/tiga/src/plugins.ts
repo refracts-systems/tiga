@@ -33,6 +33,11 @@ export interface PluginNode {
    */
   readonly source: string | undefined
   /**
+   * The component that wrote the element, such as `"<Box>"`. Solid names
+   * owners in dev only, so this is undefined in production.
+   */
+  readonly component: string | undefined
+  /**
    * Tell Tiga something visible changed outside a prop write, so demand mode
    * draws a frame. Call it after moving the object yourself.
    */
@@ -45,6 +50,13 @@ export interface PluginHooks {
   prop?(name: string, value: unknown): void
   /** The element's object was replaced (new `args`, a new <primitive object>). */
   object?(next: unknown, previous: unknown): void
+  /**
+   * Something about the element changed: any prop (`prop` names it), the
+   * element went into a parent or came out of one, or a plugin called
+   * `changed()`. Moving the object in useFrame is not a change Tiga sees.
+   * A `node.changed()` call made inside this hook is not heard again.
+   */
+  change?(change: "prop" | "insert" | "remove" | "plugin", prop: string | undefined): void
   /** The element was disposed. A held element inserted again runs setup() anew. */
   cleanup?(): void
 }
