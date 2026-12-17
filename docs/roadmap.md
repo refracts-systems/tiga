@@ -11,9 +11,9 @@ durations are not estimated.
 | 2.5   | R3F parity: `<Canvas>` props, reactive `useThree()` state, the missing pointer events, pierced props, `dispose={null}`, `createPortal`, `useGraph`, `useLoader` arrays and preload | a typical R3F scene (lights, shadows, a glTF model, orbit, hover and click) ported to Tiga with the changes listed |
 | 3     | measure: raycast cost, thousands of objects, real GPUs, touch, instancing, R3F on the same scenes                                                                                  | a published benchmark table                                                                                        |
 | 0.1   | release: docs site with live demos, `llms.txt`, changelog, releases from CI                                                                                                        |                                                                                                                    |
-| 4     | `@solid-tiga/nativescript` on `@nativescript/canvas` WebGPU                                                                                                                        | the three.js helmet demo, rewritten in Tiga, runs on an Android and an iOS device                                  |
-| 5     | devtools: scene tree, inspector, profiler, why-it-rendered, leak check, gizmos, `tiga-mcp`                                                                                         | devtools catch the demand-mode loop and a planted leak in the demo scenes                                          |
-| 0.2   | release                                                                                                                                                                            |                                                                                                                    |
+| 5     | devtools in the solid-start-devtools dock: scene tree, inspector, frame profiler, why-it-rendered, leak check, `tiga-mcp`                                                          | devtools catch the demand-mode loop and a planted leak in the demo scenes                                          |
+| 0.2   | release: Phase 5, plus what main already has (scheduler, demand default, `<T is>`, plugins, editor, WebGL 2 fallback)                                                              |                                                                                                                    |
+| 4     | `@solid-tiga/nativescript` on `@nativescript/canvas` WebGPU; moved after 0.2 because it needs Android and iOS devices                                                              | the three.js helmet demo, rewritten in Tiga, runs on an Android and an iOS device                                  |
 | 6     | node materials and GPU layer: TSL and TypeGPU as reactive JSX, typed buffers, compute                                                                                              | a Blender-style material (mix, noise, texture) edited live in the inspector                                        |
 | 0.3   | release                                                                                                                                                                            |                                                                                                                    |
 | 7     | ecosystem: `@solid-tiga/tanstack`, helpers, physics (worker simulations, see architecture), post, glTF CLI; then the editor                                                        | each package ships with its own tests and docs page                                                                |
@@ -140,9 +140,45 @@ unless a benchmark forces a break.
 - [x] Releases from CI: a pushed version tag publishes every package with npm trusted publishing
       and provenance, and creates the GitHub release (`.github/workflows/release.yml`,
       [releasing](releasing.md))
-- [ ] Docs site with live demos
+- [x] Docs site with live demos: [tiga.rickyraz.com](https://tiga.rickyraz.com)
 - [x] `llms.txt`
 - [x] Changelog
+
+## 0.2 progress
+
+0.2 is the `main` branch; 0.1.x fixes go to `release/0.1`. The site stays on 0.1 until 0.2.0 is
+published.
+
+Already on main:
+
+- [x] Scheduler: `useFrame` `name`, `after`, `before`, `running`, `autoInvalidate`; `TIGA_E020`
+- [x] `frameloop="demand"` as the `<Canvas>` default
+- [x] `<T is={Class}>`, compiled to a plain tag by `@solid-tiga/vite`
+- [x] Plugins: `<Plugins use={[...]}>`, `TigaPlugin`, `TIGA_E021`
+- [x] Editor: `tiga({ editor: true })` and `<Editor>` write transforms back to the source file
+- [x] `<Canvas fallback="webgl2">` and `useThree().backend`
+
+Phase 5, devtools. solid-start-devtools has no API for library panels yet; #56 proposes one. So
+Tiga first uses what Solid's public dev API (`OBSERVE`) gives today, builds the devtools data
+without UI, and adds the panel when the hook exists:
+
+- [ ] Named prop effects, so the dock's Timeline shows `mesh.position` re-runs and why
+- [ ] `TIGA_E0xx` errors as findings in the dock's Health view (`OBSERVE.diagnostics.emit`)
+- [ ] `tiga({ devtools: true })` mounts the dock in apps outside SolidStart
+- [ ] Frame-request attribution: who asked for each frame, and a loop detector for an idle demand
+      scene that keeps drawing
+- [ ] Leak check: live nodes against the renderer's geometry and texture counts, with the owner
+      of what was never disposed
+- [ ] Scene tree and inspector data, built as a plugin (the plugin API's second user)
+- [ ] `tiga-mcp`: the same data for coding agents
+- [ ] Scene panel through the dock's library API (#56), or Tiga's own panel if it never lands
+- [ ] Exit check: the loop and a planted leak in `examples/demos` are caught
+
+Hardening before beta:
+
+- [ ] A plugin revived under a disposed owner
+- [ ] The editor writes transforms only; other literal props next
+- [ ] The demand default tried in a real app
 
 ## Phase 2 notes
 
