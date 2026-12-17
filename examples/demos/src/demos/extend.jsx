@@ -10,6 +10,7 @@
 //   inside the model.
 import { createSignal, For, onCleanup, Show } from "solid-js"
 import { extend, useFrame, useThree } from "solid-tiga"
+import { homeCamera } from "../viewport.jsx"
 import {
   BoxGeometry,
   CanvasTexture,
@@ -100,11 +101,10 @@ function onTop(parent, beacon) {
   return () => top.remove(beacon)
 }
 
-// The controls move the shared camera; put it back when they go.
+// The controls move the shared camera; put it home when they go.
 export function Orbit() {
   const three = useThree()
   const camera = three.camera
-  const start = camera.position.clone()
   let controls
   // The renderer and its canvas exist only after <Canvas> has set up WebGPU,
   // so the controls connect on the first frame that has them. Read
@@ -114,10 +114,9 @@ export function Orbit() {
     if (!controls.domElement && element) controls.connect(element)
     controls.update()
   })
-  onCleanup(() => {
-    camera.position.copy(start)
-    camera.lookAt(0, 0, 0)
-  })
+  // Home, not the pose at mount: switching from one Orbit demo to another
+  // can mount this one while the last one still has the camera turned.
+  onCleanup(() => homeCamera(camera))
   return (
     <orbitControls
       args={[camera]}
