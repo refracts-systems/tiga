@@ -43,7 +43,8 @@ async function select(targets) {
         if ("error" in result) return { target, props: [], other: [], error: result.error }
         const props = Object.keys(result.literals).filter((prop) => !gizmo.has(prop))
         for (const prop of props) next[keyOf(target.node, prop)] = result.literals[prop]
-        return { target, props, other: result.other }
+        // Inside <For>: one field would write every copy, so it is shown, not edited.
+        return { target, props, other: result.other, locked: target.locked }
       })
       // A bare <boxGeometry /> has nothing to show.
       .filter((block) => block.error || block.props.length > 0 || block.other.length > 0),
@@ -103,6 +104,7 @@ function Field(props) {
       <Show when={kind() === "number"}>
         <input
           type="number"
+          disabled={props.disabled}
           step="0.05"
           value={value()}
           onInput={(event) => {
@@ -118,6 +120,7 @@ function Field(props) {
       <Show when={kind() === "boolean"}>
         <input
           type="checkbox"
+          disabled={props.disabled}
           checked={value()}
           onChange={(event) => commit(event.currentTarget.checked)}
         />
@@ -125,6 +128,7 @@ function Field(props) {
       <Show when={kind() === "color"}>
         <input
           type="color"
+          disabled={props.disabled}
           value={`#${new Color(value()).getHexString()}`}
           onInput={(event) => props.target.preview(props.prop, event.currentTarget.value)}
           onChange={(event) => commit(event.currentTarget.value)}
@@ -133,6 +137,7 @@ function Field(props) {
       <Show when={kind() === "text"}>
         <input
           type="text"
+          disabled={props.disabled}
           value={value()}
           onChange={(event) => commit(event.currentTarget.value)}
         />
@@ -165,7 +170,16 @@ export function Panel() {
               <Show when={block.error}>
                 <p>{block.error}</p>
               </Show>
-              <For each={block.props}>{(prop) => <Field target={block.target} prop={prop} />}</For>
+              <Show when={block.locked}>
+                <p class="editor-other">
+                  Read only: this element draws more than one object (a list or a reused component).
+                </p>
+              </Show>
+              <For each={block.props}>
+                {(prop) => (
+                  <Field target={block.target} prop={prop} disabled={Boolean(block.locked)} />
+                )}
+              </For>
               <Show when={block.other.length > 0}>
                 <p class="editor-other">Set elsewhere: {block.other.join(", ")}</p>
               </Show>
