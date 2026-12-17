@@ -51,7 +51,8 @@ export default function App() {
 **`<Canvas>`**
 
 - In a browser, Tiga JSX goes inside `<Canvas>` from `@solid-tiga/web`. It creates the WebGPU renderer, scene, camera and frame loop.
-- Errors go to the nearest `<Errored>`: `TIGA_E009` (no WebGPU), `TIGA_E010` (device lost). After a device loss, `<Canvas>` remembers the GPU adapter in localStorage and throws `TIGA_E015` on it for an hour instead of starting. Call `clearGpuResets()` from `@solid-tiga/web` before `reset()` to try anyway.
+- No WebGPU: `<Canvas fallback="webgl2">` draws with three's WebGL 2 backend instead of throwing. `useThree().backend` is `"webgpu"` or `"webgl2"`; compute and storage buffers need `"webgpu"`. Without the prop, `<Canvas>` is WebGPU only.
+- Errors go to the nearest `<Errored>`: `TIGA_E009` (no WebGPU and no `fallback`), `TIGA_E010` (device lost). After a device loss, `<Canvas>` remembers the GPU adapter in localStorage and throws `TIGA_E015` on it for an hour instead of starting. Call `clearGpuResets()` from `@solid-tiga/web` before `reset()` to try anyway.
 - Props, as in R3F: `camera` (a `Camera`, or props such as `{ position: [0, 2, 5], fov: 60 }`; default fov 75 at z = 5), `orthographic`, `dpr` (default `[1, 2]`), `shadows`, `flat` (default tone mapping is ACES filmic), `linear`, and `gl` (renderer parameters, or a factory that may be async). Every prop is reactive and may come from an async memo.
 - `frameloop` defaults to `"demand"`: Tiga draws when a prop changed, a node was added or removed, the canvas resized, or a `useFrame` callback is mounted and running. So `useFrame(({ delta }) => { mesh.rotation.y += delta })` keeps drawing, and a still scene stops. After changing a three object outside `useFrame` (in an event handler, a controls `change` listener), call `useThree().invalidate()`. `frameloop="always"` draws every display frame.
 - Without `<Canvas>`, render into a three object you own: `render(() => <mesh />, rootOf(scene))`.
@@ -60,7 +61,7 @@ export default function App() {
 
 - `useFrame((state) => ..., phase?)` from `solid-tiga` runs every frame. Phases: `input`, `fixed`, `update` (default), `late`, `render`. A `render` callback takes over drawing. A signal written in a frame callback reaches three before the next phase.
 - `useFrame(fn, { phase, priority, name, after, before, running, autoInvalidate })`. `after: "physics"` runs it after the callback named `physics` in the same phase; a cycle throws `TIGA_E020`. `running={spin}` pauses it while the signal (or async memo, pending counts as paused) is false, and resuming wakes the loop. Preferred for animation: write a signal in `useFrame` with `autoInvalidate: false`; the loop then runs only while the value changes and rests when it settles. `autoInvalidate: false` stops it asking for frames: use it for a frame counter, or for `controls.update()` when a `change` listener already calls `invalidate()`.
-- `useThree()` returns `{ scene, camera, renderer, loop }`, plus `size()` and `viewport()` (accessors, safe to destructure), `pointer`, `clock` (the loop's time), `setDpr()` and `invalidate()`. `renderer` is a getter that stays `undefined` until WebGPU is ready: keep the object and read `state.renderer` inside a frame callback instead of destructuring it.
+- `useThree()` returns `{ scene, camera, renderer, backend, loop }`, plus `size()` and `viewport()` (accessors, safe to destructure), `pointer`, `clock` (the loop's time), `setDpr()` and `invalidate()`. `renderer` is a getter that stays `undefined` until WebGPU is ready: keep the object and read `state.renderer` inside a frame callback instead of destructuring it.
 - Both hooks throw `TIGA_E011` outside `<Canvas>` or `renderTest()`.
 - `applyProps(object, props)` sets props on an object you hold.
 

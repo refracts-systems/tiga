@@ -158,6 +158,13 @@ export function createTigaState(options: TigaStateOptions): TigaStateController 
     get renderer() {
       return options.renderer()
     },
+    get backend() {
+      const renderer = options.renderer()
+      if (!renderer) return undefined
+      return (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
+        ? "webgpu"
+        : "webgl2"
+    },
     invalidate: (frames) => loop.invalidate(frames),
     size,
     viewport: () => getCurrentViewport(camera(), size(), dpr()),

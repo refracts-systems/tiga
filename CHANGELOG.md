@@ -29,6 +29,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
   hear when the object is rebuilt, clean up on disposal and ask for a frame with `node.changed()`.
   Plugin props are typed through `TigaPluginProps`. A reserved or doubly claimed prop throws the
   new `TIGA_E021`. Apps without `<Plugins>` pay nothing.
+- `useThree().backend` reads `"webgpu"` or `"webgl2"`, so code can skip compute and storage
+  buffers on WebGL 2.
 - `PluginNode.source` gives where an element is written, when `tiga({ editor: true })` tagged it.
 
 ### @solid-tiga/vite
@@ -39,6 +41,11 @@ All packages release together at one version. Versions before 0.1 may break anyt
   and writes changes from `<Editor>` back into the file. Only literal values are rewritten.
 
 ### @solid-tiga/web
+
+- `<Canvas fallback="webgl2">` draws with three's WebGL 2 backend when the browser has no WebGPU
+  (no `navigator.gpu`, or no adapter) instead of throwing `TIGA_E009`. Opt-in: without it,
+  `<Canvas>` is WebGPU only as before. A WebGL start goes through the same GPU reset guard.
+  `onCreated` gets `backend`.
 
 - `<Editor>` from `@solid-tiga/web/editor`: click an object, drag it with three's
   `TransformControls` (W, E, R for move, rotate, scale), and the new `position`, `rotation` or

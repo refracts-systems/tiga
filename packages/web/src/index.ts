@@ -10,6 +10,8 @@ export {
   Canvas,
   startCanvas,
   type CanvasProps,
+  type RendererBackend,
+  webglAdapterName,
   type CanvasState,
   type StartCanvasOptions,
 } from "./canvas.ts"

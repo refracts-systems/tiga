@@ -47,7 +47,7 @@ These follow React Three Fiber:
 - `frameloop`: `"demand"` (default) or `"always"`. In demand mode Tiga draws only when a prop
   changed, a node came or went, the canvas resized, or a `useFrame` is mounted and running. After
   changing a three object outside `useFrame`, call `useThree().invalidate()`.
-- `onCreated({ renderer, scene, camera })` runs once WebGPU is ready.
+- `onCreated({ renderer, scene, camera, backend })` runs once the renderer is ready.
 - `onPointerMissed` fires when a click hits nothing.
 
 Tiga adds:
@@ -55,15 +55,21 @@ Tiga adds:
 - `background`: the canvas's CSS background, drawn under a transparent clear so tone mapping
   doesn't darken it.
 - `class`, `id` and `aria-label` go on the `<canvas>` element.
+- `fallback="webgl2"`: see below.
 
 Every prop is reactive and may come from an async memo. The old value stays until the new one
 resolves.
 
 ## When WebGPU fails
 
+`<Canvas fallback="webgl2">` draws with three's WebGL 2 backend when the browser has no WebGPU,
+instead of throwing. Your scene, TSL materials included, works on both. Compute shaders and
+storage buffers need WebGPU, so check `useThree().backend` (`"webgpu"` or `"webgl2"`) before you
+use them. It's opt-in: without it, `<Canvas>` stays WebGPU only.
+
 `<Canvas>` throws to the nearest `<Errored>`:
 
-- `TIGA_E009`: the browser has no WebGPU.
+- `TIGA_E009`: the browser has no WebGPU, and `fallback` is not set.
 - `TIGA_E010`: the GPU device was lost.
 - `TIGA_E015`: this GPU adapter lost its device recently. `<Canvas>` refuses it for an hour, so a
   reload doesn't hang a broken driver again. Call `clearGpuResets()` before `reset()` to let the

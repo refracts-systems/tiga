@@ -39,6 +39,8 @@ export interface RendererDefaults {
   antialias: boolean
   alpha: boolean
   powerPreference: GPUPowerPreference
+  /** Set when `fallback="webgl2"` stepped in: build on three's WebGL 2 backend. */
+  forceWebGL?: boolean
 }
 
 /** Builds the renderer. May return a promise, and may call init() itself (R3F's WebGPU recipe). */

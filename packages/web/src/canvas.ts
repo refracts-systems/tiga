@@ -49,9 +49,24 @@ export interface CanvasState {
   renderer: WebGPURenderer
   scene: Scene
   camera: Camera
+  /** "webgl2" when `fallback` stepped in because the browser had no WebGPU. */
+  backend: RendererBackend
 }
 
+/** Which of three's backends draws: WebGPU, or WebGL 2 through `fallback="webgl2"`. */
+export type RendererBackend = "webgpu" | "webgl2"
+
+/** The key the reset guard records WebGL 2 starts under: there is no GPUAdapter to name. */
+export const webglAdapterName = "WebGL 2"
+
 export interface CanvasProps extends CanvasSettingsProps {
+  /**
+   * `"webgl2"`: draw with three's WebGL 2 backend when the browser has no
+   * WebGPU, instead of throwing TIGA_E009. TSL materials work on both;
+   * compute and storage buffers need WebGPU, so check
+   * `useThree().backend` before using them. Default: WebGPU only.
+   */
+  fallback?: "webgl2"
   /** Tiga JSX: the scene's contents. */
   children?: TigaElement
   /** Called once the renderer is ready, before the first frame. */
@@ -82,6 +97,12 @@ export interface StartCanvasOptions {
   createRenderer?: RendererFactory | undefined
   /** Asked of navigator.gpu.requestAdapter() and the renderer. Default `"high-performance"`. */
   powerPreference?: GPUPowerPreference
+  /**
+   * `"webgl2"`: when the browser has no WebGPU (no navigator.gpu, or no
+   * adapter), build the renderer on three's WebGL 2 backend instead of
+   * throwing TIGA_E009. Unset: TIGA_E009.
+   */
+  fallback?: "webgl2" | undefined
   /** useThree() state: resizes set its size, the pointer goes into it, setDpr() resizes. */
   state?: TigaStateController
   onCreated?: (state: CanvasState) => void
@@ -327,18 +348,22 @@ export function startCanvas(options: StartCanvasOptions): () => void {
 
   const start = async (): Promise<void> => {
     // Without an adapter three falls back to WebGL without saying so, and
-    // then fails on a canvas that already has a WebGPU context.
-    if (!options.gpu) throw new TigaError("TIGA_E009", "this browser has no navigator.gpu")
+    // then fails on a canvas that already has a WebGPU context. So the
+    // choice is made here, before any renderer touches the canvas.
     const powerPreference = options.powerPreference ?? "high-performance"
-    const gpuAdapter = await options.gpu.requestAdapter({ powerPreference })
+    const gpuAdapter = options.gpu ? await options.gpu.requestAdapter({ powerPreference }) : null
+    let webgl = false
     if (!gpuAdapter) {
-      throw new TigaError(
-        "TIGA_E009",
-        "navigator.gpu.requestAdapter() returned null, so the GPU is blocked or unavailable",
-      )
+      const why = options.gpu
+        ? "navigator.gpu.requestAdapter() returned null, so the GPU is blocked or unavailable"
+        : "this browser has no navigator.gpu"
+      if (options.fallback !== "webgl2") throw new TigaError("TIGA_E009", why)
+      webgl = true
     }
     if (stopped) return
-    const name = adapterName(gpuAdapter)
+    // A WebGL 2 start uses the same GPU, so it goes through the same reset
+    // guard, under one name: WebGL gives no adapter to tell GPUs apart.
+    const name = gpuAdapter ? adapterName(gpuAdapter) : webglAdapterName
     // An adapter that reset recently, or a start the page never finished
     // (it died while the GPU was busy), waits for the user.
     const state = resetLog.load()
@@ -354,13 +379,21 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     }
     resetLog.save(state)
     guard(name)
-    const defaults: RendererDefaults = { canvas, antialias: true, alpha: true, powerPreference }
+    const defaults: RendererDefaults = {
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference,
+      ...(webgl ? { forceWebGL: true } : {}),
+    }
     const next = await (options.createRenderer?.(defaults) ?? new WebGPURenderer(defaults))
     // A no-op when a factory already awaited it.
     await next.init()
     // Disposed only once init() is done: stop() during init() leaves it to here.
     if (stopped) return next.dispose()
-    if (!(next.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) {
+    // Only the fallback above may draw with WebGL. three falling back on its
+    // own, with an adapter, fails later on this canvas's WebGPU context.
+    if (!webgl && !(next.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) {
       next.dispose()
       throw new TigaError("TIGA_E009", `three's WebGPURenderer fell back to WebGL on ${name}`)
     }
@@ -384,7 +417,12 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     }
     stopResize = adapter.onResize(resize)
     resize()
-    options.onCreated?.({ renderer: next, scene, camera: cameraOf() })
+    options.onCreated?.({
+      renderer: next,
+      scene,
+      camera: cameraOf(),
+      backend: webgl ? "webgl2" : "webgpu",
+    })
     // The first frame, whatever the mode: changes made before the renderer
     // existed asked for frames that could not run.
     schedule()
@@ -473,6 +511,7 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
       loop,
       state: tiga,
       createRenderer: settings.createRenderer,
+      fallback: props.fallback,
       onCreated: (created) => {
         settings.attach(created.renderer)
         props.onCreated?.(created)

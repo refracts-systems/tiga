@@ -23,6 +23,12 @@ export interface TigaState {
   readonly camera: Camera
   /** Undefined until the renderer has started. */
   readonly renderer: WebGPURenderer | undefined
+  /**
+   * Which of three's backends draws: "webgpu", or "webgl2" when <Canvas
+   * fallback="webgl2"> stepped in. Compute and storage buffers need "webgpu".
+   * Undefined until the renderer has started.
+   */
+  readonly backend: "webgpu" | "webgl2" | undefined
   loop: FrameLoop
   /**
    * Ask for a frame in `frameloop="demand"` (the same as loop.invalidate()).

@@ -68,6 +68,21 @@ function mount(code: () => TigaElement) {
 }
 
 describe("createTigaState", () => {
+  it("names the backend the renderer drew with, once there is one", () => {
+    let renderer: unknown
+    const { state } = createTigaState({
+      scene: new Scene(),
+      camera: new PerspectiveCamera(),
+      loop: createFrameLoop(),
+      renderer: () => renderer as never,
+    })
+    expect(state.backend).toBeUndefined()
+    renderer = { backend: { isWebGPUBackend: true } }
+    expect(state.backend).toBe("webgpu")
+    renderer = { backend: { isWebGLBackend: true } }
+    expect(state.backend).toBe("webgl2")
+  })
+
   it("keeps size reactive after destructuring, as R3F code writes it", () => {
     const { scene, tiga, dispose } = mount(() => <Floor />)
     tiga.setSize(100, 100)
