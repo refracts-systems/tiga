@@ -1,5 +1,8 @@
 :root {
   color-scheme: dark;
+  /* A scrollbar that comes and goes would resize the canvas each time the
+     panel's text changes height, and each resize draws a frame. */
+  scrollbar-gutter: stable;
   font:
     15px/1.5 system-ui,
     sans-serif;

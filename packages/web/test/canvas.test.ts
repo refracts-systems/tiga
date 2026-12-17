@@ -111,6 +111,21 @@ describe("startCanvas", () => {
     t.stop()
   })
 
+  it("asks for no frame when a resize keeps the same size", async () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    const t = setup({ loop })
+    await settle()
+    t.adapter.advance(5)
+    expect(loop.pending).toBe(0)
+    const sizes = t.renderer.log.filter((entry) => entry.startsWith("size")).length
+    t.resize({ width: 200, height: 100, dpr: 2 })
+    expect(loop.pending).toBe(0)
+    expect(t.renderer.log.filter((entry) => entry.startsWith("size"))).toHaveLength(sizes)
+    t.resize({ width: 201, height: 100, dpr: 2 })
+    expect(loop.pending).toBe(1)
+    t.stop()
+  })
+
   it("fits an orthographic frustum to the canvas in pixels, unless the camera is manual", async () => {
     const camera = new OrthographicCamera(-1, 1, 1, -1)
     const t = setup({ camera })
