@@ -151,16 +151,18 @@ const round = (value: number): string => {
 
 /**
  * A JSX attribute string has no escapes, and decodes HTML entities: one
- * with a quote, a backslash, a newline or an & goes in braces, where JSON's
+ * that needs an escape, or holds an &, goes in braces, where JSON's
  * escapes are JavaScript's.
  */
-const plainString = /^[^"\\\n\r&]*$/
-
 function format(value: SourceValue): string {
   if (typeof value === "number") return `{${round(value)}}`
   if (typeof value === "boolean") return `{${String(value)}}`
-  if (typeof value === "string")
-    return plainString.test(value) ? JSON.stringify(value) : `{${JSON.stringify(value)}}`
+  if (typeof value === "string") {
+    // Plain only when JSON needs no escape for it: a tab or another control
+    // character would be read back as a backslash and a letter.
+    const json = JSON.stringify(value)
+    return json === `"${value}"` && !value.includes("&") ? json : `{${json}}`
+  }
   return `{[${value.map(round).join(", ")}]}`
 }
 
@@ -325,8 +327,12 @@ export class EditorState {
   readonly tagged: Set<string> = new Set()
   /** "file:hash" → the file at that hash and how the next write changed it. */
   readonly versions: Map<string, Version> = new Map()
-  /** file → the content the editor last wrote, so its HMR updates can be skipped. */
-  readonly written: Map<string, string> = new Map()
+  /**
+   * file → what the editor wrote to it, oldest first, until the watcher has
+   * seen it: its HMR updates are skipped. Two quick writes can both be on
+   * disk before the watcher reports the first.
+   */
+  readonly written: Map<string, string[]> = new Map()
   /** file → the last write or read queued on it. */
   readonly queue: Map<string, Promise<void>> = new Map()
 
@@ -334,15 +340,25 @@ export class EditorState {
     this.root = root
   }
 
+  /** Remember that the editor wrote `code` to `file`. */
+  wrote(file: string, code: string): void {
+    this.written.set(file, [...(this.written.get(file) ?? []), code])
+  }
+
   /**
-   * True while the file holds what the editor last wrote. A watcher may
+   * True while the file holds something the editor wrote. A watcher may
    * report one write more than once, so this stays true until the file holds
-   * something else.
+   * something else; writes older than the one seen are forgotten.
    */
   ownWrite(file: string, code: string): boolean {
-    if (this.written.get(file) === code) return true
-    this.written.delete(file)
-    return false
+    const mine = this.written.get(file) ?? []
+    const at = mine.indexOf(code)
+    if (at === -1) {
+      this.written.delete(file)
+      return false
+    }
+    this.written.set(file, mine.slice(at))
+    return true
   }
 }
 
@@ -449,7 +465,7 @@ export async function applyEditorWrite(
       next: contentHash(result.code),
       shifts: result.shifts,
     })
-    state.written.set(found.file, result.code)
+    state.wrote(found.file, result.code)
     await writeFile(path, result.code)
     return { ok: true as const }
   })

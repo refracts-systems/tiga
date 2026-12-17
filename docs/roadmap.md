@@ -184,8 +184,8 @@ Hardening before beta:
 
 - [x] A plugin revived under a disposed owner: each `setup` runs in a root disposed with the
       element
-- [x] The editor writes transforms only; other literal props next: `onSelect` targets with
-      `read`, `preview` and `commit`, for any literal prop of an element or its material
+- [x] The editor writes any literal prop, not only transforms: `onSelect` targets with `read`,
+      `preview` and `commit`, for an element and its material
 - [ ] The demand default tried in a real app
 
 ## Phase 2 notes

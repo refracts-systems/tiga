@@ -134,7 +134,14 @@ describe("literals beyond transforms", () => {
   })
 
   test("writes any string so the file still parses and holds it", () => {
-    for (const text of [`say "hi"`, "back\\slash", "two\nlines", "a &amp; b", "plain"]) {
+    for (const text of [
+      `say "hi"`,
+      "back\\slash",
+      "two\nlines",
+      "a &amp; b",
+      "tab\there",
+      "plain",
+    ]) {
       const code = write({ color: text })
       const ast = parseAst(code, { lang: "jsx" }) as unknown as { body: unknown[] }
       expect(ast.body).toHaveLength(1)
@@ -228,6 +235,20 @@ describe("applyEditorWrite checks", () => {
     expect(await read()).toBe(
       `const A = () => <meshStandardMaterial color="red" roughness={0.25} />\n`,
     )
+  })
+
+  test("knows both of two quick writes as its own, so neither reloads the page", async () => {
+    const { state, tagged, read } = await setup(`const A = () => <mesh scale={1} />\n`)
+    const source = tagged[0] ?? ""
+    await applyEditorWrite(state, { source, props: { scale: 2 } })
+    const first = await read()
+    await applyEditorWrite(state, { source, props: { scale: 3 } })
+    const second = await read()
+    expect(state.ownWrite("a.jsx", first)).toBe(true)
+    expect(state.ownWrite("a.jsx", first)).toBe(true)
+    expect(state.ownWrite("a.jsx", second)).toBe(true)
+    expect(state.ownWrite("a.jsx", first)).toBe(false)
+    expect(state.ownWrite("a.jsx", "someone else")).toBe(false)
   })
 
   test("reads an element's literals after its own writes moved it", async () => {

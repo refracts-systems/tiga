@@ -37,13 +37,16 @@ async function select(targets) {
   if (mine !== selection) return
   const next = {}
   setBlocks(
-    targets.map((target, index) => {
-      const result = read[index]
-      if ("error" in result) return { target, props: [], other: [], error: result.error }
-      const props = Object.keys(result.literals).filter((prop) => !gizmo.has(prop))
-      for (const prop of props) next[keyOf(target.node, prop)] = result.literals[prop]
-      return { target, props, other: result.other }
-    }),
+    targets
+      .map((target, index) => {
+        const result = read[index]
+        if ("error" in result) return { target, props: [], other: [], error: result.error }
+        const props = Object.keys(result.literals).filter((prop) => !gizmo.has(prop))
+        for (const prop of props) next[keyOf(target.node, prop)] = result.literals[prop]
+        return { target, props, other: result.other }
+      })
+      // A bare <boxGeometry /> has nothing to show.
+      .filter((block) => block.error || block.props.length > 0 || block.other.length > 0),
   )
   setValues(next)
 }

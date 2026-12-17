@@ -184,11 +184,19 @@ export function Editor(props: EditorProps): TigaElement {
     name: "editor",
     setup(node) {
       nodes.add(node)
-      return { cleanup: () => nodes.delete(node) }
+      return {
+        cleanup: () => {
+          nodes.delete(node)
+          // A remount (a save, an HMR update) leaves nothing to edit.
+          if (node === selected || shown.includes(node)) select(undefined)
+        },
+      }
     },
   }
 
   let selected: PluginNode | undefined
+  /** What onSelect was last given. */
+  let shown: PluginNode[] = []
   let controls: TransformControls | undefined
   let helper: Object3D | undefined
   /** Removes the canvas and key listeners. connect() runs in a frame callback, which has no owner. */
@@ -215,13 +223,16 @@ export function Editor(props: EditorProps): TigaElement {
     three.invalidate()
     if (!props.onSelect) return
     if (!node) {
+      if (shown.length === 0) return
+      shown = []
       props.onSelect([])
       return
     }
     const parts = [...nodes].filter(
       (other) => other !== node && other.source && isPartOf(other.object, node.object),
     )
-    props.onSelect([node, ...parts].map(targetOf))
+    shown = [node, ...parts]
+    props.onSelect(shown.map(targetOf))
   }
 
   /** Each node's literal values as the file holds them, from read() and the editor's own writes. */

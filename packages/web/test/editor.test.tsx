@@ -1,4 +1,4 @@
-import { createSignal, flush, For, type Accessor } from "solid-js"
+import { createSignal, flush, For, Show, type Accessor } from "solid-js"
 import {
   Color,
   Mesh,
@@ -373,4 +373,27 @@ it("puts back the write the server refused, not a later one", async () => {
   reply("tiga:written", { source: "src/a.jsx:5:5:0123abcd", id: first, error: "nope" })
   expect(object.roughness).toBe(1)
   expect(object.metalness).toBe(0.25)
+})
+
+it("clears the selection when the selected element goes away", async () => {
+  let targets: EditorTarget[] = [{} as EditorTarget]
+  const [shown, setShown] = createSignal(true)
+  const { canvas } = mount(
+    () => (
+      <Show when={shown()}>
+        <mesh {...tagged(3)}>
+          <boxGeometry />
+        </mesh>
+      </Show>
+    ),
+    undefined,
+    { onSelect: (next) => (targets = next) },
+  )
+  canvas.click()
+  expect(targets).toHaveLength(1)
+  setShown(false)
+  flush()
+  // Disposal runs a microtask after the element leaves.
+  await Promise.resolve()
+  expect(targets).toEqual([])
 })
