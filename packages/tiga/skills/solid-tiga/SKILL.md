@@ -144,7 +144,7 @@ return (
 - `setup(node)` runs once per element, before its props, under the component that made it
   (`useThree()` works). It returns `{ prop, object, change, cleanup }`. `object` fires when `args`
   rebuild the three object; `change` hears every prop set, insert and removal; `cleanup` runs on disposal, and `setup` runs again if Solid inserts a
-  held node again.
+  held node again. Effects and `onCleanup` inside `setup` end when the element is disposed.
 - Props in `props: [...]` belong to the plugin and never reach three. Declare their types in
   `interface TigaPluginProps`. A reserved name or a prop two plugins claim throws `TIGA_E021`.
 - After changing an object outside a prop write, call `node.changed()`: the default demand loop

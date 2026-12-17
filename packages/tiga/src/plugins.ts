@@ -70,6 +70,8 @@ export interface TigaPlugin {
    * Runs once per element under <Plugins>, after its object is built and
    * before its props are applied, under the component that created it
    * (useThree() works). Return the hooks for this element, or nothing.
+   * Effects and onCleanup made here end when the element is disposed (or
+   * when that component is, if sooner), so each setup starts clean.
    */
   setup?(node: PluginNode): PluginHooks | void
 }

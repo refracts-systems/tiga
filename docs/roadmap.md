@@ -182,7 +182,8 @@ without UI, and adds the panel when the hook exists:
 
 Hardening before beta:
 
-- [ ] A plugin revived under a disposed owner
+- [x] A plugin revived under a disposed owner: each `setup` runs in a root disposed with the
+      element
 - [ ] The editor writes transforms only; other literal props next
 - [ ] The demand default tried in a real app
 

@@ -159,7 +159,11 @@ const physics: TigaPlugin = {
 - **Lifecycle follows the renderer.** `setup` runs once per element, before its props, under the
   component that created it, outside any effect. `object` fires when `args` rebuild the object or a
   `<primitive>` gets a new one. `change` hears every prop set, insert and removal. `cleanup` runs with disposal, a microtask after removal. A held node
-  inserted again runs `setup` anew and gets its plugin props again.
+  inserted again runs `setup` anew and gets its plugin props again. Each `setup` runs in a root of
+  its own under that component, disposed with the element: effects and `onCleanup` made in it
+  end there, so re-inserting a node never piles them up, and a node revived after its component
+  was disposed (an `<Errored>` reset showing old content) still has them ended. If the component
+  is disposed while the element stays mounted elsewhere, they end with the component.
 - **Demand mode.** A plugin that moves objects outside a prop write calls `node.changed()`, so the
   loop draws a frame.
 - **Types.** `declare module "solid-tiga" { interface TigaPluginProps { rigidBody?: "dynamic" } }`
