@@ -33,6 +33,12 @@ MathML tags go to `@solidjs/web`. Every other tag goes to `solid-tiga`. A compon
 - `domTags: ["my-widget"]`: custom elements aren't in Solid's lists, so add them here.
 - `dom: false`: compile everything for Tiga, for apps with no DOM (NativeScript).
 
+## `<T is>`
+
+`tiga()` compiles `<T is={Mesh}>` into a plain tag when `is` names an import (`is={Mesh}`,
+`is={THREE.Mesh}`), so the element gets one binding per prop, like `<mesh>`. A dynamic `is`, or
+an import name that some scope declares again, stays the `<T>` component.
+
 ## Limits
 
 - Client builds only. `ssr` and `start` throw `TIGA_E006`.

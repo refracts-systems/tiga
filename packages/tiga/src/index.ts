@@ -20,7 +20,8 @@ export {
   spread,
   stats,
 } from "./renderer.ts"
-export { catalogue, extend, type Catalogue } from "./catalogue.ts"
+export { catalogue, extend, registerTag, type Catalogue } from "./catalogue.ts"
+export { T, type TProps } from "./t.ts"
 export { errors, TigaError, type ErrorCode, type ErrorInfo } from "./errors.ts"
 export {
   framePhases,
