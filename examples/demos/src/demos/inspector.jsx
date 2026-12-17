@@ -78,10 +78,34 @@ export function Scene() {
 }
 
 /** The tree as rows with a depth, for a flat list. */
-function flatten(node, depth = 0, out = []) {
-  out.push({ node, depth })
-  for (const child of node.children) flatten(child, depth + 1, out)
+function flatten(node, depth = 0, out = [], above = "") {
+  // A shared material shows under each mesh: the key is the path, not the id.
+  const key = `${above}>${node.id}${node.attach ?? ""}`
+  out.push({ node, depth, key })
+  for (const child of node.children) flatten(child, depth + 1, out, key)
   return out
+}
+
+/**
+ * tree() builds new objects on every read, and <For> rebuilds a row whose
+ * object is new. Hand back last read's row when nothing in it changed, so
+ * only the rows that changed are rebuilt.
+ */
+const shownRows = new Map()
+function keepRows(next) {
+  const seen = new Set()
+  const kept = next.map((row) => {
+    const { children: _children, ...node } = row.node
+    const shape = JSON.stringify(node)
+    const key = row.key
+    seen.add(key)
+    const last = shownRows.get(key)
+    if (last?.shape === shape) return last.row
+    shownRows.set(key, { shape, row })
+    return row
+  })
+  for (const key of shownRows.keys()) if (!seen.has(key)) shownRows.delete(key)
+  return kept
 }
 
 /** `src/demos/inspector.jsx:47:5` to `inspector.jsx:47`. */
@@ -101,7 +125,7 @@ export function Panel() {
   onSettled(() => {
     const readTree = () => {
       const tree = inspector.tree()
-      setRows(tree ? flatten(tree) : [])
+      setRows(tree ? keepRows(flatten(tree)) : [])
     }
     readTree()
     const stop = inspector.subscribe(readTree)
@@ -157,21 +181,22 @@ export function Panel() {
       <Show when={detail()}>
         {(shown) => (
           <dl class="readout" data-testid="detail">
-            <For each={Object.entries(shown().props)}>
-              {(entry) => (
+            {/* Keys are strings, the same each read: only the values update. */}
+            <For each={Object.keys(shown().props)}>
+              {(key) => (
                 <>
-                  <dt>{entry[0]}</dt>
-                  <dd>{JSON.stringify(entry[1])}</dd>
+                  <dt>{key}</dt>
+                  <dd>{JSON.stringify(shown().props[key])}</dd>
                 </>
               )}
             </For>
             <dt>three holds now</dt>
             <dd />
-            <For each={Object.entries(shown().values)}>
-              {(entry) => (
+            <For each={Object.keys(shown().values)}>
+              {(key) => (
                 <>
-                  <dt>{entry[0]}</dt>
-                  <dd>{JSON.stringify(entry[1], round)}</dd>
+                  <dt>{key}</dt>
+                  <dd>{JSON.stringify(shown().values[key], round)}</dd>
                 </>
               )}
             </For>
