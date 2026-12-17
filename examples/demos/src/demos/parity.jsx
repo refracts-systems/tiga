@@ -12,10 +12,12 @@
 //   choice arrives 800 ms later, as if fetched. The old shadows stay until
 //   then. "percentage" and "variance" look alike at radius 1; raise the radius
 //   slider to see VSM's smooth blur against PCF's dithered edge.
-// - The radius slider moves at once (a plain signal), while the light gets the
-//   value from createDeferred 400 ms later, as if a server confirmed it. The
-//   rest of the screen keeps updating while it waits: a createMemo refetch
-//   would hold the readout too.
+// - The radius slider moves at once (a plain signal). Letting go of it saves
+//   the value: the light gets it from createDeferred 400 ms later, as if a
+//   server confirmed it. One save per drag, not one per step, which Solid's
+//   diagnostics flag (ABANDONED_FLIGHTS, WASTED_RECOMPUTE). The rest of the
+//   screen keeps updating while it waits: a createMemo refetch would hold the
+//   readout too.
 // - "Fetch readings" does the same for element props: the bars' heights and
 //   colours, and how many bars there are, come from an async memo.
 import { createDeferred, createSignal, For, isPending } from "solid-js"
@@ -66,12 +68,14 @@ const sensors = createDeferred(() => {
   return seed === 0 ? readings(seed) : wait(800).then(() => readings(seed))
 })
 
-// The slider's own value moves at once; the applied one lands 400 ms later.
+// The slider's own value moves at once. The saved one changes when the slider
+// is let go, and the light gets it 400 ms later.
 const [radius, setRadius] = createSignal(1)
-let dragged = false
+const [savedRadius, setSavedRadius] = createSignal(1)
+let saving = false
 const appliedRadius = createDeferred(() => {
-  const value = radius()
-  return dragged ? wait(400).then(() => value) : value
+  const value = savedRadius()
+  return saving ? wait(400).then(() => value) : value
 })
 
 /** Props for the shared <Canvas>. */
@@ -194,9 +198,10 @@ export function Panel() {
           max="12"
           step="0.5"
           value={radius()}
-          onInput={(event) => {
-            dragged = true
-            setRadius(Number(event.currentTarget.value))
+          onInput={(event) => setRadius(Number(event.currentTarget.value))}
+          onChange={(event) => {
+            saving = true
+            setSavedRadius(Number(event.currentTarget.value))
           }}
         />
       </label>
