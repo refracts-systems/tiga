@@ -15,12 +15,6 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### solid-tiga
 
-- `render()` under an owner (`<Canvas>` in its body, `createPortal`) no longer flushes Solid's
-  queue there. That flush ran effects queued anywhere in the app with the component as their scope,
-  so an effect callback that wrote a signal threw `REACTIVE_WRITE_IN_OWNED_SCOPE` and halted Solid.
-  The solid-start-devtools dock hit it when a portal mounted. At the top level `render()` still
-  mounts at once.
-
 - `useFrame` options gain `name`, `after` and `before`, to order callbacks within a phase by
   name instead of by priority numbers. A cycle throws the new `TIGA_E020`.
 - `running`: pass a signal or an async memo to pause a callback. A pending value counts as
@@ -63,6 +57,16 @@ All packages release together at one version. Versions before 0.1 may break anyt
   `TransformControls` (W, E, R for move, rotate, scale), and the new `position`, `rotation` or
   `scale` lands in your source file. The page doesn't remount after a write. Ctrl+Z undoes the
   last write. A write that can't happen puts the object back.
+
+## 0.1.2 (2026-12-17)
+
+### solid-tiga
+
+- `render()` under an owner (`<Canvas>` in its body, `createPortal`) no longer flushes Solid's
+  queue there. That flush ran effects queued anywhere in the app with the component as their
+  scope, so an effect callback that wrote a signal threw `REACTIVE_WRITE_IN_OWNED_SCOPE` and
+  halted Solid. The solid-start-devtools dock hit it when a portal mounted. At the top level
+  `render()` still mounts at once.
 
 ## 0.1.1 (2026-12-10)
 
