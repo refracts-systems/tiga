@@ -223,8 +223,9 @@ cycle throws `TIGA_E020`.
 | dirty tracking    | `frameloop="demand"` with no manual `invalidate()`: only a prop effect that applies a new value requests a frame | 2     |
 | graph edges       | devtools' why-it-rendered walks from a three prop back to the signal write                                       | 5     |
 
-Tiga's runtime never reads Solid's internals. Only the devtools will, through `solid-js/internal`,
-pinned to an exact Solid version and checked at start-up.
+Tiga's runtime never reads Solid's internals. The devtools use Solid's public dev API instead:
+`OBSERVE` (diagnostics, records, attribution) and debug names, which exist only in development
+builds of `solid-js`.
 
 ## Built for coding agents
 
