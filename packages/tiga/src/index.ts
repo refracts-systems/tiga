@@ -59,6 +59,14 @@ export {
   type LeakReport,
   type WatchLeaksOptions,
 } from "./leaks.ts"
+export {
+  createInspector,
+  type Inspector,
+  type InspectorDetail,
+  type InspectorElement,
+  type InspectorNode,
+  type InspectorValue,
+} from "./inspector.ts"
 export { isRetained, markRetained } from "./retained.ts"
 export {
   describeReason,

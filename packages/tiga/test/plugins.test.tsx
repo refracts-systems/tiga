@@ -194,4 +194,64 @@ describe("<Plugins>", () => {
     mount(() => <mesh />)
     expect(spin.log).toEqual([])
   })
+
+  it("names the component and hears every change through change()", () => {
+    const log: string[] = []
+    const components: (string | undefined)[] = []
+    const plugin: TigaPlugin = {
+      name: "watch",
+      setup(node) {
+        return {
+          change: (change, prop) => {
+            components.push(node.component)
+            log.push(prop === undefined ? `${node.tag} ${change}` : `${node.tag} ${change} ${prop}`)
+          },
+        }
+      },
+    }
+    const [x, setX] = createSignal(0)
+    const [shown, setShown] = createSignal(true)
+    function Ball(): TigaElement {
+      return <mesh position-x={x()} />
+    }
+    mount(() => (
+      <Plugins use={[plugin]}>
+        <Show when={shown()}>
+          <Ball />
+        </Show>
+      </Plugins>
+    ))
+    // A reactive prop is first set before the element is inserted.
+    expect(log).toEqual(["mesh prop position-x", "mesh insert"])
+    setX(1)
+    flush()
+    expect(log.at(-1)).toBe("mesh prop position-x")
+    setShown(false)
+    flush()
+    expect(log.at(-1)).toBe("mesh remove")
+    expect(new Set(components)).toEqual(new Set(["<Ball>"]))
+  })
+
+  it("does not hear its own node.changed() from the change hook", () => {
+    let heard = 0
+    const plugin: TigaPlugin = {
+      name: "echo",
+      setup: (node) => ({
+        change: () => {
+          heard++
+          node.changed()
+        },
+      }),
+    }
+    const [x, setX] = createSignal(0)
+    mount(() => (
+      <Plugins use={[plugin]}>
+        <mesh position-x={x()} />
+      </Plugins>
+    ))
+    heard = 0
+    setX(1)
+    flush()
+    expect(heard).toBe(1)
+  })
 })

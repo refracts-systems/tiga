@@ -142,13 +142,18 @@ return (
   Use it for code that touches every object (physics, outlines, tooling) instead of wrapping each
   element in a component.
 - `setup(node)` runs once per element, before its props, under the component that made it
-  (`useThree()` works). It returns `{ prop, object, cleanup }`. `object` fires when `args`
-  rebuild the three object; `cleanup` runs on disposal, and `setup` runs again if Solid inserts a
+  (`useThree()` works). It returns `{ prop, object, change, cleanup }`. `object` fires when `args`
+  rebuild the three object; `change` hears every prop set, insert and removal; `cleanup` runs on disposal, and `setup` runs again if Solid inserts a
   held node again.
 - Props in `props: [...]` belong to the plugin and never reach three. Declare their types in
   `interface TigaPluginProps`. A reserved name or a prop two plugins claim throws `TIGA_E021`.
 - After changing an object outside a prop write, call `node.changed()`: the default demand loop
   draws nothing otherwise.
+- `node.source` is where the element is written (with `tiga({ editor: true })`), and
+  `node.component` the component that wrote it, such as `"<Box>"` (dev only).
+- To read the scene as data, use `createInspector()`: put `inspector.plugin` in `<Plugins>`,
+  then `inspector.tree()` and `inspector.inspect(id)` return JSON. Read values again on a timer:
+  a `useFrame` that moves an object changes no prop, so `subscribe()` doesn't fire for it.
 
 ## Editor
 

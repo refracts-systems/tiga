@@ -9,6 +9,7 @@ import * as editor from "./demos/editor.jsx"
 import * as error from "./demos/error.jsx"
 import * as events from "./demos/events.jsx"
 import * as extend from "./demos/extend.jsx"
+import * as inspector from "./demos/inspector.jsx"
 import * as list from "./demos/list.jsx"
 import * as model from "./demos/model.jsx"
 import * as parity from "./demos/parity.jsx"
@@ -34,6 +35,7 @@ const demos = [
   model,
   portal,
   demand,
+  inspector,
   parity,
   drag,
   editor,

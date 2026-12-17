@@ -129,6 +129,9 @@ export function observeChanges(
   return () => changeListeners.delete(listener)
 }
 
+/** Elements whose plugins are hearing a change now. */
+const hearing = new Set<Instance>()
+
 /** Tell the root above `node` that something visible changed: demand mode draws a frame. */
 function changed(
   node: Instance,
@@ -142,6 +145,15 @@ function changed(
   root.onTrace?.(change, subject, prop)
   if (changeListeners.size > 0)
     for (const listener of changeListeners) listener(root, subject, change)
+  if (subject.plugins !== undefined && !hearing.has(subject)) {
+    // A plugin that calls node.changed() from its change hook would hear itself forever.
+    hearing.add(subject)
+    try {
+      for (const hooks of subject.plugins.hooks.values()) hooks.change?.(change, prop)
+    } finally {
+      hearing.delete(subject)
+    }
+  }
   if (!root.onChange) return
   if (changeDirty.has(root)) return
   changeDirty.add(root)
@@ -178,6 +190,9 @@ function setupPlugins(instance: Instance): void {
     get source() {
       const source = instance.props[SOURCE_PROP]
       return typeof source === "string" ? source : undefined
+    },
+    get component() {
+      return componentOf(instance)
     },
     changed: () => changed(instance, "plugin"),
   }
@@ -858,18 +873,22 @@ export function applyProps(object: object, props: Record<string, unknown>): void
 const OWNER_NAME = "_name"
 const OWNER_PARENT = "_parent"
 
-export function describeInstance(instance: Instance, part?: string): string {
-  let text = part ? `<${tagName(instance.tag)}> ${part}` : `<${tagName(instance.tag)}>`
+/** The component that created `instance`, such as "<Box>". Dev only: undefined in production. */
+export function componentOf(instance: Instance): string | undefined {
   // Solid 2 names a component's owner "<Box>" in dev. Private fields: read with care.
   let owner = instance.createdIn as Record<string, unknown> | null | undefined
   for (let depth = 0; owner && depth < 50; depth++) {
     const name = owner[OWNER_NAME]
-    if (typeof name === "string" && name.startsWith("<")) {
-      text += ` in ${name}`
-      break
-    }
+    if (typeof name === "string" && name.startsWith("<")) return name
     owner = owner[OWNER_PARENT] as typeof owner
   }
+  return undefined
+}
+
+export function describeInstance(instance: Instance, part?: string): string {
+  let text = part ? `<${tagName(instance.tag)}> ${part}` : `<${tagName(instance.tag)}>`
+  const component = componentOf(instance)
+  if (component) text += ` in ${component}`
   // "file:line:column:hash", from tiga({ editor: true }): show file:line.
   const source = instance.props[SOURCE_PROP]
   if (typeof source === "string") text += ` (${source.split(":").slice(0, -2).join(":")})`

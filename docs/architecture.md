@@ -158,12 +158,23 @@ const physics: TigaPlugin = {
   `TIGA_E021`.
 - **Lifecycle follows the renderer.** `setup` runs once per element, before its props, under the
   component that created it, outside any effect. `object` fires when `args` rebuild the object or a
-  `<primitive>` gets a new one. `cleanup` runs with disposal, a microtask after removal. A held node
+  `<primitive>` gets a new one. `change` hears every prop set, insert and removal. `cleanup` runs with disposal, a microtask after removal. A held node
   inserted again runs `setup` anew and gets its plugin props again.
 - **Demand mode.** A plugin that moves objects outside a prop write calls `node.changed()`, so the
   loop draws a frame.
 - **Types.** `declare module "solid-tiga" { interface TigaPluginProps { rigidBody?: "dynamic" } }`
   adds the prop to every element.
+
+The inspector is the API's second user, after `<Editor>`. `createInspector()` is a plugin
+that maps each three object to the element that built it. Its `tree()` walks three's scene
+graph, not Tiga's element tree, so objects no element built (a `<primitive>`'s insides, a
+helper added by hand) and children drawn through a portal appear where three draws them, and a
+held element moved to another parent appears once. Ids follow the element, so `args` that
+rebuild the object keep the id. What it returns is plain JSON, with three objects in props
+given as `{ ref: id }`, so a devtools panel or an MCP server can take it as it is. Values are
+read when asked: `useFrame` moves objects without a prop, so `subscribe()` (built on the
+`change` hook) only says the shape or the props changed, and a panel reads a selected object
+again on its own clock. Reading never asks for a frame.
 
 Pointer events don't use this API yet. They may move onto it once it has settled.
 

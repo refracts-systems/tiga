@@ -71,6 +71,8 @@ render(() => <mesh />, rootOf(scene))
   `watchWastedFrames()` names a `useFrame` that keeps the loop drawing the same picture.
 - In dev, `watchLeaks({ scene }).check()` names geometries, materials and textures that left the scene
   without `dispose()`, and the element and component that held them.
+- `createInspector()` gives the scene as JSON: every object with the tag, component and line that
+  made it, and its props and current values, for a devtools panel or a coding agent.
 - Every error is a `TigaError` with a `TIGA_E###` code and a fix. Look codes up on the
   [errors page](https://tiga.rickyraz.com/docs/errors/).
 
