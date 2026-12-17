@@ -2,6 +2,16 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## 0.1.2 (2026-12-17)
+
+### solid-tiga
+
+- `render()` under an owner (`<Canvas>` in its body, `createPortal`) no longer flushes Solid's
+  queue there. That flush ran effects queued anywhere in the app with the component as their
+  scope, so an effect callback that wrote a signal threw `REACTIVE_WRITE_IN_OWNED_SCOPE` and
+  halted Solid. The solid-start-devtools dock hit it when a portal mounted. At the top level
+  `render()` still mounts at once.
+
 ## 0.1.1 (2026-12-10)
 
 A docs release: the packages' code is unchanged from 0.1.0.
