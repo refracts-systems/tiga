@@ -132,6 +132,8 @@ parts attached to its object (its material, its geometry), when they are written
 - `target.preview(prop, value)` shows a value on the page only, for a slider while it moves.
 - `target.commit(prop, value)` shows it and writes it to the file. Ctrl+Z undoes it like a drag.
 - Only a prop `read()` lists in `literals` can be written. One set some other way stays as it is.
+- `target.locked` says why nothing of an element can be written (it is inside `<For>`), so a
+  panel can show its fields read only.
 - It works on the dev server only. In a build nothing is tagged, so nothing can be selected.
 
 ## For coding agents: tiga-mcp

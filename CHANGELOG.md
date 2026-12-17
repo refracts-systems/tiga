@@ -104,7 +104,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `<Editor onSelect>` gives the selected element and its tagged parts (material, geometry), each
   with `read()` (the literal props the file holds), `preview(prop, value)` and
   `commit(prop, value)`, so your own panel can edit a color or a roughness and write it to the
-  file. `onChange` reports every value the editor shows, undo included.
+  file. `onChange` reports every value the editor shows, undo included. `target.locked` says up
+  front when an element can't be written, such as one inside `<For>`.
 - A resize callback that reports the same size and pixel ratio no longer asks for a frame. A trace
   names a resize with the old and new size (`resize 812x507@1.25 → 812x523@1.25`), which is how
   a canvas that grew and shrank with a text panel beside it showed up.

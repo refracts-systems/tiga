@@ -397,3 +397,55 @@ it("clears the selection when the selected element goes away", async () => {
   await Promise.resolve()
   expect(targets).toEqual([])
 })
+
+it("says up front that an element inside <For> is locked", () => {
+  let targets: EditorTarget[] = []
+  const { canvas } = mount(
+    () => (
+      <For each={[0, 0.001]}>
+        {(x) => (
+          <mesh {...tagged(9)} position-x={x}>
+            <boxGeometry />
+          </mesh>
+        )}
+      </For>
+    ),
+    undefined,
+    { onSelect: (next) => (targets = next) },
+  )
+  canvas.click()
+  expect(targets[0]?.locked).toBe(
+    "src/a.jsx:9:5:0123abcd draws 2 objects (a list or a reused component); not written",
+  )
+})
+
+it("leaves a single element unlocked", () => {
+  const { targets } = selectMaterial()
+  expect(targets.map((target) => target.locked)).toEqual([undefined, undefined])
+})
+
+it("says up front that an element inside <For> is locked", () => {
+  let targets: EditorTarget[] = []
+  const { canvas } = mount(
+    () => (
+      <For each={[0, 0.001]}>
+        {(x) => (
+          <mesh {...tagged(9)} position-x={x}>
+            <boxGeometry />
+          </mesh>
+        )}
+      </For>
+    ),
+    undefined,
+    { onSelect: (next) => (targets = next) },
+  )
+  canvas.click()
+  expect(targets[0]?.locked).toBe(
+    "src/a.jsx:9:5:0123abcd draws 2 objects (a list or a reused component); not written",
+  )
+})
+
+it("leaves a single element unlocked", () => {
+  const { targets } = selectMaterial()
+  expect(targets.map((target) => target.locked)).toEqual([undefined, undefined])
+})

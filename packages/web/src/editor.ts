@@ -54,6 +54,11 @@ export interface EditorLiterals {
 /** One element the selection holds: the selected one, or a part attached to it. */
 export interface EditorTarget {
   readonly node: PluginNode
+  /**
+   * Why commit() would refuse every prop of this element, or undefined if it
+   * can write: an element inside `<For>` draws more than one object.
+   */
+  readonly locked: string | undefined
   /** Its literal props as the file holds them now. Call it before commit(). */
   read(): Promise<EditorLiterals | { error: string }>
   /** Show `value` on the page only, as a slider moves. */
@@ -262,6 +267,9 @@ export function Editor(props: EditorProps): TigaElement {
   function targetOf(node: PluginNode): EditorTarget {
     return {
       node,
+      get locked() {
+        return lockOf(node)
+      },
       read: () => read(node),
       preview(prop, value) {
         if (node.object && typeof node.object === "object") setValue(node.object, prop, value)
@@ -326,16 +334,22 @@ export function Editor(props: EditorProps): TigaElement {
     props.hot.send("tiga:write", { source, id, props: { [change.prop]: written(value) } })
   }
 
+  /** Why nothing of `node` can be written, or undefined if it can. */
+  function lockOf(node: PluginNode): string | undefined {
+    const source = node.source
+    const copies = [...nodes].filter((other) => other.source === source).length
+    if (copies > 1) {
+      return `${source} draws ${copies} objects (a list or a reused component); not written`
+    }
+    if (!props.hot) {
+      return "no hot channel: pass hot={import.meta.hot} to write changes to the source"
+    }
+    return undefined
+  }
+
   /** Why `change` can't be written, after putting the page back; undefined if it can. */
   function refuse(change: Change): string | undefined {
-    const source = change.node.source
-    const copies = [...nodes].filter((other) => other.source === source).length
-    let refused: string | undefined
-    if (copies > 1) {
-      refused = `${source} draws ${copies} objects (a list or a reused component); not written`
-    } else if (!props.hot) {
-      refused = "no hot channel: pass hot={import.meta.hot} to write changes to the source"
-    }
+    const refused = lockOf(change.node)
     if (refused) {
       // The page shows only what the file holds.
       show(change, change.before)
