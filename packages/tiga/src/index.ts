@@ -15,6 +15,7 @@ export {
   rootOf,
   observeRoot,
   observeRootFor,
+  describeInstance,
   type ChangeTrace,
   clearChangeBatch,
   applyProps,
@@ -51,6 +52,14 @@ export {
   type FrameLoopOptions,
   type SubscribeOptions,
 } from "./loop.ts"
+export {
+  watchLeaks,
+  type GpuCounts,
+  type LeakEntry,
+  type LeakReport,
+  type WatchLeaksOptions,
+} from "./leaks.ts"
+export { isRetained, markRetained } from "./retained.ts"
 export {
   describeReason,
   sceneSample,

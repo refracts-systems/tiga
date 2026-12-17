@@ -13,8 +13,12 @@
 //   autoInvalidate, so the loop never rests. watchWastedFrames() notices
 //   after two seconds of identical frames and names it. Spin keeps the loop
 //   awake too, but each frame draws something new, so it is not reported.
+// - "Plant a leak" mounts a box whose geometry is built in the component and
+//   passed as a prop, so Tiga never disposes it. Untick it and watchLeaks()
+//   names it a second later: the geometry left the scene without dispose().
 import { createSignal, For, onCleanup, Show } from "solid-js"
-import { describeReason, useFrame, useThree, watchWastedFrames } from "solid-tiga"
+import { BoxGeometry } from "three"
+import { describeReason, useFrame, useThree, watchLeaks, watchWastedFrames } from "solid-tiga"
 import { Orbit } from "./extend.jsx"
 
 const [mode, setMode] = createSignal("demand")
@@ -26,6 +30,8 @@ const [hovered, setHovered] = createSignal()
 const [why, setWhy] = createSignal([])
 const [planted, setPlanted] = createSignal(false)
 const [wasted, setWasted] = createSignal()
+const [leaky, setLeaky] = createSignal(false)
+const [leaks, setLeaks] = createSignal([])
 
 export const id = "demand"
 export const title = "Demand mode"
@@ -97,7 +103,16 @@ function Trace() {
     camera: () => three.camera,
     onReport: setWasted,
   })
+  // Checked on a timer, not per frame: a resting demand loop draws no frames.
+  const leakWatch = watchLeaks({ scene })
+  const timer = setInterval(() => {
+    const report = leakWatch.check()
+    if (report.leaks.length > 0) setLeaks((list) => [...list, ...report.leaks])
+  }, 500)
   onCleanup(() => {
+    clearInterval(timer)
+    leakWatch.stop()
+    setLeaks([])
     stopTrace()
     stopWatch()
     setWhy([])
@@ -121,6 +136,16 @@ function PlantedLoop() {
   return null
 }
 
+// The planted leak: Tiga disposes a <boxGeometry> child, but a geometry
+// passed as a prop is the component's to dispose, and this one never does.
+function LeakyBox() {
+  return (
+    <mesh position={[0, -1.6, 0]} scale={0.5} geometry={new BoxGeometry()}>
+      <meshStandardMaterial color="#ff6b6b" />
+    </mesh>
+  )
+}
+
 function Spinner() {
   useFrame(({ delta }) => setAngle((value) => value + delta), { running: spin, name: "spin" })
   return null
@@ -139,6 +164,9 @@ export function Scene() {
       <Trace />
       <Show when={planted()}>
         <PlantedLoop />
+      </Show>
+      <Show when={leaky()}>
+        <LeakyBox />
       </Show>
       <group onPointerMissed={() => setSelected(undefined)}>
         <For each={[0, 1, 2]}>{(index) => <Box index={index} />}</For>
@@ -183,11 +211,26 @@ export function Panel() {
           onChange={(event) => setPlanted(event.currentTarget.checked)}
         />
       </label>
+      <label>
+        <span>plant a leak (geometry passed as a prop, never disposed)</span>
+        <input
+          type="checkbox"
+          checked={leaky()}
+          onChange={(event) => setLeaky(event.currentTarget.checked)}
+        />
+      </label>
       <p>In demand mode the counter moves only while you hover, click, drag or spin.</p>
       <p>
         Why the last frame ran:{" "}
         <b data-testid="why">{why().length > 0 ? why().join(", ") : "nothing asked"}</b>
       </p>
+      <For each={leaks()}>
+        {(leak) => (
+          <p role="alert" data-testid="leak">
+            Leaked {leak.type}: {leak.heldBy} left the scene without dispose().
+          </p>
+        )}
+      </For>
       <Show when={wasted()}>
         {(report) => (
           <p role="alert" data-testid="wasted">

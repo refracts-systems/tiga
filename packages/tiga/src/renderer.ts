@@ -12,6 +12,7 @@ import {
   type TigaPlugin,
 } from "./plugins.ts"
 import { TigaError } from "./errors.ts"
+import { markDefaults } from "./retained.ts"
 import { isEventName, type EventHandler, type EventName } from "./event-names.ts"
 import type { TigaElement } from "./jsx.ts"
 
@@ -73,6 +74,8 @@ export class Instance {
   onChange: (() => void) | undefined = undefined
   /** On a root: hears every change, before `onChange` coalesces them. */
   onTrace: ChangeTrace | undefined = undefined
+  /** In dev: the Solid owner that created this element, for the leak watcher's labels. */
+  createdIn: Owner | null | undefined = undefined
   /** The <Plugins> this element was created under; undefined for almost every app. */
   plugins: PluginState | undefined = undefined
 
@@ -626,6 +629,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
       // `object={gltf.scene}` is not a literal, so it usually arrives later.
       const instance = new Instance(tag, undefined)
       instance.owned = false
+      if (checkPropValues) instance.createdIn = getOwner()
       if (pluginScopes > 0) joinPlugins(instance)
       for (const [name, value] of Object.entries(staticProps ?? {})) {
         if (name === "object") swapPrimitive(instance, value)
@@ -636,6 +640,10 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
     // Only literal props arrive here. `args={[size(), 1, 1]}` arrives later
     // through setProperty, after the object was built without args.
     const instance = track(new Instance(tag, construct(tag, staticProps?.["args"])))
+    if (checkPropValues) {
+      instance.createdIn = getOwner()
+      markDefaults(instance.object)
+    }
     if (pluginScopes > 0) joinPlugins(instance)
     for (const [name, value] of Object.entries(staticProps ?? {})) {
       if (name === "args") instance.props["args"] = value
@@ -822,6 +830,33 @@ export function applyProps(object: object, props: Record<string, unknown>): void
  * ones `listener` hears only once per batch. A platform passes it to its
  * loop's trace.
  */
+/**
+ * Where an element was written, for a dev report: `<mesh> in <Box>`, with
+ * the file and line when `tiga({ editor: true })` tagged it. Reads Solid's
+ * dev-only owner names, so production builds give the tag alone.
+ */
+// Solid 2's dev-only owner fields (solid-js observedComponent).
+const OWNER_NAME = "_name"
+const OWNER_PARENT = "_parent"
+
+export function describeInstance(instance: Instance, part?: string): string {
+  let text = part ? `<${tagName(instance.tag)}> ${part}` : `<${tagName(instance.tag)}>`
+  // Solid 2 names a component's owner "<Box>" in dev. Private fields: read with care.
+  let owner = instance.createdIn as Record<string, unknown> | null | undefined
+  for (let depth = 0; owner && depth < 50; depth++) {
+    const name = owner[OWNER_NAME]
+    if (typeof name === "string" && name.startsWith("<")) {
+      text += ` in ${name}`
+      break
+    }
+    owner = owner[OWNER_PARENT] as typeof owner
+  }
+  // "file:line:column:hash", from tiga({ editor: true }): show file:line.
+  const source = instance.props[SOURCE_PROP]
+  if (typeof source === "string") text += ` (${source.split(":").slice(0, -2).join(":")})`
+  return text
+}
+
 export function observeRoot(root: Instance, listener: () => void, trace?: ChangeTrace): () => void {
   root.onChange = listener
   root.onTrace = trace

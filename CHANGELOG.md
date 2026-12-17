@@ -39,6 +39,12 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `watchWastedFrames({ loop, scene, onReport })` finds a demand loop that keeps drawing the same
   picture, such as a `useFrame` that only counts, and names the callback that keeps it awake. A
   `useFrame` that turns a mesh is left alone.
+- `watchLeaks({ scene })` finds geometries, materials and textures that left the scene without
+  `dispose()`, such as `<mesh geometry={new BoxGeometry()}>` unmounted, and names what last held
+  them: `<mesh> geometry in <Box>`. It skips what Tiga disposes, what `useLoader` keeps,
+  `dispose={null}` subtrees and three's constructor defaults, and marks a `<primitive>`'s insides
+  as yours. Call `check()` on a timer; pass `memory` to see the renderer's counts next to it.
+  `markRetained(value)` tells it a cache of yours holds a resource on purpose.
 - `loop.invalidate(frames, reason)` and `observeRoot(root, listener, trace)` take an optional
   reason, so a platform names its own asks. `observeRootFor(root, loop)` wires both.
 

@@ -1,6 +1,12 @@
 import { createSignal, flush, Loading, Show } from "solid-js"
-import { describeReason, useFrame, watchWastedFrames, type WastedFramesReport } from "solid-tiga"
-import { DataTexture, RGBAFormat, type Mesh, type Texture } from "three"
+import {
+  describeReason,
+  useFrame,
+  watchLeaks,
+  watchWastedFrames,
+  type WastedFramesReport,
+} from "solid-tiga"
+import { BoxGeometry, DataTexture, RGBAFormat, type Mesh, type Texture } from "three"
 import { describe, expect, it } from "vitest"
 import { renderTest } from "@solid-tiga/test"
 import type { TigaElement } from "solid-tiga"
@@ -40,6 +46,15 @@ function Slider(): TigaElement {
 function Planted(): TigaElement {
   useFrame(() => {}, { name: "planted counter" })
   return null as unknown as TigaElement
+}
+
+// The planted leak: a geometry built in the body and passed as a prop.
+function LeakyBox(): TigaElement {
+  return (
+    <mesh geometry={new BoxGeometry()}>
+      <meshBasicMaterial />
+    </mesh>
+  )
 }
 
 // The same, unnamed: a trace names it by where it was written.
@@ -279,6 +294,38 @@ describe("renderTest", { timeout: 30_000 }, () => {
     })
     t.advance(240)
     expect(reports[0]?.keptAwakeBy[0]?.callback).toMatch(/Unnamed .*render\.test\.tsx/)
+    await t.dispose()
+  })
+
+  it("finds the planted leak on Dawn, with the renderer's geometry count", async () => {
+    const [shown, setShown] = createSignal(true)
+    let time = 0
+    const t = await renderTest(() => (
+      <Show when={shown()}>
+        <LeakyBox />
+      </Show>
+    ))
+    const watcher = watchLeaks({
+      scene: t.scene,
+      memory: () => t.renderer.info.memory,
+      now: () => time,
+    })
+    t.advance(1)
+    await t.render()
+    const before = t.renderer.info.memory.geometries
+    expect(before).toBeGreaterThan(0)
+    watcher.check()
+    setShown(false)
+    flush()
+    await Promise.resolve()
+    t.advance(1)
+    await t.render()
+    time += 2000
+    const report = watcher.check()
+    expect(report.leaks.map((leak) => leak.heldBy)).toEqual(["<mesh> geometry in <LeakyBox>"])
+    // three still holds it on the GPU: nobody disposed it.
+    expect(report.memory?.now.geometries).toBe(before)
+    watcher.stop()
     await t.dispose()
   })
 })
