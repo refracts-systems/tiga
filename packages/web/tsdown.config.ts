@@ -1,7 +1,7 @@
 import { defineConfig } from "tsdown"
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/editor.ts"],
+  entry: ["src/index.ts", "src/editor.ts", "src/mcp.ts"],
   format: "esm",
   platform: "browser",
   fixedExtension: false,

@@ -6,6 +6,7 @@ import {
   render,
   rootOf,
   TigaError,
+  withDevtools,
   withTiga,
   type FrameLoop,
   type PlatformAdapter,
@@ -505,7 +506,10 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
   // Demand mode: anything Tiga changes in the scene asks for a frame.
   observeRootFor(root, loop)
   render(
-    withTiga(state, () => props.children as TigaElement),
+    withTiga(
+      state,
+      withDevtools(state, () => props.children as TigaElement),
+    ),
     root,
   )
 

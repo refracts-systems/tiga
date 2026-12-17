@@ -24,7 +24,7 @@ Tiga grows in layers. 0.1.0 ships the first two.
 | ----- | -------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
 | L0    | Renderer       | `@solidjs/universal` renderer over real three objects: props, args, attach, disposal | `solid-tiga`                                                |
 | L1    | Runtime        | `<Canvas>`, frame loop, events, resources, platform adapters                         | `solid-tiga`, `@solid-tiga/web`, `@solid-tiga/nativescript` |
-| L2    | Devtools       | scene tree, inspector, profiler, why-it-rendered, leak check, `tiga-mcp`             | planned                                                     |
+| L2    | Devtools       | scene tree, inspector, profiler, why-it-rendered, leak check, `tiga-mcp`             | data and `tiga-mcp` done; the dock panel waits              |
 | L3    | Node materials | TSL and TypeGPU functions as reactive JSX                                            | planned                                                     |
 | L4    | Ecosystem      | helpers, physics, post, `@solid-tiga/tanstack`                                       | planned                                                     |
 | L5    | Editor         | a scene editor built from the devtools panels                                        | long term                                                   |
@@ -276,8 +276,22 @@ builds of `solid-js`.
   runtime surprise.
 - `renderTest()` from `@solid-tiga/test` draws a scene headless on Dawn and returns pixels, GPU
   counters and a scene snapshot. An agent can check its own change.
-- `llms.txt` at the repo root lists what an agent needs to know and where to read more. A
-  `tiga-mcp` server is planned for the devtools phase.
+- `llms.txt` at the repo root lists what an agent needs to know and where to read more.
+- `tiga({ mcp: true })` serves tiga-mcp from the dev server: the agent reads the scene the
+  browser draws (tree, objects, frame reasons, leaks, renderer stats).
+
+**tiga-mcp.** The scene lives in the page, so the MCP server is a relay in the dev server. An
+agent posts JSON-RPC to `/__tiga/mcp` (MCP's Streamable HTTP transport, answered with plain
+JSON, no session and no stream, so no dependency). The server picks the open page, sends the
+call over Vite's HMR channel, and waits for its reply. Pages say hello every 5 s and are
+forgotten after 15 s of silence; a call with several pages open asks which. The page module,
+`@solid-tiga/web/mcp`, loads before the app and sets the devtools hook, because an element
+reads its plugins once, when it is created: an inspector added after the scene mounted would
+see nothing. `<Canvas>` wraps its scene with `withDevtools()`, which mounts the hook's
+plugins and registers the canvas; while no hook is set it is the scene code itself. Every
+answer is text written for an agent, capped (`depth`, `maxNodes`) so a large scene doesn't
+flood its context. A request carrying an `Origin` outside this machine is refused, so another
+site open in the browser, or one using DNS rebinding, can't read the scene.
 
 ## Compiler
 

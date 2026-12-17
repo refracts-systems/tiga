@@ -37,6 +37,8 @@ MathML tags go to `@solidjs/web`. Every other tag goes to `solid-tiga`. A compon
 - `devtools`: on the dev server, mount the solid-start-devtools dock, as SolidStart does. Unset, it
   mounts when your package.json lists `@solidjs/start-devtools`. `true` throws
   [`TIGA_E022`](../../docs/errors.md#tiga_e022) without it, and `false` turns it off.
+- `mcp: true`: on the dev server, serve tiga-mcp at `/__tiga/mcp`, so a coding agent can read the
+  scene an open page draws. See [tiga-mcp](#tiga-mcp). Builds are unchanged.
 
 ## Devtools
 
@@ -50,6 +52,37 @@ On the dev server, `tiga()` names each effect Solid compiles for Tiga by what it
 `mesh.position, meshStandardMaterial.color`. Solid's compiler names the effects of DOM elements
 this way, but not those of Tiga elements. With the names, the dock's Timeline shows which props
 a click changed and why, and the reactivity graph labels the effects. Builds carry no names.
+
+## tiga-mcp
+
+An MCP server inside the dev server. A coding agent asks it about the scene, the server asks
+the page open in your browser over Vite's HMR channel, and the page answers. Turn it on:
+
+```ts
+export default defineConfig({ plugins: [tiga({ mcp: true })] })
+```
+
+The dev server prints the address when it starts. For Claude Code:
+
+```sh
+claude mcp add --transport http tiga http://localhost:5173/__tiga/mcp
+```
+
+Open the app in a browser, then ask the agent. Its tools only read:
+
+- `scene_tree`: the three.js scene, one line per object: id, JSX tag, three class, component,
+  and `file:line:column` with `editor: true`. `depth` and `maxNodes` keep it short.
+- `find_objects`: objects whose name, class, tag, component or file contains a query.
+- `inspect_object`: one object's props as written and the values three holds now.
+- `frame_trace`: what asked for each frame over a while, for a demand scene that never rests.
+- `leaks`: geometries, materials and textures that left the scene without `dispose()`.
+- `renderer_stats`: backend, frame loop, size and `renderer.info`.
+- `list_pages`: the open tabs, when there are several.
+
+It needs `@solid-tiga/web`. Every `<Canvas>` mounts an inspector around its scene and watches for
+leaks from the start, so the dev page pays a little per element. The route answers no page
+from another site: a request with an `Origin` outside this machine gets a 403. Ids reset when
+the page reloads. A hidden tab runs no frames, so `frame_trace` says so instead of guessing.
 
 ## `<T is>`
 

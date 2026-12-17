@@ -155,6 +155,14 @@ return (
   then `inspector.tree()` and `inspector.inspect(id)` return JSON. Read values again on a timer:
   a `useFrame` that moves an object changes no prop, so `subscribe()` doesn't fire for it.
 
+## Reading the running scene
+
+- With `tiga({ mcp: true })` in `vite.config`, the dev server serves tiga-mcp at `/__tiga/mcp`.
+  Connected to it, ask `scene_tree` or `find_objects` for ids, then `inspect_object`; use
+  `frame_trace` for a demand scene that keeps drawing and `leaks` after unmounting something.
+  It reads the page open in the browser: ask the user to open it, and call again after a reload
+  (ids reset).
+
 ## Editor
 
 - `tiga({ editor: true })` plus `<Editor hot={import.meta.hot}>` from `@solid-tiga/web/editor`
