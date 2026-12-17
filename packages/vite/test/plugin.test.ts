@@ -290,8 +290,13 @@ describe("tiga({ devtools })", () => {
       const server = await serveDock(root)
       try {
         const html = await server.transformIndexHtml("/index.html", page)
-        expect(html).toContain('import * as devtools from "@solidjs/start-devtools"')
-        expect(html).toContain("devtools.mountDevToolbar()")
+        const mountUrl = "/@id/__x00__virtual:solid-tiga/devtools"
+        expect(html).toContain(`<script type="module" src="${mountUrl}"></script>`)
+        // The browser can't load a bare specifier: Vite must have turned it into a URL.
+        const mount = (await server.transformRequest("virtual:solid-tiga/devtools"))?.code ?? ""
+        expect(mount).toContain("devtools.mountDevToolbar()")
+        expect(mount).not.toContain('from "@solidjs/start-devtools"')
+        expect(mount).toMatch(/from "\/[^"]*start-devtools[^"]*"/)
       } finally {
         await server.close()
       }

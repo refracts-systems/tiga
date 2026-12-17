@@ -190,6 +190,10 @@ function bindingNamesPlugin(moduleName: string): Plugin {
 
 /** The dock's devtools package. */
 const DEVTOOLS_PACKAGE = "@solidjs/start-devtools"
+/** The module that mounts the dock, and the URL the page loads it from. */
+const DEVTOOLS_MOUNT = "virtual:solid-tiga/devtools"
+const RESOLVED_DEVTOOLS_MOUNT = "\0" + DEVTOOLS_MOUNT
+const DEVTOOLS_MOUNT_URL = "/@id/__x00__" + DEVTOOLS_MOUNT
 /** Where the dock asks to open a file (its `OPEN_IN_EDITOR_PATH`). */
 const DOCK_OPEN_IN_EDITOR = "/__solid/devtools/open-in-editor"
 
@@ -243,17 +247,25 @@ function devtoolsPlugin(required: boolean): Plugin {
         next()
       })
     },
+    // A module Vite serves, not an inline script: import analysis then turns
+    // the bare import into a URL, and the module gets its own import.meta.hot.
+    resolveId(id) {
+      return id === DEVTOOLS_MOUNT ? RESOLVED_DEVTOOLS_MOUNT : undefined
+    },
+    load(id) {
+      if (id !== RESOLVED_DEVTOOLS_MOUNT) return undefined
+      return [
+        `import * as devtools from "${DEVTOOLS_PACKAGE}"`,
+        "if (import.meta.hot && devtools.connectDevServer) devtools.connectDevServer(import.meta.hot)",
+        "devtools.mountDevToolbar()",
+      ].join("\n")
+    },
     transformIndexHtml() {
       if (!installed) return undefined
       return [
         {
           tag: "script",
-          attrs: { type: "module" },
-          children: [
-            `import * as devtools from "${DEVTOOLS_PACKAGE}"`,
-            "if (import.meta.hot && devtools.connectDevServer) devtools.connectDevServer(import.meta.hot)",
-            "devtools.mountDevToolbar()",
-          ].join("\n"),
+          attrs: { type: "module", src: DEVTOOLS_MOUNT_URL },
           injectTo: "body",
         },
       ]
