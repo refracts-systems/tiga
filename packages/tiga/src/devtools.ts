@@ -1,6 +1,6 @@
 // A hook for dev tools that need every canvas from its first element:
-// `tiga({ mcp: true })` sets one before the app runs, and <Canvas> and
-// renderTest() wrap their scene with withDevtools(). With no hook set, the
+// `tiga({ mcp: true })` sets one before the app runs, and <Canvas> wraps
+// its scene with withDevtools(). With no hook set, the
 // wrap is the scene code itself, so apps pay nothing.
 
 import { createComponent, onCleanup } from "solid-js"
@@ -28,7 +28,7 @@ export function setDevtoolsHook(next: DevtoolsHook | undefined): void {
 
 /**
  * Wrap a canvas's scene code for the devtools hook, if one is set. For
- * platform packages: <Canvas> and renderTest() call it inside withTiga().
+ * platform packages: <Canvas> calls it inside withTiga().
  */
 export function withDevtools(state: TigaState, code: () => TigaElement): () => TigaElement {
   const current = hook

@@ -84,10 +84,21 @@ describe("McpRelay", () => {
     // The page arg stays on the server.
     expect(two.calls[0]?.args).toEqual({})
     await expect(relay.call("leaks", { page: 9 })).rejects.toThrow(/No page 9/)
-    now = 10_000
+    now = 100_000
     hot.emit("tiga:mcp:hello", { url: "/b" }, two.client)
-    now = 20_000
+    now = 200_000
     expect(await relay.call("leaks", {})).toBe("two")
+  })
+
+  test("forgets a page whose socket closed, so a reload needs no page arg", async () => {
+    const hot = fakeHot()
+    const relay = new McpRelay(hot)
+    const before = fakePage(hot, () => "before")
+    const after = fakePage(hot, () => "after")
+    hot.emit("tiga:mcp:hello", { url: "/" }, before.client)
+    hot.emit("vite:client:disconnect", undefined, before.client)
+    hot.emit("tiga:mcp:hello", { url: "/" }, after.client)
+    expect(await relay.call("scene_tree", {})).toBe("after")
   })
 
   test("passes a page's error on, and gives up on a page that never answers", async () => {

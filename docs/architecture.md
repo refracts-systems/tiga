@@ -283,8 +283,8 @@ builds of `solid-js`.
 **tiga-mcp.** The scene lives in the page, so the MCP server is a relay in the dev server. An
 agent posts JSON-RPC to `/__tiga/mcp` (MCP's Streamable HTTP transport, answered with plain
 JSON, no session and no stream, so no dependency). The server picks the open page, sends the
-call over Vite's HMR channel, and waits for its reply. Pages say hello every 5 s and are
-forgotten after 15 s of silence; a call with several pages open asks which. The page module,
+call over Vite's HMR channel, and waits for its reply. A page is forgotten when its socket
+closes, so a reload leaves one page, not two; a call with several pages open asks which. The page module,
 `@solid-tiga/web/mcp`, loads before the app and sets the devtools hook, because an element
 reads its plugins once, when it is created: an inspector added after the scene mounted would
 see nothing. `<Canvas>` wraps its scene with `withDevtools()`, which mounts the hook's

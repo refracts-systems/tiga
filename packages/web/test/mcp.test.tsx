@@ -126,9 +126,11 @@ describe("tiga-mcp page", () => {
   it("reports leaks every time it is asked", async () => {
     const page = createMcpPage({ wait: now })
     // A geometry built outside Tiga and passed as a prop: Tiga never disposes it.
-    const geometry = new BoxGeometry()
+    const geometries = [new BoxGeometry(), new BoxGeometry()]
     const [shown, setShown] = createSignal(true)
-    mountCanvas(page, () => (shown() ? <mesh geometry={geometry} /> : null))
+    mountCanvas(page, () =>
+      shown() ? geometries.map((geometry) => <mesh geometry={geometry} />) : null,
+    )
     expect(await page.answer("leaks", {})).toContain("no leaks since the page loaded")
     setShown(false)
     flush()
@@ -136,7 +138,9 @@ describe("tiga-mcp page", () => {
     // watchLeaks uses performance.now(): wait past its one-second grace.
     await new Promise((resolve) => setTimeout(resolve, 1100))
     const first = await page.answer("leaks", {})
-    expect(first).toContain("BoxGeometry, held by <mesh> geometry")
+    // Two leaks of one kind make one line with a count.
+    expect(first).toContain("2 resources left the scene")
+    expect(first).toContain("2× BoxGeometry, held by <mesh> geometry")
     expect(await page.answer("leaks", {})).toBe(first)
   })
 

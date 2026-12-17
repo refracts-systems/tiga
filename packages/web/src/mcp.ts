@@ -42,14 +42,28 @@ interface Mounted {
   id: number
   state: TigaState
   leaks: ReturnType<typeof watchLeaks>
-  /** Every leak reported so far: check() reports each one once, an agent may ask twice. */
-  leaked: LeakEntry[]
+  /**
+   * Every leak reported so far, as one line per kind with a count: check()
+   * reports each leak once, an agent may ask twice, and a geometry built on
+   * every render leaks the same way many times.
+   */
+  leaked: Map<string, number>
 }
 
 const defaultDepth = 8
 const defaultMaxNodes = 300
 const maxFound = 100
 const maxTraceMs = 10_000
+const maxLeakLines = 30
+
+/** One line for a leak, the same for every leak of its kind. */
+function describeLeak(leak: LeakEntry): string {
+  const notes = [
+    leak.primitive ? "inside a <primitive>, so yours to dispose" : "",
+    leak.collected ? "garbage-collected without dispose()" : "",
+  ].filter(Boolean)
+  return `${leak.type}, held by ${leak.heldBy}${notes.length > 0 ? ` (${notes.join("; ")})` : ""}`
+}
 
 const numberArg = (args: Record<string, unknown>, name: string): number | undefined => {
   const value = args[name]
@@ -100,7 +114,7 @@ export function createMcpPage(options: McpPageOptions = {}): McpPage {
         scene: state.scene,
         memory: () => state.renderer?.info.memory ?? { geometries: 0, textures: 0 },
       })
-      mounted.set(id, { id, state, leaks, leaked: [] })
+      mounted.set(id, { id, state, leaks, leaked: new Map() })
       return () => {
         leaks.stop()
         mounted.delete(id)
@@ -252,23 +266,22 @@ export function createMcpPage(options: McpPageOptions = {}): McpPage {
     const lines: string[] = []
     for (const canvas of chosen(args)) {
       const report = canvas.leaks.check()
-      canvas.leaked.push(...report.leaks)
+      for (const leak of report.leaks) {
+        const line = describeLeak(leak)
+        canvas.leaked.set(line, (canvas.leaked.get(line) ?? 0) + 1)
+      }
       const name = mounted.size > 1 ? `Canvas ${canvas.id}: ` : ""
-      if (canvas.leaked.length === 0) {
+      if (canvas.leaked.size === 0) {
         lines.push(
           `${name}no leaks since the page loaded. ${report.reachable} resources in the scene.`,
         )
       } else {
-        lines.push(`${name}${canvas.leaked.length} resources left the scene without dispose():`)
-        for (const leak of canvas.leaked) {
-          const notes = [
-            leak.primitive ? "inside a <primitive>, so yours to dispose" : "",
-            leak.collected ? "garbage-collected without dispose()" : "",
-          ].filter(Boolean)
-          lines.push(
-            `  ${leak.type}, held by ${leak.heldBy}${notes.length > 0 ? ` (${notes.join("; ")})` : ""}`,
-          )
-        }
+        const kinds = [...canvas.leaked].toSorted((a, b) => b[1] - a[1])
+        const total = kinds.reduce((sum, [, count]) => sum + count, 0)
+        lines.push(`${name}${total} resources left the scene without dispose():`)
+        for (const [line, count] of kinds.slice(0, maxLeakLines))
+          lines.push(`  ${count > 1 ? `${count}× ` : ""}${line}`)
+        if (kinds.length > maxLeakLines) lines.push(`  … ${kinds.length - maxLeakLines} more kinds`)
       }
       if (report.memory)
         lines.push(

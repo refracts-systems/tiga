@@ -21,8 +21,12 @@ const MCP_MOUNT_URL = "/@id/__x00__" + MCP_MOUNT
 const versions = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
 const latestVersion = "2025-06-18"
 
-/** A page silent for longer than this is gone (it says hello every 5 s). */
-const pageTimeoutMs = 15_000
+/**
+ * A page is forgotten when its socket closes (a reload, a closed tab). This
+ * is the fallback for a socket that never said so. Long, because Chrome
+ * stretches a hidden tab's 5 s heartbeat to a minute.
+ */
+const pageTimeoutMs = 180_000
 /** How long a page may take to answer, on top of a frame trace's own time. */
 const replyTimeoutMs = 5000
 
@@ -188,6 +192,9 @@ export class McpRelay {
           hidden: Boolean(data.hidden),
           seen,
         })
+    })
+    hot.on("vite:client:disconnect", (_data: never, client) => {
+      this.pages.delete(client)
     })
     hot.on("tiga:mcp:reply", (data: { id: number; text?: string; error?: string }, client) => {
       const page = this.pages.get(client)
@@ -378,7 +385,8 @@ export function mcpPlugin(): Plugin {
         setTimeout(() => {
           const base = server.resolvedUrls?.local[0]
           if (!base) return
-          const url = new URL(mcpPath.slice(1), base).href
+          // The route sits before Vite's base handling: at the root, whatever `base` is.
+          const url = new URL(mcpPath, base).href
           server.config.logger.info(
             `  tiga-mcp: ${url}\n  For Claude Code: claude mcp add --transport http tiga ${url}`,
           )
