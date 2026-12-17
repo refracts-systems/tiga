@@ -55,6 +55,10 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `setDevtoolsHook()` and `withDevtools()`: a hook for dev tools that need every canvas from its
   first element. Platforms wrap their scene with `withDevtools()`; while no hook is set it
   returns the scene code as it is.
+- Effects and `onCleanup` made in a plugin's `setup` now end when the element is disposed.
+  Before, they lived until the creating component was disposed: a held element removed and
+  inserted again piled up a set per insert, and one revived after its component was gone kept
+  them forever.
 - `PluginNode.component` names the component that wrote an element (dev only), and the new
   `change(change, prop)` hook hears every prop set, insert and removal of an element.
 - `loop.invalidate(frames, reason)` and `observeRoot(root, listener, trace)` take an optional

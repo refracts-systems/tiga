@@ -164,13 +164,20 @@ interface PluginState {
   scope: PluginScope
   owner: Owner | null
   hooks: Map<TigaPlugin, PluginHooks>
+  /** Ends what setup() made (effects, onCleanup): disposal runs it, after the cleanup hooks. */
+  dispose: (() => void) | undefined
 }
 
 /** In createElement, before any prop: join the <Plugins> scope, if any. */
 function joinPlugins(instance: Instance): void {
   const found = currentScope()
   if (!found) return
-  instance.plugins = { scope: found.scope, owner: found.owner, hooks: new Map() }
+  instance.plugins = {
+    scope: found.scope,
+    owner: found.owner,
+    hooks: new Map(),
+    dispose: undefined,
+  }
   setupPlugins(instance)
 }
 
@@ -198,12 +205,19 @@ function setupPlugins(instance: Instance): void {
   }
   // Under the component that created the element, outside any effect: an
   // element's setup runs once, not again whenever a prop's effect re-runs.
+  // In a root of its own, so what setup makes ends with the element: a held
+  // element inserted again runs setup anew, and its old effects must not
+  // pile up under the component, or outlive one that is already disposed
+  // (whose cleanup has run, so nothing would ever end them).
   runWithOwner(state.owner, () =>
-    untrack(() => {
-      for (const plugin of state.scope.plugins) {
-        const hooks = plugin.setup?.(node)
-        if (hooks) state.hooks.set(plugin, hooks)
-      }
+    createRoot((dispose) => {
+      state.dispose = dispose
+      untrack(() => {
+        for (const plugin of state.scope.plugins) {
+          const hooks = plugin.setup?.(node)
+          if (hooks) state.hooks.set(plugin, hooks)
+        }
+      })
     }),
   )
 }
@@ -390,6 +404,13 @@ function disposeTree(
       }
     }
     instance.plugins.hooks.clear()
+    const dispose = instance.plugins.dispose
+    instance.plugins.dispose = undefined
+    try {
+      dispose?.()
+    } catch (error) {
+      failures.push([`${instance.tag} (plugin setup)`, error])
+    }
   }
   return failures
 }

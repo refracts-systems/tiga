@@ -1,4 +1,4 @@
-import { createSignal, flush, Show } from "solid-js"
+import { createEffect, createSignal, flush, onCleanup, Show } from "solid-js"
 import { BoxGeometry, PerspectiveCamera, Scene, type Mesh } from "three"
 import { afterEach, describe, expect, it } from "vitest"
 import {
@@ -253,5 +253,94 @@ describe("<Plugins>", () => {
     setX(1)
     flush()
     expect(heard).toBe(1)
+  })
+
+  it("ends what setup made with the element, so re-inserting a held node piles up nothing", async () => {
+    let live = 0
+    let runs = 0
+    const [name, setName] = createSignal("a")
+    const plugin: TigaPlugin = {
+      name: "effects",
+      setup() {
+        live++
+        onCleanup(() => live--)
+        createEffect(
+          () => name(),
+          () => {
+            runs++
+          },
+        )
+      },
+    }
+    const [shown, setShown] = createSignal(true)
+    function Held(): TigaElement {
+      const held = <mesh />
+      return <Show when={shown()}>{held}</Show>
+    }
+    mount(() => (
+      <Plugins use={[plugin]}>
+        <Held />
+      </Plugins>
+    ))
+    for (let cycle = 0; cycle < 3; cycle++) {
+      setShown(false)
+      flush()
+      await Promise.resolve()
+      setShown(true)
+      flush()
+    }
+    expect(live).toBe(1)
+    runs = 0
+    setName("b")
+    flush()
+    // One setup is alive, so one effect hears the prop.
+    expect(runs).toBe(1)
+  })
+
+  it("ends setup with the element when it is revived after its component was disposed", async () => {
+    const log: string[] = []
+    let scene: Scene | undefined
+    const plugin: TigaPlugin = {
+      name: "late",
+      setup() {
+        scene = useThree().scene
+        log.push("setup")
+        onCleanup(() => log.push("ended"))
+      },
+    }
+    let held: TigaElement | undefined
+    const [maker, setMaker] = createSignal(true)
+    const [placed, setPlaced] = createSignal(false)
+    function Maker(): TigaElement {
+      held = <mesh name="held" />
+      return null as unknown as TigaElement
+    }
+    const mounted = mount(() => (
+      <Plugins use={[plugin]}>
+        <Show when={maker()}>
+          <Maker />
+        </Show>
+        <Show when={placed()}>{held}</Show>
+      </Plugins>
+    ))
+    setPlaced(true)
+    flush()
+    setPlaced(false)
+    flush()
+    await Promise.resolve()
+    setMaker(false)
+    flush()
+    log.length = 0
+    scene = undefined
+    // Inserted again after <Maker> is gone: setup runs under its disposed owner.
+    setPlaced(true)
+    flush()
+    expect(log).toEqual(["setup"])
+    expect(scene).toBe(mounted.scene)
+    setPlaced(false)
+    flush()
+    await Promise.resolve()
+    // Nothing else would end it: <Maker>'s cleanup already ran.
+    expect(log).toEqual(["setup", "ended"])
   })
 })
