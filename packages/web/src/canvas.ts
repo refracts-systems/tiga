@@ -286,6 +286,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     // A layout that shifts back and forth (a scrollbar) otherwise draws forever.
     const key = `${width}x${height}@${dpr}`
     if (key === sizedTo && sized === cameraOf()) return
+    // For a trace: what changed, so a resize that keeps coming says why.
+    const from = sizedTo
     sizedTo = key
     renderer.setPixelRatio(dpr)
     renderer.setSize(width, height, false)
@@ -305,7 +307,15 @@ export function startCanvas(options: StartCanvasOptions): () => void {
         camera.updateProjectionMatrix()
       }
     }
-    loop.invalidate(1, { kind: "invalidate", source: "resize" })
+    loop.invalidate(
+      1,
+      loop.tracing
+        ? {
+            kind: "invalidate",
+            source: from === key ? "resize (camera)" : `resize ${from || "start"} → ${key}`,
+          }
+        : undefined,
+    )
   }
 
   const draw = (): void => {

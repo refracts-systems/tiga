@@ -60,6 +60,12 @@ Tiga adds:
 Every prop is reactive and may come from an async memo. The old value stays until the new one
 resolves.
 
+The `<canvas>` fills its parent (`width` and `height` 100%, inline), so give the parent a size.
+A parent whose height comes from its siblings, such as a grid item stretched to a row that a text
+panel sets, resizes the canvas whenever that text changes, and each resize draws a frame. Size the
+parent itself (`height: 60vh`, `aspect-ratio: 16 / 10`) or keep it out of the stretch
+(`align-self: start`).
+
 ## When WebGPU fails
 
 `<Canvas fallback="webgl2">` draws with three's WebGL 2 backend when the browser has no WebGPU,

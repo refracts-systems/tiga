@@ -55,6 +55,9 @@ nav a[aria-current="page"] {
 }
 .viewport {
   margin: 0;
+  /* Not stretched to the row: the panel beside it changes height with its
+     text, and a stretched figure would resize the canvas each time. */
+  align-self: start;
 }
 .viewport canvas,
 .canvas-failure {

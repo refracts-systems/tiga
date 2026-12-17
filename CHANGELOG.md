@@ -73,8 +73,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
   `TransformControls` (W, E, R for move, rotate, scale), and the new `position`, `rotation` or
   `scale` lands in your source file. The page doesn't remount after a write. Ctrl+Z undoes the
   last write. A write that can't happen puts the object back.
-- A resize callback that reports the same size and pixel ratio no longer asks for a frame. A page
-  whose scrollbar came and went with each frame's DOM update kept a demand loop drawing.
+- A resize callback that reports the same size and pixel ratio no longer asks for a frame. A trace
+  names a resize with the old and new size (`resize 812x507@1.25 → 812x523@1.25`), which is how
+  a canvas that grew and shrank with a text panel beside it showed up.
 
 ## 0.1.2 (2026-12-17)
 
