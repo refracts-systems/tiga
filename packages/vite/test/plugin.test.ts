@@ -206,3 +206,22 @@ describe("tiga()", () => {
     }
   }, 60_000)
 })
+
+describe("tiga() and <T is>", () => {
+  test("compiles a static `is` like a catalogue tag, with one binding per prop", async () => {
+    const out = await transformWithTiga(`
+      import { T } from "solid-tiga"
+      import { Mesh, TorusGeometry } from "three"
+      export const a = () => (
+        <T is={Mesh} position={[x(), 0, 0]}>
+          <T is={TorusGeometry} args={[1, 0.3]} />
+        </T>
+      )
+    `)
+    expect(out).toMatch(/createElement\w*\("tiga-mesh-[0-9a-f]{6}"\)/)
+    expect(out).toMatch(/createElement\w*\("tiga-torus-geometry-[0-9a-f]{6}", \{\s*args:/)
+    expect(out).toMatch(/setProp\w*\([\w$]+, "position"/)
+    expect(out).toMatch(/__tigaRegisterTag\("tiga-mesh-[0-9a-f]{6}", Mesh, "Mesh"\)/)
+    expect(out).not.toMatch(/createComponent\w*\(T\b/)
+  })
+})

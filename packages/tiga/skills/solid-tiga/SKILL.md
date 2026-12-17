@@ -121,6 +121,17 @@ return (
 - Do not call `dispose()` on objects Tiga built. Do dispose what you built in plain three and
   passed to `<primitive>`, in `onCleanup`.
 
+## Classes outside the catalogue
+
+- `<T is={TorusGeometry} args={[1, 0.3]} />` builds any class with no `extend()` and no type
+  declaration. Props, `args`, events and `ref` follow the class.
+- `@solid-tiga/vite` compiles an `is` that names an import (`is={Mesh}`, `is={THREE.Mesh}`) into
+  a plain tag: one binding per prop, as fast as `<mesh>`. A dynamic `is` stays a component, about
+  1.5× slower to mount, and rebuilds the object when the class changes.
+- `createSignal(Mesh)` does not hold a class: Solid 2 treats a function as a derived signal. Use
+  `createSignal({ Class: Mesh })` and `is={kind().Class}`.
+- `extend({ OrbitControls })` still works and gives `<orbitControls>`.
+
 ## Frames
 
 - `<Canvas>` runs `useFrame` callbacks in phases, with a `flush()` after each. A signal written in
@@ -170,6 +181,8 @@ useFrame(({ delta }) => setAngle((a) => a + delta), { running: spin })
 
 Every Tiga error has a `TIGA_E0xx` code, a fix and a section in [Errors](https://tiga.rickyraz.com/docs/errors/). Do not catch and
 ignore one. `TIGA_E001` (unknown tag) names the nearest tag or the `extend()` call to add.
+Errors name a `<T>` element as `<T is={PointLight}>`, even after `@solid-tiga/vite` compiled it
+to a plain tag.
 
 ## Pointers
 

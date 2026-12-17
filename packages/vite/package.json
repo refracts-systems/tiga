@@ -32,6 +32,9 @@
   "scripts": {
     "build": "tsdown"
   },
+  "dependencies": {
+    "magic-string": "catalog:"
+  },
   "devDependencies": {
     "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",

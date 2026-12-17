@@ -1,6 +1,6 @@
 import { createRenderer, type Renderer } from "@solidjs/universal"
 import { Color, Object3D } from "three"
-import { catalogue } from "./catalogue.ts"
+import { catalogue, classOf, tagName } from "./catalogue.ts"
 import { TigaError } from "./errors.ts"
 import { isEventName, type EventHandler, type EventName } from "./event-names.ts"
 import type { TigaElement } from "./jsx.ts"
@@ -115,9 +115,7 @@ const TEXT = "#text"
 const PRIMITIVE = "primitive"
 
 function construct(tag: string, args: unknown): ThreeObject {
-  const Constructor = (catalogue as Record<string, (new (...a: unknown[]) => unknown) | undefined>)[
-    tag
-  ]
+  const Constructor = classOf(tag) as (new (...a: unknown[]) => unknown) | undefined
   if (!Constructor) {
     const near = nearestTag(tag)
     const hint = near
@@ -146,19 +144,19 @@ function resolveAttach(parent: Instance, child: Instance, path: string): [ThreeO
   const keys = path.split(/[.-]/)
   const last = keys.pop() ?? ""
   let target = parent.object
-  let walked = parent.tag
+  let walked = tagName(parent.tag)
   for (const key of keys) {
     target = target[key]
     walked += `.${key}`
     if (target === null || (typeof target !== "object" && typeof target !== "function")) {
       throw new TigaError(
         "TIGA_E012",
-        `<${child.tag} attach="${path}">: ${walked} is ${String(target)}`,
+        `<${tagName(child.tag)} attach="${path}">: ${walked} is ${String(target)}`,
       )
     }
   }
   if (last === "")
-    throw new TigaError("TIGA_E012", `<${child.tag} attach="${path}">: the path is empty`)
+    throw new TigaError("TIGA_E012", `<${tagName(child.tag)} attach="${path}">: the path is empty`)
   return [target, last]
 }
 
@@ -191,7 +189,7 @@ function link(parent: Instance, child: Instance): void {
   // the shadow tree only: Tiga builds and disposes them, three never sees them.
   if (!child.object.isObject3D) return
   if (!parent.object.isObject3D) {
-    throw new TigaError("TIGA_E002", `<${child.tag}> inside <${parent.tag}>`)
+    throw new TigaError("TIGA_E002", `<${tagName(child.tag)}> inside <${tagName(parent.tag)}>`)
   }
   // Object3D.add() always appends. Find the next Object3D sibling in the
   // shadow tree, splice before it, then fire the events add() would fire.
@@ -269,7 +267,10 @@ function disposeTree(
 function reportDisposeFailures(failures: [string, unknown][]): void {
   if (failures.length === 0) return
   const detail = failures
-    .map(([tag, error]) => `<${tag}>: ${error instanceof Error ? error.message : String(error)}`)
+    .map(
+      ([tag, error]) =>
+        `<${tagName(tag)}>: ${error instanceof Error ? error.message : String(error)}`,
+    )
     .join("; ")
   const cause = failures.length === 1 ? failures[0]?.[1] : failures.map(([, error]) => error)
   const error = new TigaError("TIGA_E017", detail)
@@ -413,7 +414,7 @@ function isColorString(value: string): boolean {
 }
 
 function describeProp(instance: Instance, name: string, value: unknown): string {
-  return `<${instance.tag}> ${name}=${typeof value === "string" ? JSON.stringify(value) : `{${JSON.stringify(value)}}`}`
+  return `<${tagName(instance.tag)}> ${name}=${typeof value === "string" ? JSON.stringify(value) : `{${JSON.stringify(value)}}`}`
 }
 
 /** The catalogue tag closest to a misspelt one, if any is close enough to be a typo. */

@@ -185,6 +185,9 @@ catalogs:
     '@webgpu/types':
       specifier: 0.1.74
       version: 0.1.74
+    magic-string:
+      specifier: 0.30.21
+      version: 0.30.21
     oxc-transform:
       specifier: 0.161.0
       version: 0.161.0
@@ -405,6 +408,10 @@ importers:
         version: 0.187.0
 
   packages/vite:
+    dependencies:
+      magic-string:
+        specifier: 'catalog:'
+        version: 0.30.21
     devDependencies:
       '@solidjs/vite-plugin':
         specifier: 'catalog:'

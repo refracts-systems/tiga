@@ -17,6 +17,7 @@ catalog:
   "@types/three": 0.187.0
   "@types/node": ^24.0.0
   "@webgpu/types": 0.1.74
+  magic-string: 0.30.21
   oxc-transform: 0.161.0
   oxfmt: 0.81.0
   oxlint: 1.96.0

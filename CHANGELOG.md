@@ -21,6 +21,14 @@ All packages release together at one version. Versions before 0.1 may break anyt
   paused, and turning it back on wakes a resting demand loop, with no `invalidate()`.
 - `autoInvalidate`: `true` by default for `useFrame` outside the `render` phase, `false` for
   `loop.subscribe()`.
+- `<T is={Class}>` builds any class without `extend()`: `<T is={OrbitControls} args={[camera,
+  canvas]} />`. Props, `args`, events and `ref` take their types from the class. Changing `is`
+  rebuilds the object. Errors name it `<T is={OrbitControls}>`.
+
+### @solid-tiga/vite
+
+- `tiga()` compiles `<T is={Import}>` into a plain tag with one binding per prop, as fast as a
+  catalogue tag. A dynamic `is` stays the runtime component.
 
 ## 0.1.1 (2026-12-10)
 

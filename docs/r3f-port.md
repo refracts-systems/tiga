@@ -25,7 +25,7 @@ arrays / preload), pointer event names, and `<Canvas>` option names.
 | `<Instances>` / `<Instance>` from drei                                                                       | not in 0.1 core — use `InstancedMesh` + `useFrame` + `<primitive>`; Phase 7 helpers later                                                   |
 | `createPortal(<mesh />, group)` (returns an element)                                                         | `createPortal(() => <mesh />, group)` in the component body (returns `null`)                                                                |
 | `<Canvas shadows>`                                                                                           | the same name; WebGPU has no `"soft"` (PCF). Under `renderTest()`, set `t.renderer.shadowMap.enabled = true` yourself                       |
-| OrbitControls as a drei component                                                                            | `extend({ OrbitControls })` then `<orbitControls args={[camera, element]} />`                                                               |
+| OrbitControls as a drei component                                                                            | `<T is={OrbitControls} args={[camera, element]} />`, or `extend({ OrbitControls })` then `<orbitControls args={[camera, element]} />`       |
 | DOM / `<Html>` inside the canvas tree                                                                        | compile error — put DOM next to `<Canvas>`                                                                                                  |
 
 Solid 2 rules that are not R3F API renames but break a port: write signals in handlers /
