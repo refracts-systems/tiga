@@ -1,5 +1,5 @@
 import { createRenderer, type Renderer } from "@solidjs/universal"
-import { runWithOwner, untrack, type Owner } from "solid-js"
+import { createRoot, flush, getOwner, runWithOwner, untrack, type Owner } from "solid-js"
 import { Color, Object3D } from "three"
 import { catalogue, classOf, tagName } from "./catalogue.ts"
 import {
@@ -694,16 +694,27 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
       changed(node)
     }
   },
-  removeNode(parent, node) {
-    const index = parent.children.indexOf(node)
-    if (index >= 0) parent.children.splice(index, 1)
-    node.parent = undefined
-    if (node.tag === TEXT) return
-    unlink(node)
-    changed(parent)
-    scheduleDispose(node)
-  },
+  removeNode,
 })
+
+function removeNode(parent: Instance, node: Instance): void {
+  const index = parent.children.indexOf(node)
+  if (index >= 0) parent.children.splice(index, 1)
+  node.parent = undefined
+  if (node.tag === TEXT) return
+  unlink(node)
+  changed(parent)
+  scheduleDispose(node)
+}
+
+/** The nodes an inserted value put under `parent`, as universal's render tracks them. */
+function mountedNodes(parent: Instance, value: unknown, out: Instance[] = []): Instance[] {
+  if (Array.isArray(value)) for (const item of value) mountedNodes(parent, item, out)
+  else if (value instanceof Instance) out.push(value)
+  else if ((typeof value === "string" || typeof value === "number") && parent.children[0])
+    out.push(parent.children[0])
+  return out
+}
 
 // The names compiled JSX imports from "solid-tiga". @solidjs/compiler decides which
 // of these a file uses, so all of them stay exported.
@@ -713,7 +724,49 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
  */
 export function render(code: () => TigaElement, root: Instance): () => void {
   if (!(root instanceof Instance)) throw new TigaError("TIGA_E004", String(root))
-  return renderer.render(code as () => Instance, root)
+  // universal's render(), except for its closing flush(). Under an owner
+  // (<Canvas> in its body, a portal), that flush would run every effect
+  // queued anywhere in the app with this owner as the current scope, so an
+  // effect callback's write counts as a write in an owned scope
+  // (REACTIVE_WRITE_IN_OWNED_SCOPE) and halts Solid. Solid flushes on its own
+  // there. At the top level the mount stays synchronous, as before.
+  const flushNow = getOwner() === null
+  let dispose: (() => void) | undefined
+  let disposed = false
+  let mounted: Instance[] = []
+  const unmountNodes = (): void => {
+    for (const node of mounted) if (node.parent === root) removeNode(root, node)
+    mounted = []
+  }
+  try {
+    createRoot((done) => {
+      dispose = done
+      const tree = code()
+      const insert = renderer.insert as (
+        parent: Instance,
+        value: () => unknown,
+        marker: undefined,
+        initial: undefined,
+        options: { schedule: boolean; name: string; onUpdate: (value: unknown) => void },
+      ) => void
+      insert(root, () => tree, undefined, undefined, {
+        schedule: true,
+        name: "renderer render",
+        onUpdate: (value) => (mounted = mountedNodes(root, value)),
+      })
+    })
+    if (flushNow) flush()
+  } catch (error) {
+    dispose?.()
+    unmountNodes()
+    throw error
+  }
+  return () => {
+    if (disposed) return
+    disposed = true
+    dispose?.()
+    unmountNodes()
+  }
 }
 export const effect: Renderer<Instance>["effect"] = renderer.effect
 export const memo: Renderer<Instance>["memo"] = renderer.memo
