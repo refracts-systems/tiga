@@ -320,7 +320,9 @@ describe("tiga() and <T is>", () => {
     expect(out).toMatch(/createElement\w*\("tiga-mesh-[0-9a-f]{6}"\)/)
     expect(out).toMatch(/createElement\w*\("tiga-torus-geometry-[0-9a-f]{6}", \{\s*args:/)
     expect(out).toMatch(/setProp\w*\([\w$]+, "position"/)
-    expect(out).toMatch(/__tigaRegisterTag\("tiga-mesh-[0-9a-f]{6}", Mesh, "Mesh"\)/)
+    expect(out).toMatch(
+      /__tigaRegisterTag\("tiga-mesh-[0-9a-f]{6}", Mesh, "Mesh", \{ replace: true \}\)/,
+    )
     expect(out).not.toMatch(/createComponent\w*\(T\b/)
   })
 })

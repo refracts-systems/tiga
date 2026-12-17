@@ -22,11 +22,11 @@ const record = (line) => setLog((lines) => [line, ...lines].slice(0, 6))
 export function Scene() {
   return (
     <Editor hot={import.meta.hot} onError={(message) => record(`not written: ${message}`)}>
-      <mesh position={[-1.6, 0.5, 0]} castShadow>
+      <mesh position={[0.6795, -3.6147, -1.5344]} castShadow>
         <boxGeometry />
         <meshStandardMaterial color="#8fb3ff" />
       </mesh>
-      <mesh position={[1.4, 0.6, 0.4]} rotation={[0, 0.6, 0]}>
+      <mesh position={[1.4, 0.6, 1.8089]} rotation={[0, 0.6, 0]}>
         <torusKnotGeometry args={[0.45, 0.15, 96, 16]} />
         <meshStandardMaterial color="#f2994a" />
       </mesh>

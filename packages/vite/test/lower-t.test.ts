@@ -18,7 +18,9 @@ describe("lowerT", () => {
     expect(out).toMatch(/<tiga-torus-geometry-[0-9a-f]{6} \/>/)
     expect(out).not.toContain("is={")
     expect(out).toContain('import { registerTag as __tigaRegisterTag } from "solid-tiga"')
-    expect(out).toMatch(/__tigaRegisterTag\("tiga-mesh-[0-9a-f]{6}", Mesh, "Mesh"\);/)
+    expect(out).toMatch(
+      /__tigaRegisterTag\("tiga-mesh-[0-9a-f]{6}", Mesh, "Mesh", \{ replace: true \}\);/,
+    )
   })
 
   test("registers after the imports, before other top-level code", () => {
@@ -104,7 +106,7 @@ describe("lowerT", () => {
 
   test("passes the class name for errors", () => {
     expect(lowerT(`${head}const a = <T is={Mesh} />`, "/a.jsx")).toMatch(
-      /__tigaRegisterTag\("tiga-mesh-[0-9a-f]{6}", Mesh, "Mesh"\)/,
+      /__tigaRegisterTag\("tiga-mesh-[0-9a-f]{6}", Mesh, "Mesh", \{ replace: true \}\)/,
     )
   })
 })

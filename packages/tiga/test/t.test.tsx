@@ -247,6 +247,31 @@ describe("registerTag", () => {
     expect(() => registerTag("tiga-twice-test", Group)).not.toThrow()
     expect(() => registerTag("tiga-twice-test", Mesh)).toThrow(TigaError)
   })
+
+  it("moves a compiled tag to the class HMR loaded again, for new elements only", () => {
+    registerTag("tiga-hmr-test", Group, "Wobbly")
+    const scene = new Scene()
+    const [second, setSecond] = createSignal(false)
+    unmount = render(
+      () => (
+        <>
+          {/* @ts-expect-error a compiled tag has no JSX type */}
+          <tiga-hmr-test name="before" />
+          <Show when={second()}>
+            {/* @ts-expect-error a compiled tag has no JSX type */}
+            <tiga-hmr-test name="after" />
+          </Show>
+        </>
+      ),
+      rootOf(scene),
+    )
+    // The module that defines the class ran again: same import, new class.
+    registerTag("tiga-hmr-test", Mesh, "Wobbly", { replace: true })
+    setSecond(true)
+    flush()
+    expect(scene.getObjectByName("before")).not.toBeInstanceOf(Mesh)
+    expect(scene.getObjectByName("after")).toBeInstanceOf(Mesh)
+  })
 })
 
 // Last: a throw during render halts Solid's reactive system for the rest of

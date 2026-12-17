@@ -303,11 +303,17 @@ export function Editor(props: EditorProps): TigaElement {
     }
   }
 
-  // The canvas exists only once <Canvas> has started WebGPU.
+  // The canvas exists only once <Canvas> has started WebGPU. <Canvas> may
+  // also swap the camera; a new one is drawn before anyone can click on it,
+  // so the gizmo follows it here, on the frame that first draws it.
   useFrame(
     () => {
       const element = three.renderer?.domElement
       if (!controls && element) connect(element)
+      if (controls && controls.camera !== three.camera) {
+        controls.camera = three.camera
+        three.invalidate()
+      }
     },
     { autoInvalidate: false },
   )
