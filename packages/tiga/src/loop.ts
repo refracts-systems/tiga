@@ -24,6 +24,49 @@ import { clearChangeBatch } from "./renderer.ts"
 // then by priority, then in subscription order. A name nobody has yet is
 // ignored until a subscriber takes it.
 
+/** Why a frame was asked for. */
+export type FrameRequestReason =
+  /** The first frame: the scene has never been drawn. */
+  | { kind: "start" }
+  /** `loop.mode` changed. */
+  | { kind: "mode" }
+  /** Tiga changed the scene: a prop set, a node inserted or removed, a plugin's `node.changed()`. */
+  | { kind: "change"; change: "prop" | "insert" | "remove" | "plugin"; tag: string; prop?: string }
+  /** `invalidate()`: from app code, or from a platform with a `source` such as `"resize"`. */
+  | { kind: "invalidate"; source?: string }
+  /** A callback with `autoInvalidate` ran, so it asked for the next frame. */
+  | { kind: "keepAlive"; callback: string }
+  /** A callback with `autoInvalidate` was subscribed. */
+  | { kind: "subscribe"; callback: string }
+  /** A paused `useFrame` was turned back on. */
+  | { kind: "resume"; callback: string }
+
+/** One ask for a frame, as `trace()` reports it. */
+export interface FrameRequest {
+  reason: FrameRequestReason
+  /** Asked for while a frame ran (a frame callback, or a flush inside one), not between frames. */
+  inFrame: boolean
+}
+
+/** What `trace()` reports after each frame: the asks that led to it. */
+export interface FrameRecord {
+  /** The frame's number, as `state.frame` was while it ran. */
+  frame: number
+  /** `state.time` of the frame, in seconds. */
+  time: number
+  mode: FrameLoopMode
+  /**
+   * Every ask since the previous frame started, coalesced ones included, in
+   * order. Empty in `"always"` mode when nothing asked. At most
+   * `maxTracedRequests`; `dropped` counts the rest.
+   */
+  requests: FrameRequest[]
+  dropped: number
+}
+
+/** Most asks one `FrameRecord` lists. */
+export const maxTracedRequests = 256
+
 export interface SubscribeOptions {
   /** Default `"update"`. */
   phase?: FramePhase
@@ -75,11 +118,20 @@ export interface FrameLoop {
    * it for every prop change and every node added or removed under a root, so
    * call it yourself only after changing a three object directly.
    */
-  invalidate(frames?: number): void
+  invalidate(frames?: number, reason?: FrameRequestReason): void
   /** Frames asked for and not run yet. tick() takes one at its start. */
   readonly pending: number
   /** Call `listener` on every invalidate(). Returns a function that stops it. */
   onInvalidate(listener: () => void): () => void
+  /**
+   * Call `listener` after every frame with why it ran. Costs nothing while
+   * no one listens. The listener gets plain data: don't write signals the
+   * scene reads from it, or the trace itself keeps a demand loop awake.
+   * Returns a function that stops it.
+   */
+  trace(listener: (record: FrameRecord) => void): () => void
+  /** True while a `trace()` listener is attached. */
+  readonly tracing: boolean
 }
 
 export interface FrameLoopOptions {
@@ -104,7 +156,39 @@ interface Subscriber {
   before: readonly string[]
   running: (() => boolean) | undefined
   autoInvalidate: boolean
+  /** Where it was subscribed, in dev: read only to name an unnamed callback in a trace. */
+  site: Error | undefined
+  /** labelOf(), once a trace asked for it. */
+  label: string | undefined
 }
+
+// Call sites cost a stack capture per subscribe, so only dev builds keep them.
+const captureSites: boolean = process.env.NODE_ENV !== "production"
+
+// Frames that belong to the frame loop, Solid or a bundler, not to the app.
+const internalFrame =
+  /solid-tiga|packages[\\/]tiga[\\/](?:src|dist)[\\/]|@solidjs|solid-js|node_modules|node:internal|<anonymous>/
+
+/** The first stack frame of `error` in app code, such as `Spin (src/props.jsx:22:3)`. */
+export function callSite(error: Error | undefined): string | undefined {
+  const lines = error?.stack?.split("\n").slice(1) ?? []
+  for (const line of lines) {
+    const text = line.trim().replace(/^at /, "")
+    if (text && !internalFrame.test(text)) return text
+  }
+  return undefined
+}
+
+/** How a trace names a callback: its `name`, else where it was subscribed. */
+export const callbackLabel = (name: string | undefined, site: Error | undefined): string =>
+  name ?? callSite(site) ?? "(unnamed callback)"
+
+const labelOf = (subscriber: Subscriber): string =>
+  (subscriber.label ??= callbackLabel(subscriber.name, subscriber.site))
+
+/** An Error that records where a callback was subscribed, in dev builds. */
+export const subscribedHere = (): Error | undefined =>
+  captureSites ? new Error("subscribed here") : undefined
 
 const list = (keys: string | readonly string[] | undefined): readonly string[] =>
   keys === undefined ? [] : typeof keys === "string" ? [keys] : keys
@@ -156,6 +240,15 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
   // One frame to start with: the scene has never been drawn.
   let pending = 1
   const listeners = new Set<() => void>()
+  const tracers = new Set<(record: FrameRecord) => void>()
+  let requests: FrameRequest[] = []
+  let dropped = 0
+  let inFrame = false
+
+  const note = (reason: FrameRequestReason): void => {
+    if (requests.length < maxTracedRequests) requests.push({ reason, inFrame })
+    else dropped++
+  }
 
   const run = (phase: FramePhase, frame: FrameState): void => {
     // A copy: a callback may unsubscribe itself, or mount something that subscribes.
@@ -166,7 +259,9 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
     flush()
   }
 
-  const invalidate = (frames = 1): void => {
+  const invalidate = (frames = 1, reason?: FrameRequestReason): void => {
+    // Before the coalesce below: a second ask in the same frame is still a reason.
+    if (tracers.size > 0) note(reason ?? { kind: "invalidate" })
     const next = Math.max(pending, Math.min(60, Math.max(1, Math.floor(frames))))
     // Coalesce: N prop updates in one flush share one ask when pending is set.
     if (next === pending) return
@@ -185,7 +280,7 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
     set mode(next) {
       if (next === mode) return
       mode = next
-      invalidate()
+      invalidate(1, { kind: "mode" })
     },
 
     get pending() {
@@ -199,6 +294,21 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       return () => listeners.delete(listener)
     },
 
+    get tracing() {
+      return tracers.size > 0
+    },
+
+    trace(listener) {
+      tracers.add(listener)
+      return () => {
+        tracers.delete(listener)
+        if (tracers.size === 0) {
+          requests = []
+          dropped = 0
+        }
+      }
+    },
+
     subscribe(callback, given = {}) {
       const phase = given.phase ?? "update"
       const subscriber: Subscriber = {
@@ -210,13 +320,21 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
         before: list(given.before),
         running: given.running,
         autoInvalidate: given.autoInvalidate ?? false,
+        // V8 formats the stack only when it is read: cheap until a trace names it.
+        site: given.autoInvalidate ? subscribedHere() : undefined,
+        label: undefined,
       }
       const current = phases.get(phase) ?? []
       // Throws before anything changes when the new edges make a cycle.
       phases.set(phase, order([...current, subscriber], phase))
       if (subscriber.autoInvalidate) {
         keepAlive.add(subscriber)
-        if (active(subscriber)) invalidate()
+        if (active(subscriber)) {
+          invalidate(
+            1,
+            tracers.size > 0 ? { kind: "subscribe", callback: labelOf(subscriber) } : undefined,
+          )
+        }
       }
       return () => {
         keepAlive.delete(subscriber)
@@ -229,6 +347,13 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       // Taken at the start, so a change made during this frame (a signal
       // written in useFrame) asks for the next one.
       if (pending > 0) pending--
+      // The asks that led here; asks from now on lead to the next frame.
+      const asked = requests
+      const askedDropped = dropped
+      requests = []
+      dropped = 0
+      if (tracers.size > 0 && state.frame === 0)
+        asked.unshift({ reason: { kind: "start" }, inFrame: false })
       start ??= now
       state.delta = state.frame === 0 ? 0 : Math.max(0, (now - last) / 1000)
       state.time = (now - start) / 1000
@@ -237,36 +362,56 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       clearChangeBatch()
       // Writes made between frames (DOM events, timers) land before input reads.
       flush()
+      const frame = state.frame
+      // From here on, an ask comes from the frame itself.
+      inFrame = true
+      try {
+        run("input", state)
 
-      run("input", state)
-
-      backlog += state.delta
-      let steps = 0
-      const fixed: FrameState = { ...state, delta: fixedStep }
-      // The epsilon keeps 0.15 - 0.1 + 0.05 (0.0999…) from missing a step.
-      while (backlog >= fixedStep - 1e-9 && steps < maxFixedSteps) {
-        run("fixed", fixed)
-        backlog -= fixedStep
-        steps++
-      }
-      if (steps === maxFixedSteps) backlog = 0
-
-      run("update", state)
-      run("late", state)
-
-      if (phases.get("render")?.length) run("render", state)
-      else draw()
-
-      state.frame++
-      // After every phase, so a callback that unmounted itself this frame
-      // no longer counts.
-      if (mode === "demand")
-        for (const subscriber of keepAlive) {
-          if (active(subscriber)) {
-            invalidate()
-            break
-          }
+        backlog += state.delta
+        let steps = 0
+        const fixed: FrameState = { ...state, delta: fixedStep }
+        // The epsilon keeps 0.15 - 0.1 + 0.05 (0.0999…) from missing a step.
+        while (backlog >= fixedStep - 1e-9 && steps < maxFixedSteps) {
+          run("fixed", fixed)
+          backlog -= fixedStep
+          steps++
         }
+        if (steps === maxFixedSteps) backlog = 0
+
+        run("update", state)
+        run("late", state)
+
+        if (phases.get("render")?.length) run("render", state)
+        else draw()
+
+        state.frame++
+        // After every phase, so a callback that unmounted itself this frame
+        // no longer counts. A trace names every one, not only the first.
+        if (mode === "demand")
+          for (const subscriber of keepAlive) {
+            if (!active(subscriber)) continue
+            if (tracers.size === 0) {
+              invalidate()
+              break
+            }
+            invalidate(1, { kind: "keepAlive", callback: labelOf(subscriber) })
+          }
+      } finally {
+        // Even when a callback threw: later asks come from outside a frame.
+        inFrame = false
+      }
+      if (tracers.size > 0) {
+        const record: FrameRecord = {
+          frame,
+          time: state.time,
+          mode,
+          requests: asked,
+          dropped: askedDropped,
+        }
+        // A tracer may stop itself while it runs: iterate a snapshot.
+        for (const tracer of Array.from(tracers)) tracer(record)
+      }
     },
   }
 }

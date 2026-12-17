@@ -202,7 +202,7 @@ export function createCanvasSettings(
     // A child's <color attach="background"> is not ours to clear.
     if (scene.background === ownBackground) scene.background = next
     ownBackground = next
-    loop.invalidate()
+    loop.invalidate(1, { kind: "invalidate", source: "background" })
   }
   createRenderEffect(
     () => props.background,
@@ -229,7 +229,7 @@ export function createCanvasSettings(
         current = own
       }
       // startCanvas() sees the new camera on the next frame and resizes it.
-      loop.invalidate()
+      loop.invalidate(1, { kind: "invalidate", source: "camera" })
     },
   )
 
@@ -266,7 +266,7 @@ export function createCanvasSettings(
       linear = nextLinear
       if (renderer) {
         applyRenderer(renderer)
-        loop.invalidate()
+        loop.invalidate(1, { kind: "invalidate", source: "flat/linear" })
       }
     },
   )
@@ -278,7 +278,7 @@ export function createCanvasSettings(
       shadows = next
       if (renderer && applyShadows(renderer, next)) {
         recompile(scene)
-        loop.invalidate()
+        loop.invalidate(1, { kind: "invalidate", source: "shadows" })
       }
     },
   )

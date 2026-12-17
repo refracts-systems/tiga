@@ -192,6 +192,22 @@ useFrame(({ delta }) => setAngle((a) => a + delta), { running: spin })
 
 - `autoInvalidate: false` is also right for a frame counter, and for `controls.update()` when the
   controls' `change` listener calls `invalidate()`; otherwise demand mode never rests.
+- When a demand scene won't rest, ask the loop why instead of guessing:
+
+```jsx
+const three = useThree()
+three.loop.trace((record) => console.log(record.requests.map((r) => describeReason(r.reason))))
+watchWastedFrames({
+  loop: three.loop,
+  scene: three.scene,
+  camera: () => three.camera,
+  onReport: (report) => console.warn(report.keptAwakeBy),
+})
+```
+
+`keptAwakeBy` names the `useFrame` (its `name`, else where it was written). Don't write a
+signal the scene reads from a trace listener: that asks for the next frame itself.
+
 - Order callbacks in one phase by name: `useFrame(follow, { name: "camera", after: "physics" })`.
   A cycle throws `TIGA_E020`.
 - Show a per-frame value (an FPS counter) in the DOM. Feeding it to a Tiga prop asks for a frame

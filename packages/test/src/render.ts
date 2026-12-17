@@ -3,7 +3,7 @@ import {
   createEvents,
   createFrameLoop,
   createTigaState,
-  observeRoot,
+  observeRootFor,
   render,
   rootOf,
   TigaError,
@@ -212,7 +212,7 @@ export async function renderTest(
     })
 
   const root = rootOf(scene)
-  observeRoot(root, () => loop.invalidate())
+  observeRootFor(root, loop)
   const unmount = render(withTiga(tiga.state, code), root)
   flush()
 

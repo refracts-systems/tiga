@@ -8,8 +8,13 @@
 //   call invalidate() on "change" (see Orbit in ./extend.jsx).
 // - The frame counter is DOM only, and its useFrame passes
 //   autoInvalidate: false: it counts frames without asking for any.
-import { createSignal, For, onCleanup } from "solid-js"
-import { useFrame } from "solid-tiga"
+// - "Why" lists what asked for the last frame, from loop.trace().
+// - "Plant a loop" mounts a useFrame that only counts and keeps the default
+//   autoInvalidate, so the loop never rests. watchWastedFrames() notices
+//   after two seconds of identical frames and names it. Spin keeps the loop
+//   awake too, but each frame draws something new, so it is not reported.
+import { createSignal, For, onCleanup, Show } from "solid-js"
+import { describeReason, useFrame, useThree, watchWastedFrames } from "solid-tiga"
 import { Orbit } from "./extend.jsx"
 
 const [mode, setMode] = createSignal("demand")
@@ -18,6 +23,9 @@ const [spin, setSpin] = createSignal(false)
 const [angle, setAngle] = createSignal(0)
 const [selected, setSelected] = createSignal()
 const [hovered, setHovered] = createSignal()
+const [why, setWhy] = createSignal([])
+const [planted, setPlanted] = createSignal(false)
+const [wasted, setWasted] = createSignal()
 
 export const id = "demand"
 export const title = "Demand mode"
@@ -70,8 +78,51 @@ function Box(props) {
   )
 }
 
+// Reads the loop's trace into DOM-only signals: nothing in the scene reads
+// them, so showing the trace never asks for a frame itself.
+function Trace() {
+  const three = useThree()
+  const { loop, scene } = three
+  const stopTrace = loop.trace((record) => {
+    const counts = new Map()
+    for (const { reason } of record.requests) {
+      const text = describeReason(reason)
+      counts.set(text, (counts.get(text) ?? 0) + 1)
+    }
+    setWhy([...counts].map(([text, count]) => (count > 1 ? `${text} ×${count}` : text)))
+  })
+  const stopWatch = watchWastedFrames({
+    loop,
+    scene,
+    camera: () => three.camera,
+    onReport: setWasted,
+  })
+  onCleanup(() => {
+    stopTrace()
+    stopWatch()
+    setWhy([])
+    setWasted(undefined)
+  })
+  return null
+}
+
+// The planted loop: a useFrame that changes nothing on screen. useFrame
+// defaults autoInvalidate to true, so in demand mode it asks for every frame.
+function PlantedLoop() {
+  // Counted and never shown: the frames change nothing.
+  const counted = { ticks: 0 }
+  useFrame(
+    () => {
+      counted.ticks++
+    },
+    { name: "planted counter" },
+  )
+  onCleanup(() => setWasted(undefined))
+  return null
+}
+
 function Spinner() {
-  useFrame(({ delta }) => setAngle((value) => value + delta), { running: spin })
+  useFrame(({ delta }) => setAngle((value) => value + delta), { running: spin, name: "spin" })
   return null
 }
 
@@ -85,6 +136,10 @@ export function Scene() {
       <Orbit />
       <Counter />
       <Spinner />
+      <Trace />
+      <Show when={planted()}>
+        <PlantedLoop />
+      </Show>
       <group onPointerMissed={() => setSelected(undefined)}>
         <For each={[0, 1, 2]}>{(index) => <Box index={index} />}</For>
       </group>
@@ -120,7 +175,31 @@ export function Panel() {
           onChange={(event) => setSpin(event.currentTarget.checked)}
         />
       </label>
+      <label>
+        <span>plant a loop (useFrame that changes nothing)</span>
+        <input
+          type="checkbox"
+          checked={planted()}
+          onChange={(event) => setPlanted(event.currentTarget.checked)}
+        />
+      </label>
       <p>In demand mode the counter moves only while you hover, click, drag or spin.</p>
+      <p>
+        Why the last frame ran:{" "}
+        <b data-testid="why">{why().length > 0 ? why().join(", ") : "nothing asked"}</b>
+      </p>
+      <Show when={wasted()}>
+        {(report) => (
+          <p role="alert" data-testid="wasted">
+            {report().frames} frames in {report().seconds.toFixed(1)}s drew the same picture. Kept
+            awake by{" "}
+            {report()
+              .keptAwakeBy.map((entry) => entry.callback)
+              .join(", ")}
+            .
+          </p>
+        )}
+      </Show>
     </div>
   )
 }

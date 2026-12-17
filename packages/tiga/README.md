@@ -67,6 +67,8 @@ render(() => <mesh />, rootOf(scene))
   rather than thousands of `<mesh>` elements.
 - `<Plugins use={[...]}>` runs a plugin for every element inside it, with props of its own
   (`<mesh rigidBody="dynamic">`). See [Architecture](https://tiga.rickyraz.com/docs/architecture/).
+- A demand scene that won't stop drawing: `useThree().loop.trace()` says why each frame ran, and
+  `watchWastedFrames()` names a `useFrame` that keeps the loop drawing the same picture.
 - Every error is a `TigaError` with a `TIGA_E###` code and a fix. Look codes up on the
   [errors page](https://tiga.rickyraz.com/docs/errors/).
 

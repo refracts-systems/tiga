@@ -1,5 +1,5 @@
-import { createSignal, Loading } from "solid-js"
-import { useFrame } from "solid-tiga"
+import { createSignal, flush, Loading, Show } from "solid-js"
+import { describeReason, useFrame, watchWastedFrames, type WastedFramesReport } from "solid-tiga"
 import { DataTexture, RGBAFormat, type Mesh, type Texture } from "three"
 import { describe, expect, it } from "vitest"
 import { renderTest } from "@solid-tiga/test"
@@ -36,6 +36,18 @@ function Slider(): TigaElement {
 
 // The first renderTest() in a run loads Dawn and compiles shaders; on CI's
 // software Vulkan (lavapipe) that took 1 to 5 s, past Vitest's 5 s default.
+// Changes nothing on screen, and keeps the default autoInvalidate.
+function Planted(): TigaElement {
+  useFrame(() => {}, { name: "planted counter" })
+  return null as unknown as TigaElement
+}
+
+// The same, unnamed: a trace names it by where it was written.
+function Unnamed(): TigaElement {
+  useFrame(() => {})
+  return null as unknown as TigaElement
+}
+
 describe("renderTest", { timeout: 30_000 }, () => {
   it("draws a JSX scene and reads its pixels back", async () => {
     const t = await renderTest(
@@ -211,6 +223,62 @@ describe("renderTest", { timeout: 30_000 }, () => {
     expect(updates).toBe(2)
     await t.render()
     expect(t.pixel(0.5, 0.5)).toEqual([0, 255, 0, 255])
+    await t.dispose()
+  })
+
+  it("traces why each frame ran and names a planted demand loop", async () => {
+    const [color, setColor] = createSignal("red")
+    const [planted, setPlanted] = createSignal(false)
+    const t = await renderTest(
+      () => (
+        <mesh>
+          <boxGeometry />
+          <meshBasicMaterial color={color()} />
+          <Show when={planted()}>
+            <Planted />
+          </Show>
+        </mesh>
+      ),
+      { frameloop: "demand" },
+    )
+    const why: string[][] = []
+    t.loop.trace((record) => why.push(record.requests.map((q) => describeReason(q.reason))))
+    const reports: WastedFramesReport[] = []
+    watchWastedFrames({
+      loop: t.loop,
+      scene: t.scene,
+      camera: () => t.camera,
+      onReport: (r) => reports.push(r),
+    })
+    t.advance(5)
+    setColor("lime")
+    flush()
+    expect(t.advance(5)).toBe(1)
+    expect(why.at(-1)).toEqual(["<meshBasicMaterial> color"])
+    setPlanted(true)
+    flush()
+    t.advance(240)
+    expect(reports).toHaveLength(1)
+    expect(reports[0]?.keptAwakeBy.map((entry) => entry.callback)).toEqual(["planted counter"])
+    setPlanted(false)
+    flush()
+    // Unmounted, the loop rests again.
+    t.advance(2)
+    expect(t.advance(10)).toBe(0)
+    await t.dispose()
+  })
+
+  it("names an unnamed useFrame by the component that wrote it", async () => {
+    const t = await renderTest(() => <Unnamed />, { frameloop: "demand" })
+    const reports: WastedFramesReport[] = []
+    watchWastedFrames({
+      loop: t.loop,
+      scene: t.scene,
+      camera: () => t.camera,
+      onReport: (r) => reports.push(r),
+    })
+    t.advance(240)
+    expect(reports[0]?.keptAwakeBy[0]?.callback).toMatch(/Unnamed .*render\.test\.tsx/)
     await t.dispose()
   })
 })

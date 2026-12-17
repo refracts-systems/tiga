@@ -11,7 +11,7 @@ import type { WebGPURenderer } from "three/webgpu"
 import { TigaError } from "./errors.ts"
 import type { FrameCallback } from "./frame.ts"
 import type { TigaElement } from "./jsx.ts"
-import type { FrameLoop, SubscribeOptions } from "./loop.ts"
+import { callbackLabel, subscribedHere, type FrameLoop, type SubscribeOptions } from "./loop.ts"
 import type { Dpr, Size, TigaClock, Viewport } from "./state.ts"
 
 // What a scene's components can reach: the scene, its camera, the renderer and
@@ -97,12 +97,21 @@ export function useFrame(
   // an effect, and the loop reads the last value it settled on. Until the
   // first value arrives (an async flag still loading), the callback waits.
   let on = false
+  // Where this useFrame was written, so a trace names a resume as it names the frames it keeps.
+  const site = running && autoInvalidate && given.name === undefined ? subscribedHere() : undefined
   if (running) {
     createEffect(running, (next) => {
       on = next
       // A paused callback asks for nothing, so an idle demand loop would
       // never notice it resume: ask for a frame when it does.
-      if (next && autoInvalidate) state.loop.invalidate()
+      if (next && autoInvalidate) {
+        state.loop.invalidate(
+          1,
+          state.loop.tracing
+            ? { kind: "resume", callback: callbackLabel(given.name, site) }
+            : undefined,
+        )
+      }
     })
   }
   const subscribe: SubscribeOptions = {
