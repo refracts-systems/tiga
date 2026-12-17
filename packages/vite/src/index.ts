@@ -10,6 +10,9 @@ import solid, { type Options as SolidPluginOptions, type SolidOptions } from "@s
 import { DOMElements, MathMLElements, SVGElements } from "@solidjs/web"
 import { TigaError } from "solid-tiga/errors"
 import type { Plugin } from "vite"
+import { lowerT } from "./lower-t.ts"
+
+export { lowerT, type LoweredT } from "./lower-t.ts"
 
 /**
  * DOM, SVG and MathML tag names that are also three.js class names. They
@@ -71,9 +74,22 @@ export function tiga(options: TigaPluginOptions = {}): Plugin[] {
   }
   const { dom: _dom, domTags: _domTags, tigaTags: _tigaTags, ...rest } = options
   const solidOptions = tigaSolidOptions(options)
-  const plugins = solid({ ...rest, solid: solidOptions })
+  const plugins = [lowerTPlugin(), ...solid({ ...rest, solid: solidOptions })]
   if (solidOptions.generate !== "dynamic" || !solidOptions.moduleName) return plugins
   return [...plugins, domHelperImports(solidOptions.moduleName)]
+}
+
+/** Lowers <T is={Import}> to a registered tag before Solid compiles the file. */
+function lowerTPlugin(): Plugin {
+  return {
+    name: "solid-tiga:lower-t",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/\.[jt]sx$/.test(id.split("?")[0] ?? "") || id.includes("/node_modules/"))
+        return undefined
+      return lowerT(code, id.split("?")[0] ?? id)
+    },
+  }
 }
 
 // DOM helpers that @solidjs/compiler (2.0.3, 2.0.4) imports from the

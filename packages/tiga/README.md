@@ -58,8 +58,8 @@ render(() => <mesh />, rootOf(scene))
 
 - A component body runs once. Props are live bindings, so signals do the updating.
 - A `ref` gets Tiga's node: the three object is `node.object`.
-- Classes outside the built-in list need `extend({ OrbitControls })` before you use
-  `<orbitControls />`. Objects you built yourself go in `<primitive object={...} />`, and Tiga never
+- Classes outside the built-in list work through `<T is={OrbitControls} args={[camera, canvas]} />`,
+  typed from the class, or through `extend({ OrbitControls })` and `<orbitControls />`. Objects you built yourself go in `<primitive object={...} />`, and Tiga never
   disposes them.
 - `useLoader`, `useGraph`, `createPortal`, `dispose={null}` and dashed props (`position-x`) work as
   in R3F.

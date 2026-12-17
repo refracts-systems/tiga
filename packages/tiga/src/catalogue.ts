@@ -45,6 +45,56 @@ export const catalogue: {
 
 export type Catalogue = typeof catalogue
 
+// Classes passed to <T is={...}>, by the private tag Tiga gives each one.
+// They stay out of the catalogue, so <T> never adds a JSX tag.
+const byTag = new Map<string, Constructor>()
+const tags = new WeakMap<Constructor, string>()
+// What errors call a <T> tag: `<T is={PointLight}>` instead of its tag.
+const shown = new Map<string, string>()
+
+/** How an error names a tag: `mesh`, or `T is={PointLight}` for a <T> tag. */
+export function tagName(tag: string): string {
+  return shown.get(tag) ?? tag
+}
+
+/**
+ * The tag <T is={Class}> builds with: "T.PointLight", or "T.PointLight#2"
+ * for a second class with the same name. The same class always gets the
+ * same tag.
+ */
+export function tagOf(Class: Constructor): string {
+  if (typeof Class !== "function") throw new TigaError("TIGA_E014", `<T is={${String(Class)}}>`)
+  let tag = tags.get(Class)
+  if (tag !== undefined) return tag
+  const base = `T.${Class.name || "anonymous"}`
+  tag = base
+  for (let n = 2; byTag.has(tag); n++) tag = `${base}#${n}`
+  byTag.set(tag, Class)
+  tags.set(Class, tag)
+  shown.set(tag, `T is={${Class.name || "anonymous"}}`)
+  return tag
+}
+
+/**
+ * For @solid-tiga/vite: bind a tag it compiled `<T is={Class}>` into. The
+ * plugin turns a static `is` into a plain tag, so the element gets one
+ * binding per prop like a catalogue tag, and registers the class here when
+ * the module loads.
+ */
+export function registerTag(tag: string, Class: Constructor, name: string = Class.name): void {
+  if (typeof Class !== "function") throw new TigaError("TIGA_E014", `<T is={${String(Class)}}>`)
+  const known = byTag.get(tag)
+  if (known === Class) return
+  if (known !== undefined) throw new TigaError("TIGA_E014", `${tag} is already ${known.name}`)
+  byTag.set(tag, Class)
+  shown.set(tag, `T is={${name || "anonymous"}}`)
+}
+
+/** The class behind a tag: the catalogue's, or one given to <T is>. */
+export function classOf(tag: string): Constructor | undefined {
+  return (catalogue as Record<string, Constructor | undefined>)[tag] ?? byTag.get(tag)
+}
+
 // oxlint-disable-next-line typescript/no-explicit-any
 type Constructor = new (...args: any[]) => unknown
 
