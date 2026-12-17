@@ -5,6 +5,7 @@ import { createSignal, flush, Loading, onCleanup, Show } from "solid-js"
 import {
   BoxGeometry,
   Mesh,
+  RenderTarget,
   MeshBasicMaterial,
   Scene,
   SphereGeometry,
@@ -195,6 +196,48 @@ describe("watchLeaks()", () => {
     time += 2000
     expect(watcher.check().leaks).toEqual([])
     dispose()
+  })
+
+  it("leaves alone a texture useLoader.preload keeps after its last mesh unmounts", async () => {
+    useLoader.preload(FakeTextureLoader, "wood.png")
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    const t = setup(() => (
+      <Loading>
+        <Textured />
+      </Loading>
+    ))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    flush()
+    const texture = (t.scene.children[0] as Mesh<BufferGeometry, MeshBasicMaterial>).material.map
+    expect(texture?.name).toBe("wood.png")
+    t.watcher.check()
+    await t.hide()
+    t.later(2000)
+    // Still in the cache: preload holds it until useLoader.clear.
+    expect(t.watcher.check().leaks).toEqual([])
+    let disposed = false
+    texture?.addEventListener("dispose", () => (disposed = true))
+    useLoader.clear(FakeTextureLoader, "wood.png")
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(disposed).toBe(true)
+    expect(t.watcher.check().leaks).toEqual([])
+    t.dispose()
+  })
+
+  it("counts a render target's texture freed when the target is disposed", async () => {
+    const target = new RenderTarget(4, 4)
+    const t = setup(() => (
+      <mesh>
+        <meshBasicMaterial map={target.texture} />
+      </mesh>
+    ))
+    t.watcher.check()
+    await t.hide()
+    target.dispose()
+    t.later(2000)
+    expect(t.watcher.check().leaks).toEqual([])
+    t.dispose()
   })
 
   it("waits out a swap and back, and reports only what was left behind", async () => {

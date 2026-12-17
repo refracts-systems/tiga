@@ -328,4 +328,38 @@ describe("renderTest", { timeout: 30_000 }, () => {
     watcher.stop()
     await t.dispose()
   })
+
+  it("frees a <boxGeometry> child on Dawn and reports nothing", async () => {
+    const [shown, setShown] = createSignal(true)
+    let time = 0
+    const t = await renderTest(() => (
+      <Show when={shown()}>
+        <mesh>
+          <boxGeometry />
+          <meshBasicMaterial />
+        </mesh>
+      </Show>
+    ))
+    const watcher = watchLeaks({
+      scene: t.scene,
+      memory: () => t.renderer.info.memory,
+      now: () => time,
+    })
+    t.advance(1)
+    await t.render()
+    const before = t.renderer.info.memory.geometries
+    watcher.check()
+    setShown(false)
+    flush()
+    await Promise.resolve()
+    t.advance(1)
+    await t.render()
+    time += 2000
+    const report = watcher.check()
+    expect(report.leaks).toEqual([])
+    // Tiga disposed it, so three let go of it: the count the planted leak keeps drops here.
+    expect(report.memory?.now.geometries).toBe(before - 1)
+    watcher.stop()
+    await t.dispose()
+  })
 })

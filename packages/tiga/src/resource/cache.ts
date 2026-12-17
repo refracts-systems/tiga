@@ -10,6 +10,8 @@
 // leaves while the load is still pending, the resource is disposed the moment
 // it arrives. A failed load leaves the cache, so the next acquire retries.
 
+import { markRetained } from "../retained.ts"
+
 export interface ResourceHandle<V> {
   readonly key: string
   /** Settles when the load does. Rejects when it fails. */
@@ -90,6 +92,8 @@ export function createResourceCache<V>(options: ResourceCacheOptions<V>): Resour
       (value) => {
         entry.value = value
         entry.settled = true
+        // Held on purpose until its references drop: not a leak while it waits.
+        markRetained(value)
         if (entry.dead) {
           dispose(value)
           stats.disposed++

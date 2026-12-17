@@ -38,7 +38,7 @@ export interface LeakEntry {
   heldBy: string
   /** Held under `<primitive>`: an object you passed in, so yours to dispose. */
   primitive: boolean
-  /** The garbage collector freed the object, but dispose() never ran: three's GPU copy stays. */
+  /** The garbage collector freed the object before dispose() ran, so the renderer's counts never drop for it. */
   collected: boolean
 }
 
@@ -78,7 +78,11 @@ interface Record {
   primitive: boolean
   /** Under dispose={null}: kept on purpose. */
   kept: boolean
+  /** A cache holds it, or a three constructor made it: never a leak, even once collected. */
+  excluded: boolean
   disposed: boolean
+  /** The render target that frees this texture, when it is one's. */
+  target?: Resource | undefined
   lastSeen: number
   reported: boolean
   onDispose: () => void
@@ -157,6 +161,7 @@ export function watchLeaks(options: WatchLeaksOptions): {
         heldBy: holder.describe(part),
         primitive: holder.primitive,
         kept: holder.kept,
+        excluded: false,
         disposed: false,
         lastSeen: time,
         reported: false,
@@ -165,6 +170,14 @@ export function watchLeaks(options: WatchLeaksOptions): {
         },
       }
       resource.addEventListener?.("dispose", fresh.onDispose)
+      // A render target's texture is freed by the target's dispose(), which
+      // fires on the target, not on the texture.
+      fresh.target = (
+        resource as { isRenderTargetTexture?: boolean; renderTarget?: Resource | null }
+      ).isRenderTargetTexture
+        ? ((resource as { renderTarget?: Resource | null }).renderTarget ?? undefined)
+        : undefined
+      fresh.target?.addEventListener?.("dispose", fresh.onDispose)
       record = fresh
       byResource.set(resource, record)
       records.add(record)
@@ -181,6 +194,8 @@ export function watchLeaks(options: WatchLeaksOptions): {
     }
     record.primitive = holder.primitive
     record.kept = holder.kept
+    // Asked while it is alive: once collected, nothing can be asked.
+    record.excluded = isRetained(resource) || isDefault(resource)
     if (kind === "material") {
       // Textures hang off a material's properties: map, normalMap, ...
       for (const [key, property] of Object.entries(resource)) {
@@ -271,17 +286,20 @@ export function watchLeaks(options: WatchLeaksOptions): {
         if (record.disposed) {
           // Freed: forget it. It comes back as a new record if it returns.
           alive?.removeEventListener?.("dispose", record.onDispose)
+          record.target?.removeEventListener?.("dispose", record.onDispose)
           records.delete(record)
           if (alive) byResource.delete(alive)
           continue
         }
+        // A cache may retain it after it was seen: ask again while it is alive.
+        if (alive && (isRetained(alive) || isDefault(alive))) record.excluded = true
         if (!alive) {
-          // Collected without dispose(): three's GPU copy outlives it.
+          // Collected without dispose(): the renderer never heard it go.
           records.delete(record)
-          if (!record.reported && !record.kept) leaks.push(entry(record, true))
+          if (!record.reported && !record.kept && !record.excluded) leaks.push(entry(record, true))
           continue
         }
-        if (record.kept || isRetained(alive) || isDefault(alive)) continue
+        if (record.kept || record.excluded) continue
         if (record.reported || time - record.lastSeen < grace) continue
         record.reported = true
         leaks.push(entry(record, false))
@@ -293,6 +311,7 @@ export function watchLeaks(options: WatchLeaksOptions): {
     stop() {
       for (const record of records) {
         record.ref.deref()?.removeEventListener?.("dispose", record.onDispose)
+        record.target?.removeEventListener?.("dispose", record.onDispose)
       }
       records.clear()
     },

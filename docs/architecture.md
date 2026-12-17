@@ -235,9 +235,10 @@ longer, never fired `dispose` and stayed out past a grace period (a second by de
 swapped back and forth is not a leak) is reported once, with the element and component that last
 held it. It skips what a cache keeps (`useLoader` marks its values), `dispose={null}` subtrees and
 the geometry and material three's constructors make by themselves. It holds resources through
-`WeakRef`s, and a resource collected without `dispose()` is reported too, since three's GPU copy
-outlives it. Component names come from Solid's dev owners, so production builds name the element
-alone. Checks run on a timer, not per frame, because a resting demand loop draws no frames.
+`WeakRef`s, and a resource collected without `dispose()` is reported too, since the renderer's
+counts never drop for it. It knows a resource only after a `check()` saw it reachable, so check
+after mounting, not only after unmounting. It is a dev tool: component names come from Solid's dev
+owners, and three's constructor defaults are only recorded in dev builds. Checks run on a timer, not per frame, because a resting demand loop draws no frames.
 
 **Ordering.** Within a phase, a callback can name itself and list `after` and `before` names.
 Those edges win over `priority`; a name nobody has yet is ignored until a callback takes it, and a

@@ -69,7 +69,7 @@ render(() => <mesh />, rootOf(scene))
   (`<mesh rigidBody="dynamic">`). See [Architecture](https://tiga.rickyraz.com/docs/architecture/).
 - A demand scene that won't stop drawing: `useThree().loop.trace()` says why each frame ran, and
   `watchWastedFrames()` names a `useFrame` that keeps the loop drawing the same picture.
-- `watchLeaks({ scene }).check()` names geometries, materials and textures that left the scene
+- In dev, `watchLeaks({ scene }).check()` names geometries, materials and textures that left the scene
   without `dispose()`, and the element and component that held them.
 - Every error is a `TigaError` with a `TIGA_E###` code and a fix. Look codes up on the
   [errors page](https://tiga.rickyraz.com/docs/errors/).

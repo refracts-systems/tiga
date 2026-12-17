@@ -1,6 +1,5 @@
 import { createEffect, createMemo, onCleanup } from "solid-js"
 import { TigaError } from "../errors.ts"
-import { markRetained } from "../retained.ts"
 import { createResourceCache, type ResourceCache, type ResourceHandle } from "./cache.ts"
 
 // useLoader(GLTFLoader, url): three's loaders behind the ref-counted resource
@@ -123,12 +122,7 @@ function cacheFor<L extends LoaderClass>(
     // The first caller's options configure the class's cache: keep them the
     // same for every useLoader() of one loader class.
     cache = createResourceCache({
-      // Marked as the cache's own, so the leak watcher leaves it alone.
-      load: (url) =>
-        loadWithRetry(Loader, url, options).then((value) => {
-          markRetained(value)
-          return value
-        }),
+      load: (url) => loadWithRetry(Loader, url, options),
       dispose: disposeLoaded,
     })
     caches.set(Loader, cache)
