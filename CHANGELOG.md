@@ -42,7 +42,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 - `<Editor>` from `@solid-tiga/web/editor`: click an object, drag it with three's
   `TransformControls` (W, E, R for move, rotate, scale), and the new `position`, `rotation` or
-  `scale` lands in your source file. The page doesn't remount after a write.
+  `scale` lands in your source file. The page doesn't remount after a write. Ctrl+Z undoes the
+  last write. A write that can't happen puts the object back.
 
 ## 0.1.1 (2026-12-10)
 

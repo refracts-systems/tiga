@@ -21,7 +21,18 @@ function fakeCanvas() {
   const listeners = new Map<string, Listener[]>()
   return {
     style: {},
-    ownerDocument: { pointerLockElement: null },
+    ownerDocument: {
+      pointerLockElement: null,
+      addEventListener(type: string, listener: Listener) {
+        listeners.set(`doc:${type}`, [...(listeners.get(`doc:${type}`) ?? []), listener])
+      },
+      removeEventListener(type: string, listener: Listener) {
+        listeners.set(
+          `doc:${type}`,
+          (listeners.get(`doc:${type}`) ?? []).filter((l) => l !== listener),
+        )
+      },
+    },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
     addEventListener(type: string, listener: Listener) {
       listeners.set(type, [...(listeners.get(type) ?? []), listener])
@@ -37,6 +48,10 @@ function fakeCanvas() {
     setPointerCapture() {},
     releasePointerCapture() {},
     /** A click with no movement, at the middle of the canvas. */
+    key(key: string, ctrlKey = false) {
+      const event = { key, ctrlKey, metaKey: false, shiftKey: false, preventDefault() {} }
+      for (const listener of listeners.get("doc:keydown") ?? []) listener(event)
+    },
     click() {
       const event = { clientX: 50, clientY: 50, pointerId: 1, button: 0, pointerType: "mouse" }
       for (const type of ["pointerdown", "pointerup"]) {
@@ -60,7 +75,15 @@ afterEach(() => {
 function mount(code: (hot: EditorChannel) => TigaElement) {
   const sent: Array<[string, unknown]> = []
   const warnings: string[] = []
-  const hot: EditorChannel = { send: (event, data) => sent.push([event, data]), on() {} }
+  const replies: Array<(data: never) => void> = []
+  const hot: EditorChannel = {
+    send: (event, data) => sent.push([event, data]),
+    on: (_event, listener) => replies.push(listener),
+  }
+  /** The server's answer to a write. */
+  const answer = (data: { source: string; ok?: true; error?: string }) => {
+    for (const reply of replies) reply(data as never)
+  }
   const canvas = fakeCanvas()
   const scene = new Scene()
   const camera = new PerspectiveCamera(50, 1, 0.1, 100)
@@ -91,13 +114,20 @@ function mount(code: (hot: EditorChannel) => TigaElement) {
       | undefined
   )?.controls
   if (!controls) throw new Error("the editor did not connect")
-  return { canvas, controls, sent, warnings }
+  /** A drag from start to end, with `move` changing the object in between. */
+  const dragWith = (move: (object: Mesh) => void) => {
+    controls.dispatchEvent({ type: "dragging-changed", value: true })
+    move(controls.object as Mesh)
+    controls.dispatchEvent({ type: "objectChange" })
+    controls.dispatchEvent({ type: "dragging-changed", value: false })
+  }
+  return { canvas, controls, sent, warnings, answer, dragWith }
 }
 
 const tagged = (line: number) => ({ __tigaSource: `src/a.jsx:${line}:5:0123abcd` })
 
 it("selects the clicked element and writes its position when a drag ends", () => {
-  const { canvas, controls, sent } = mount(() => (
+  const { canvas, controls, sent, dragWith } = mount(() => (
     <group>
       <mesh {...tagged(3)}>
         <boxGeometry />
@@ -105,31 +135,79 @@ it("selects the clicked element and writes its position when a drag ends", () =>
     </group>
   ))
   canvas.click()
-  const mesh = controls.object as Mesh
-  expect(mesh).toBeInstanceOf(Mesh)
-  mesh.position.set(1.234_567, 0, -2)
-  controls.dispatchEvent({ type: "dragging-changed", value: false })
+  expect(controls.object).toBeInstanceOf(Mesh)
+  dragWith((mesh) => mesh.position.set(1.234_567, 0, -2))
   expect(sent).toEqual([
     ["tiga:write", { source: "src/a.jsx:3:5:0123abcd", props: { position: [1.2346, 0, -2] } }],
   ])
 })
 
-it("keeps a scale drag above minScale, so the object stays visible", () => {
-  const { canvas, controls, sent } = mount(() => (
-    <mesh {...tagged(5)}>
+it("stops one scale drag at a tenth of where it began, so the object stays visible", () => {
+  const { canvas, controls, sent, dragWith } = mount(() => (
+    <mesh {...tagged(3)}>
       <boxGeometry />
     </mesh>
   ))
   canvas.click()
   controls.setMode("scale")
-  const mesh = controls.object as Mesh
-  mesh.scale.set(0, -2, 0.5)
-  controls.dispatchEvent({ type: "objectChange" })
-  controls.dispatchEvent({ type: "dragging-changed", value: false })
+  dragWith((mesh) => mesh.scale.set(0, -2, 0.5))
   expect(sent.at(-1)).toEqual([
     "tiga:write",
-    { source: "src/a.jsx:5:5:0123abcd", props: { scale: [0.01, 0.01, 0.5] } },
+    { source: "src/a.jsx:3:5:0123abcd", props: { scale: [0.1, 0.1, 0.5] } },
   ])
+})
+
+it("keeps a dragged object nearer than the camera's far plane", () => {
+  const { canvas, controls, sent, dragWith } = mount(() => (
+    <mesh {...tagged(3)}>
+      <boxGeometry />
+    </mesh>
+  ))
+  canvas.click()
+  // The camera is at z = 5 with far = 100: z = -50 is in sight, z = -500 is not.
+  dragWith((mesh) => {
+    mesh.position.set(0, 0, -50)
+    controls.dispatchEvent({ type: "objectChange" })
+    mesh.position.set(0, 0, -500)
+  })
+  expect(sent.at(-1)).toEqual([
+    "tiga:write",
+    { source: "src/a.jsx:3:5:0123abcd", props: { position: [0, 0, -50] } },
+  ])
+})
+
+it("puts the object back when the server refuses the write", () => {
+  const { canvas, controls, answer, dragWith, warnings } = mount(() => (
+    <mesh {...tagged(3)}>
+      <boxGeometry />
+    </mesh>
+  ))
+  canvas.click()
+  dragWith((mesh) => mesh.position.set(3, 0, 0))
+  answer({ source: "src/a.jsx:3:5:0123abcd", error: "<mesh> position is not a literal" })
+  expect((controls.object as Mesh).position.x).toBe(0)
+  expect(warnings).toEqual(["<mesh> position is not a literal"])
+})
+
+it("undoes the last write with Ctrl+Z, on the page and in the file", () => {
+  const { canvas, controls, sent, answer, dragWith } = mount(() => (
+    <mesh {...tagged(3)}>
+      <boxGeometry />
+    </mesh>
+  ))
+  canvas.click()
+  dragWith((mesh) => mesh.position.set(2, 0, 0))
+  answer({ source: "src/a.jsx:3:5:0123abcd", ok: true })
+  canvas.key("z", true)
+  expect((controls.object as Mesh).position.x).toBe(0)
+  expect(sent.at(-1)).toEqual([
+    "tiga:write",
+    { source: "src/a.jsx:3:5:0123abcd", props: { position: [0, 0, 0] } },
+  ])
+  // Nothing left to undo.
+  answer({ source: "src/a.jsx:3:5:0123abcd", ok: true })
+  canvas.key("z", true)
+  expect(sent).toHaveLength(2)
 })
 
 it("skips an object without a source and selects its tagged parent", () => {
@@ -144,8 +222,8 @@ it("skips an object without a source and selects its tagged parent", () => {
   expect(controls.object?.name).toBe("parent")
 })
 
-it("refuses to write an element that draws more than one object", () => {
-  const { canvas, controls, sent, warnings } = mount(() => (
+it("refuses to write an element that draws more than one object, and puts it back", () => {
+  const { canvas, controls, sent, warnings, dragWith } = mount(() => (
     <For each={[0, 0.001]}>
       {(x) => (
         <mesh {...tagged(9)} position-x={x}>
@@ -155,8 +233,12 @@ it("refuses to write an element that draws more than one object", () => {
     </For>
   ))
   canvas.click()
-  controls.dispatchEvent({ type: "dragging-changed", value: false })
+  const mesh = controls.object as Mesh
+  const before = mesh.scale.x
+  controls.setMode("scale")
+  dragWith((object) => object.scale.set(3, 3, 3))
   expect(sent).toEqual([])
+  expect(mesh.scale.x).toBe(before)
   expect(warnings).toEqual([
     "src/a.jsx:9:5:0123abcd draws 2 objects (a list or a reused component); not written",
   ])
