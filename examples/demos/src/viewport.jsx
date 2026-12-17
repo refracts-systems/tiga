@@ -13,11 +13,21 @@ import { PerspectiveCamera } from "three"
 
 const sameCounts = (a, b) => a.geometries === b.geometries && a.textures === b.textures
 
+/**
+ * Where the shared camera rests between demos. Demos that move it (Orbit)
+ * put it back here when they unmount, instead of wherever it was when they
+ * mounted: the next demo may mount before the last one's cleanup runs.
+ */
+export function homeCamera(camera) {
+  camera.position.set(0, 1.5, 9)
+  camera.up.set(0, 1, 0)
+  camera.lookAt(0, 0, 0)
+}
+
 export function Viewport(props) {
   const [gpu, setGpu] = createSignal({ geometries: 0, textures: 0 }, { equals: sameCounts })
   const camera = new PerspectiveCamera(45, 1, 0.1, 100)
-  camera.position.set(0, 1.5, 9)
-  camera.lookAt(0, 0, 0)
+  homeCamera(camera)
 
   let renderer
   // A demo may pass shadowRadius; three reads it as a uniform, so no recompile.
