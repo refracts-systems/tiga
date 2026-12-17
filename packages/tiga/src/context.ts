@@ -84,19 +84,27 @@ export function useFrame(
 ): void {
   const state = stateFor("useFrame()")
   const given = typeof options === "string" ? { phase: options } : (options ?? {})
-  const subscribe: SubscribeOptions = {
-    ...given,
-    autoInvalidate: given.autoInvalidate ?? (given.phase ?? "update") !== "render",
-  }
-  onCleanup(state.loop.subscribe(callback, subscribe))
+  const autoInvalidate = given.autoInvalidate ?? (given.phase ?? "update") !== "render"
   const running = given.running
-  // A paused callback asks for nothing, so an idle demand loop would never
-  // notice it resume: ask for a frame when it does.
-  if (running && subscribe.autoInvalidate) {
-    createEffect(running, (on) => {
-      if (on) state.loop.invalidate()
+  // The loop reads `running` every frame, outside any tracking scope, where
+  // Solid 2 refuses a pending async value. So the accessor is read here, in
+  // an effect, and the loop reads the last value it settled on. Until the
+  // first value arrives (an async flag still loading), the callback waits.
+  let on = false
+  if (running) {
+    createEffect(running, (next) => {
+      on = next
+      // A paused callback asks for nothing, so an idle demand loop would
+      // never notice it resume: ask for a frame when it does.
+      if (next && autoInvalidate) state.loop.invalidate()
     })
   }
+  const subscribe: SubscribeOptions = {
+    ...given,
+    autoInvalidate,
+    ...(running ? { running: () => on } : {}),
+  }
+  onCleanup(state.loop.subscribe(callback, subscribe))
 }
 
 // Solid 2's useContext() throws its own error when no provider is above the

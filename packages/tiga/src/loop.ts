@@ -36,8 +36,10 @@ export interface SubscribeOptions {
   /** Run before the callbacks with these names. Wins over priority. */
   before?: string | readonly string[]
   /**
-   * Skip the callback while this returns false. Pass a signal's accessor to
-   * pause and resume it. A paused callback asks for no frames.
+   * Skip the callback while this returns false. A paused callback asks for
+   * no frames. useFrame() takes a signal or an async memo here; a raw
+   * subscribe() reads it outside any tracking scope, so give it a plain
+   * function there.
    */
   running?: () => boolean
   /**

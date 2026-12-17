@@ -154,17 +154,21 @@ something changed. The renderer reports when it applies a new prop value, rebuil
 removes a node, and the platform turns that into `loop.invalidate()`. Setting the same value again
 (`[1, 0, 0]` twice) doesn't count, and neither do event handlers or text.
 
-A mounted `useFrame` asks for the next frame after every frame it ran in, so code that moves three
-objects directly keeps drawing. A callback with `running={signal}` asks only while the signal is
-true, and one with `autoInvalidate: false` never asks: then a signal it writes reaches its prop in
-that phase's flush, which asks for the next frame, and the loop stops once the value settles. A
-change made on a three object outside `useFrame`, such as OrbitControls moving the camera on a
-drag, is invisible to Solid, so call `invalidate()` yourself.
+The Solid way to animate is a signal written in `useFrame` with `autoInvalidate: false`. The
+signal reaches its prop in that phase's flush, which asks for the next frame only if the value
+changed, so the loop runs while something moves and stops once it settles.
+
+By default a mounted `useFrame` also asks for the next frame after every frame it ran in. That
+default is for code ported from R3F, which moves three objects directly where Solid can't see it.
+`running` pauses a callback: Tiga reads the accessor in an effect, so a signal and an async memo
+both work, and a pending value counts as paused. A change made on a three object outside
+`useFrame`, such as OrbitControls moving the camera on a drag, is invisible to Solid, so call
+`invalidate()` yourself. On start-up Tiga draws every frame until the scene settles, as a guard
+against GPU resets.
 
 **Ordering.** Within a phase, a callback can name itself and list `after` and `before` names.
 Those edges win over `priority`; a name nobody has yet is ignored until a callback takes it, and a
-cycle throws `TIGA_E020`. On start-up Tiga draws every frame until the scene settles,
-as a guard against GPU resets.
+cycle throws `TIGA_E020`.
 
 ## What Tiga takes from Solid 2's graph
 

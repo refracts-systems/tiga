@@ -17,8 +17,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 - `useFrame` options gain `name`, `after` and `before`, to order callbacks within a phase by
   name instead of by priority numbers. A cycle throws the new `TIGA_E020`.
-- `running`: pass a signal's accessor to pause a callback. Turning it back on wakes a resting
-  demand loop, with no `invalidate()`.
+- `running`: pass a signal or an async memo to pause a callback. A pending value counts as
+  paused, and turning it back on wakes a resting demand loop, with no `invalidate()`.
 - `autoInvalidate`: `true` by default for `useFrame` outside the `render` phase, `false` for
   `loop.subscribe()`.
 
