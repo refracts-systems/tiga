@@ -365,6 +365,9 @@ export function connectMcp(hot: McpChannel): McpPage {
       hidden: !visible(),
     })
   }
+  // This module runs before Vite's client connects, and a send that early is
+  // dropped: say hello again once the socket is up, and after each reconnect.
+  hot.on("vite:ws:connect", hello)
   hello()
   setInterval(hello, mcpHeartbeatMs)
   doc?.addEventListener("visibilitychange", hello)

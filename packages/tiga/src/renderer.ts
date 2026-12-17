@@ -879,7 +879,8 @@ export function componentOf(instance: Instance): string | undefined {
   let owner = instance.createdIn as Record<string, unknown> | null | undefined
   for (let depth = 0; owner && depth < 50; depth++) {
     const name = owner[OWNER_NAME]
-    if (typeof name === "string" && name.startsWith("<")) return name
+    // Components are capitalised; Solid also names owners such as "<provider>".
+    if (typeof name === "string" && /^<[A-Z]/.test(name)) return name
     owner = owner[OWNER_PARENT] as typeof owner
   }
   return undefined
