@@ -113,6 +113,25 @@ import { Editor } from "@solid-tiga/web/editor"
   not written, since one drag would move every copy.
 - Pass `onDragChange` to turn your orbit controls off while a drag runs, and `onError` to show
   a refused write.
+
+Other props come from a panel of your own. `onSelect` gives the selected element first, then the
+parts attached to its object (its material, its geometry), when they are written in a file:
+
+```tsx
+<Editor
+  hot={import.meta.hot}
+  onSelect={async (targets) => {
+    for (const target of targets) {
+      const file = await target.read() // { literals: { color: "orange", roughness: 0.4 }, other: ["map"] }
+    }
+  }}
+  onChange={(node, prop, value) => {}} // a commit, an undo, or a write put back
+>
+```
+
+- `target.preview(prop, value)` shows a value on the page only, for a slider while it moves.
+- `target.commit(prop, value)` shows it and writes it to the file. Ctrl+Z undoes it like a drag.
+- Only a prop `read()` lists in `literals` can be written. One set some other way stays as it is.
 - It works on the dev server only. In a build nothing is tagged, so nothing can be selected.
 
 ## For coding agents: tiga-mcp

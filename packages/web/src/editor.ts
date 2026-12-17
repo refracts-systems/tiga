@@ -12,9 +12,14 @@
 //
 // W, E and R switch between move, rotate and scale. Escape deselects.
 // Ctrl+Z (Cmd+Z) undoes the last write, in the page and in the file.
+//
+// Other props are edited from your own panel: onSelect gives the selected
+// element and its parts (material, geometry), each able to read its literal
+// props from the file and write one back.
 
 import { createComponent, onCleanup } from "solid-js"
 import {
+  applyProps,
   Plugins,
   useFrame,
   useThree,
@@ -35,11 +40,44 @@ export interface EditorChannel {
   off?(event: string, listener: (data: never) => void): void
 }
 
+/** A value the editor writes: a number, a string, a boolean, or a list of numbers. */
+export type EditorValue = number | string | boolean | readonly number[]
+
+/** An element's props as the file writes them. */
+export interface EditorLiterals {
+  /** Props written as literals, as written: `color="orange"` stays "orange". A bare `castShadow` is true. */
+  literals: Record<string, EditorValue>
+  /** Props set some other way (`color={color()}`, a spread as "..."), which the editor leaves alone. */
+  other: string[]
+}
+
+/** One element the selection holds: the selected one, or a part attached to it. */
+export interface EditorTarget {
+  readonly node: PluginNode
+  /** Its literal props as the file holds them now. Call it before commit(). */
+  read(): Promise<EditorLiterals | { error: string }>
+  /** Show `value` on the page only, as a slider moves. */
+  preview(prop: string, value: EditorValue): void
+  /**
+   * Show `value` and write it to the file; Ctrl+Z undoes it. Only a prop
+   * read() listed as a literal can be written: anything else is refused.
+   */
+  commit(prop: string, value: EditorValue): void
+}
+
 export interface EditorProps {
   /** `import.meta.hot`. Without it the editor still moves objects but writes nothing. */
   hot?: EditorChannel | undefined
   /** True while a drag is under way: turn your orbit controls off. */
   onDragChange?: (dragging: boolean) => void
+  /**
+   * The selection changed: the selected element first, then the parts
+   * attached to its object (material, geometry) that are written in a file.
+   * Empty when nothing is selected.
+   */
+  onSelect?: (targets: EditorTarget[]) => void
+  /** The editor showed a new value: a commit, a write put back after an error, an undo. */
+  onChange?: (node: PluginNode, prop: string, value: EditorValue) => void
   /** A write to the source file failed. Logged with console.warn when unset. */
   onError?: (message: string) => void
   children?: TigaElement
@@ -47,23 +85,28 @@ export interface EditorProps {
 
 interface Written {
   source: string
+  id?: number
   ok?: true
   error?: string
 }
 
-type Prop = "position" | "rotation" | "scale"
+type Transform = "position" | "rotation" | "scale"
+const transforms = new Set<string>(["position", "rotation", "scale"])
 
-/** One drag: what it changed, and back to what. Values are exact; writes round them. */
+/** One edit: what it changed, and back to what. Values are exact; writes round them. */
 interface Change {
   node: PluginNode
-  prop: Prop
-  before: number[]
-  after: number[]
+  prop: string
+  before: EditorValue
+  after: EditorValue
   /** Sent by Ctrl+Z: a failure puts `after` back, and success adds no history. */
   undo?: boolean
 }
 
-const propOf: Record<TransformControlsMode, Prop> = {
+/** How long read() waits for the dev server. */
+export const readTimeoutMs = 5000
+
+const propOf: Record<TransformControlsMode, Transform> = {
   translate: "position",
   rotate: "rotation",
   scale: "scale",
@@ -80,14 +123,36 @@ export const minScale = 0.01
 export const minScaleRatio = 0.1
 
 /** One transform prop of `object`, as [x, y, z]. */
-function valueOf(object: Object3D, prop: Prop): number[] {
+function valueOf(object: Object3D, prop: Transform): number[] {
   const { x, y, z } = object[prop]
   return [x, y, z]
 }
 
-function setValue(object: Object3D, prop: Prop, [x = 0, y = 0, z = 0]: readonly number[]): void {
-  if (prop === "rotation") object.rotation.set(x, y, z)
-  else object[prop].set(x, y, z)
+/** Put `value` on `object`: a transform directly, anything else as Tiga applies a prop. */
+function setValue(object: object, prop: string, value: EditorValue): void {
+  if (object instanceof Object3D && transforms.has(prop) && Array.isArray(value)) {
+    const [x = 0, y = 0, z = 0] = value as readonly number[]
+    if (prop === "rotation") object.rotation.set(x, y, z)
+    else object[prop as "position" | "scale"].set(x, y, z)
+    return
+  }
+  applyProps(object, { [prop]: value })
+}
+
+/** `value` as the file gets it: numbers rounded. */
+function written(value: EditorValue): EditorValue {
+  if (typeof value === "number") return round(value)
+  if (Array.isArray(value)) return (value as readonly number[]).map(round)
+  return value
+}
+
+/** Is `part` the material or geometry of `object`? */
+function isPartOf(part: unknown, object: unknown): boolean {
+  if (!part || !object || typeof object !== "object") return false
+  const { material, geometry } = object as { material?: unknown; geometry?: unknown }
+  return (
+    part === geometry || part === material || (Array.isArray(material) && material.includes(part))
+  )
 }
 
 /** How far from the camera a drag may take an object, as a share of camera.far. */
@@ -98,8 +163,18 @@ const scratch2 = new Vector3()
 /** The smallest scale one drag may reach on an axis that started at `start`. */
 const floorOf = (start: number): number => Math.max(minScale, Math.abs(start) * minScaleRatio)
 
-const same = (a: readonly number[], b: readonly number[]): boolean =>
-  a.every((value, index) => round(value) === round(b[index] ?? Number.NaN))
+function same(a: EditorValue, b: EditorValue): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return (
+      a.length === b.length &&
+      (a as readonly number[]).every(
+        (value, index) => round(value) === round(b[index] ?? Number.NaN),
+      )
+    )
+  }
+  if (typeof a === "number" && typeof b === "number") return round(a) === round(b)
+  return a === b
+}
 
 /** Edit the scene inside it in the browser, writing changes back to the source. */
 export function Editor(props: EditorProps): TigaElement {
@@ -138,41 +213,111 @@ export function Editor(props: EditorProps): TigaElement {
     if (node && node.object instanceof Object3D) controls?.attach(node.object)
     else controls?.detach()
     three.invalidate()
+    if (!props.onSelect) return
+    if (!node) {
+      props.onSelect([])
+      return
+    }
+    const parts = [...nodes].filter(
+      (other) => other !== node && other.source && isPartOf(other.object, node.object),
+    )
+    props.onSelect([node, ...parts].map(targetOf))
+  }
+
+  /** Each node's literal values as the file holds them, from read() and the editor's own writes. */
+  const inFile = new WeakMap<PluginNode, Map<string, EditorValue>>()
+  let nextId = 1
+  const reads = new Map<number, (result: EditorLiterals | { error: string }) => void>()
+
+  function read(node: PluginNode): Promise<EditorLiterals | { error: string }> {
+    const source = node.source
+    const hot = props.hot
+    if (!source || !hot) return Promise.resolve({ error: "no hot channel: nothing to read" })
+    const id = nextId++
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        reads.delete(id)
+        resolve({ error: "the dev server did not answer" })
+      }, readTimeoutMs)
+      reads.set(id, (result) => {
+        clearTimeout(timer)
+        if (!("error" in result)) inFile.set(node, new Map(Object.entries(result.literals)))
+        resolve(result)
+      })
+      hot.send("tiga:read", { source, id })
+    })
+  }
+
+  function targetOf(node: PluginNode): EditorTarget {
+    return {
+      node,
+      read: () => read(node),
+      preview(prop, value) {
+        if (node.object && typeof node.object === "object") setValue(node.object, prop, value)
+        node.changed()
+        three.invalidate()
+      },
+      commit(prop, value) {
+        const before = inFile.get(node)?.get(prop)
+        if (before === undefined) {
+          warn(
+            `<${node.tag}> ${prop} is not a literal in the file; read() lists what can be written`,
+          )
+          return
+        }
+        const change: Change = { node, prop, before, after: value }
+        if (refuse(change)) return
+        show(change, value)
+        if (!same(before, value)) send(change, value)
+      },
+    }
+  }
+
+  const onRead = (data: (EditorLiterals | { error: string }) & { id: number }): void => {
+    const { id, ...result } = data
+    const resolve = reads.get(id)
+    reads.delete(id)
+    resolve?.(result as EditorLiterals | { error: string })
   }
 
   /** The drag under way: the node, the prop and its value when the drag began. */
   let drag:
-    | (Omit<Change, "after"> & { scale: [number, number, number]; lastSeen: Vector3 })
+    | {
+        node: PluginNode
+        prop: Transform
+        before: number[]
+        scale: [number, number, number]
+        lastSeen: Vector3
+      }
     | undefined
-  /** Writes sent and not answered yet, by source. */
-  const pending = new Map<string, Change>()
+  /** Writes sent and not answered yet, by request id. */
+  const pending = new Map<number, Change>()
   /** Writes the server made, newest last, for Ctrl+Z. */
   const history: Change[] = []
 
-  /** Put `change.node` back to `value`, on the page only. */
-  function show(change: Change, value: readonly number[]): void {
-    if (!(change.node.object instanceof Object3D)) return
-    setValue(change.node.object, change.prop, value)
+  /** Show `value` on `change.node`, on the page only. */
+  function show(change: Change, value: EditorValue): void {
+    const object = change.node.object
+    if (!object || typeof object !== "object") return
+    setValue(object, change.prop, value)
     change.node.changed()
     three.invalidate()
+    props.onChange?.(change.node, change.prop, value)
   }
 
-  function send(change: Change, value: readonly number[]): void {
+  function send(change: Change, value: EditorValue): void {
     const source = change.node.source
     if (!source || !props.hot) return
-    pending.set(source, change)
-    props.hot.send("tiga:write", { source, props: { [change.prop]: value.map(round) } })
+    const id = nextId++
+    pending.set(id, change)
+    // The file holds it unless the server says otherwise.
+    inFile.get(change.node)?.set(change.prop, value)
+    props.hot.send("tiga:write", { source, id, props: { [change.prop]: written(value) } })
   }
 
-  /** A drag ended: write it, or put the object back if it can't be written. */
-  function finish(): void {
-    const started = drag
-    drag = undefined
-    const object = started?.node.object
-    if (!started?.node.source || !(object instanceof Object3D)) return
-    const change: Change = { ...started, after: valueOf(object, started.prop) }
-    if (same(change.before, change.after)) return
-    const source = started.node.source
+  /** Why `change` can't be written, after putting the page back; undefined if it can. */
+  function refuse(change: Change): string | undefined {
+    const source = change.node.source
     const copies = [...nodes].filter((other) => other.source === source).length
     let refused: string | undefined
     if (copies > 1) {
@@ -184,8 +329,24 @@ export function Editor(props: EditorProps): TigaElement {
       // The page shows only what the file holds.
       show(change, change.before)
       warn(refused)
-      return
     }
+    return refused
+  }
+
+  /** A drag ended: write it, or put the object back if it can't be written. */
+  function finish(): void {
+    const started = drag
+    drag = undefined
+    const object = started?.node.object
+    if (!started?.node.source || !(object instanceof Object3D)) return
+    const change: Change = {
+      node: started.node,
+      prop: started.prop,
+      before: started.before,
+      after: valueOf(object, started.prop),
+    }
+    if (same(change.before, change.after) || refuse(change)) return
+    props.onChange?.(change.node, change.prop, change.after)
     send(change, change.after)
   }
 
@@ -198,12 +359,16 @@ export function Editor(props: EditorProps): TigaElement {
   }
 
   const onWritten = (data: Written): void => {
-    const change = pending.get(data.source)
-    pending.delete(data.source)
+    if (data.id === undefined) return
+    const change = pending.get(data.id)
+    pending.delete(data.id)
+    if (!change) return
     if (data.error) {
       warn(data.error)
-      if (change) show(change, change.undo ? change.after : change.before)
-    } else if (change && !change.undo) history.push(change)
+      const back = change.undo ? change.after : change.before
+      inFile.get(change.node)?.set(change.prop, back)
+      show(change, back)
+    } else if (!change.undo) history.push(change)
   }
 
   function connect(element: HTMLElement): void {
@@ -318,8 +483,12 @@ export function Editor(props: EditorProps): TigaElement {
     { autoInvalidate: false },
   )
   props.hot?.on("tiga:written", onWritten as (data: never) => void)
+  props.hot?.on("tiga:read", onRead as (data: never) => void)
   onCleanup(() => {
     props.hot?.off?.("tiga:written", onWritten as (data: never) => void)
+    props.hot?.off?.("tiga:read", onRead as (data: never) => void)
+    for (const resolve of reads.values()) resolve({ error: "the editor was unmounted" })
+    reads.clear()
     disconnect?.()
     controls?.detach()
     controls?.dispose()
