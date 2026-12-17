@@ -39,6 +39,13 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `watchWastedFrames({ loop, scene, onReport })` finds a demand loop that keeps drawing the same
   picture, such as a `useFrame` that only counts, and names the callback that keeps it awake. A
   `useFrame` that turns a mesh is left alone.
+- `watchLeaks({ scene })`, a dev tool, finds geometries, materials and textures that left the scene without
+  `dispose()`, such as `<mesh geometry={new BoxGeometry()}>` unmounted, and names what last held
+  them: `<mesh> geometry in <Box>`. It skips what Tiga disposes, what `useLoader` keeps,
+  `dispose={null}` subtrees and three's constructor defaults, and marks a `<primitive>`'s insides
+  as yours. Call `check()` on a timer; pass `memory` to see the renderer's counts next to it.
+  `markRetained(value)` tells it a cache of yours holds a resource on purpose;
+  `createResourceCache` and `useLoader` mark what they load.
 - `loop.invalidate(frames, reason)` and `observeRoot(root, listener, trace)` take an optional
   reason, so a platform names its own asks. `observeRootFor(root, loop)` wires both.
 
@@ -66,6 +73,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
   `TransformControls` (W, E, R for move, rotate, scale), and the new `position`, `rotation` or
   `scale` lands in your source file. The page doesn't remount after a write. Ctrl+Z undoes the
   last write. A write that can't happen puts the object back.
+- A resize callback that reports the same size and pixel ratio no longer asks for a frame. A trace
+  names a resize with the old and new size (`resize 812x507@1.25 → 812x523@1.25`), which is how
+  a canvas that grew and shrank with a text panel beside it showed up.
 
 ## 0.1.2 (2026-12-17)
 

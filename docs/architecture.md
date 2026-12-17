@@ -226,6 +226,21 @@ visibility, materials and lights. Equal samples mean wasted frames, and it repor
 that asked for them. It can't see a change it doesn't sample, such as a TSL uniform or a
 texture drawn into, so the report names callbacks and leaves the verdict to you.
 
+**Leaks.** Tiga disposes what it builds, so an unmounted `<boxGeometry>` is freed. What it doesn't
+build stays on the GPU until someone calls `dispose()`: `<mesh geometry={new BoxGeometry()}>`, a
+texture made in a component, a `<primitive>`'s insides. `watchLeaks()` walks what the scene
+reaches on each `check()`: Tiga's element tree and three's children, with geometries, materials,
+their textures, and the scene's background and environment. A resource that was reachable, is no
+longer, never fired `dispose` and stayed out past a grace period (a second by default, so a prop
+swapped back and forth is not a leak) is reported once, with the element and component that last
+held it. It skips what a cache keeps (`useLoader` marks its values), `dispose={null}` subtrees and
+the geometry and material three's constructors make by themselves. It holds resources through
+`WeakRef`s, and a resource collected without `dispose()` is reported too, since the renderer's
+counts never drop for it. While it watches, it also records
+what Tiga inserts or sets as a prop, so something mounted and unmounted between two checks is
+still seen, and a dispose in `onCleanup` (which runs before Tiga removes the node) is heard. It is a dev tool: component names come from Solid's dev
+owners, and three's constructor defaults are only recorded in dev builds. Checks run on a timer, not per frame, because a resting demand loop draws no frames.
+
 **Ordering.** Within a phase, a callback can name itself and list `after` and `before` names.
 Those edges win over `priority`; a name nobody has yet is ignored until a callback takes it, and a
 cycle throws `TIGA_E020`.

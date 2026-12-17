@@ -180,8 +180,9 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   const { canvas, adapter, scene } = options
   const cameraOf =
     typeof options.camera === "function" ? options.camera : () => options.camera as Camera
-  // The camera the last resize fitted.
+  // The camera the last resize fitted, and the size it fitted it to.
   let sized: Camera | undefined
+  let sizedTo = ""
   const loop = options.loop ?? createFrameLoop()
   let renderer: WebGPURenderer | undefined
   let stopped = false
@@ -281,6 +282,13 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   const resize = (): void => {
     const { width, height, dpr } = options.size()
     if (!renderer || width === 0 || height === 0) return
+    // Nothing to fit: a resize callback with the same size asks for no frame.
+    // A layout that shifts back and forth (a scrollbar) otherwise draws forever.
+    const key = `${width}x${height}@${dpr}`
+    if (key === sizedTo && sized === cameraOf()) return
+    // For a trace: what changed, so a resize that keeps coming says why.
+    const from = sizedTo
+    sizedTo = key
     renderer.setPixelRatio(dpr)
     renderer.setSize(width, height, false)
     options.state?.setSize(width, height)
@@ -299,7 +307,15 @@ export function startCanvas(options: StartCanvasOptions): () => void {
         camera.updateProjectionMatrix()
       }
     }
-    loop.invalidate(1, { kind: "invalidate", source: "resize" })
+    loop.invalidate(
+      1,
+      loop.tracing
+        ? {
+            kind: "invalidate",
+            source: from === key ? "resize (camera)" : `resize ${from || "start"} → ${key}`,
+          }
+        : undefined,
+    )
   }
 
   const draw = (): void => {
@@ -398,6 +414,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
       throw new TigaError("TIGA_E009", `three's WebGPURenderer fell back to WebGL on ${name}`)
     }
     renderer = next
+    // A new renderer has no size yet, whatever the last one was fitted to.
+    sizedTo = ""
     // A driver reset (a Windows TDR, say) loses the device and the canvas goes blank.
     next.onDeviceLost = (info) => {
       // "destroyed" is a dispose() or device.destroy(), not the driver.
