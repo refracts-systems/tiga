@@ -14,13 +14,17 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
 
 1. **A component runs once. Signals do the updating.**
    - Wrong: `const [x, setX] = useState(0)` and expecting the component to re-render.
-   - Right: `const [x, setX] = createSignal(0)` and `<mesh position={[x(), 0, 0]} />`. Only that
-     prop's effect re-runs.
+   - Right: `const [x, setX] = createSignal(0)` and `<mesh position={[x(), 0, 0]} />`. No
+     component runs again. Solid's compiler gives each JSX template one effect for all its
+     reactive props, so a write re-reads them all, but only the props whose value changed reach
+     three: `position` gets `set()`, the rest are skipped.
 2. **Animate through signals first; mutate the object when you must.**
    - R3F habit: `setState` in `useFrame` is forbidden, so everything mutates refs.
    - Tiga: `useFrame(({ delta }) => setAngle((a) => a + delta), { autoInvalidate: false })`
      costs one prop write, not a re-render, and the demand loop stops by itself once the value
      stops changing.
+   - Use a signal when something else reads the value too, such as a slider that follows the
+     rotation. A value only the object uses is cheaper as a mutation: no write and no effect.
    - Mutating `mesh.rotation.y` also works: by default a mounted `useFrame` keeps the demand
      loop drawing, settled or not.
 3. **A ref gets the renderer node, not the three object.**
