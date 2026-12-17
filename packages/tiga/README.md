@@ -65,6 +65,8 @@ render(() => <mesh />, rootOf(scene))
   in R3F.
 - For thousands of similar objects, use one `InstancedMesh` and write its matrices in `useFrame`,
   rather than thousands of `<mesh>` elements.
+- `<Plugins use={[...]}>` runs a plugin for every element inside it, with props of its own
+  (`<mesh rigidBody="dynamic">`). See [Architecture](https://tiga.rickyraz.com/docs/architecture/).
 - Every error is a `TigaError` with a `TIGA_E###` code and a fix. Look codes up on the
   [errors page](https://tiga.rickyraz.com/docs/errors/).
 

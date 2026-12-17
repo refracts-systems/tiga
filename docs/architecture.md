@@ -120,6 +120,51 @@ into calls to your handlers. `<Canvas>` and `renderTest()` each create one per s
   `onPointerMissed`.
 - **Flush.** Tiga calls `flush()` before and after each input, just as it does between frame phases.
 
+## Plugins (L1)
+
+A plugin runs for every element inside `<Plugins use={[...]}>`. Physics, selection outlines and
+editor tooling fit here: code that wants a say on every object without a wrapper component around
+each one.
+
+```tsx
+const physics: TigaPlugin = {
+  name: "physics",
+  props: ["rigidBody", "mass"],
+  setup(node) {
+    const body = world.add(node.object)
+    return {
+      prop: (name, value) => body.set(name, value),
+      object: (next) => body.rebind(next),
+      cleanup: () => world.remove(body),
+    }
+  },
+}
+```
+
+- **Scope is a component.** In Solid, a hook in a component body can't put context around that
+  component's own children, so Threlte's `injectPlugin` becomes a provider. Nested `<Plugins>` add
+  to the outer ones.
+- **Read once, at creation.** `createElement` reads the scope and keeps it on the Instance, so a
+  literal prop such as `<mesh rigidBody="dynamic">`, applied before the node has a parent, still
+  reaches its plugin.
+- **Free without plugins.** The renderer counts mounted `<Plugins>`. At 0 it skips every plugin
+  check: mounting 2000 meshes and updating their props cost the same as before plugins existed.
+  One plugin adds about 2 µs per element at mount.
+- **Props a plugin owns** never reach the three object, and never replay onto a new one when
+  `args` change. Each prop has one owner in a scope. Claiming a reserved prop (`args`, `attach`,
+  `dispose`, `ref`, `children`, `object`, event handlers) or a prop another plugin owns throws
+  `TIGA_E021`.
+- **Lifecycle follows the renderer.** `setup` runs once per element, before its props, under the
+  component that created it, outside any effect. `object` fires when `args` rebuild the object or a
+  `<primitive>` gets a new one. `cleanup` runs with disposal, a microtask after removal. A held node
+  inserted again runs `setup` anew and gets its plugin props again.
+- **Demand mode.** A plugin that moves objects outside a prop write calls `node.changed()`, so the
+  loop draws a frame.
+- **Types.** `declare module "solid-tiga" { interface TigaPluginProps { rigidBody?: "dynamic" } }`
+  adds the prop to every element.
+
+Pointer events don't use this API yet. They may move onto it once it has settled.
+
 ## Frame loop (L1)
 
 Each frame runs in phases:

@@ -103,7 +103,7 @@ export type ElementProps<C extends Constructor, I = InstanceType<C>> = (I extend
     dispose?: null
     ref?: (node: RendererNode<I>) => void
     children?: TigaElement
-  }
+  } & TigaPluginProps
 
 /**
  * Attach a child by hand: put `self` into `parent` and return how to take it
@@ -121,7 +121,8 @@ export type PrimitiveProps = EventProps<Object3D> & {
   dispose?: null
   ref?: (node: RendererNode) => void
   children?: TigaElement
-} & Record<string, unknown>
+} & TigaPluginProps &
+  Record<string, unknown>
 
 /**
  * Elements for classes registered with extend(), keyed by class name:
@@ -140,6 +141,16 @@ export type ExtendedElements<T> = {
  */
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 export interface TigaElements {}
+
+/**
+ * Props that plugins add to every element. Empty until a plugin adds to it:
+ *
+ *     declare module "solid-tiga" {
+ *       interface TigaPluginProps { rigidBody?: "dynamic" | "fixed" }
+ *     }
+ */
+// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+export interface TigaPluginProps {}
 
 /** One intrinsic element per constructor in a catalogue object. */
 export type IntrinsicsOf<C> = {

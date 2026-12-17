@@ -193,6 +193,15 @@ Fix: name a path that exists (`position-x`, `material-color`). Mount a child mat
 
 Fix: if you see this error, report a bug — nothing in the 0.1 API should throw it.
 
+## TIGA_E021
+
+**A plugin claims a prop it can't have.** Under `<Plugins use={[...]}>`, each prop a plugin lists in
+`props` belongs to that plugin alone. The message names the plugin and the prop: either Tiga
+reserves it (`args`, `attach`, `dispose`, `ref`, `children`, `object`, event handlers), or
+another plugin in the same scope, an outer `<Plugins>` included, claims it too.
+
+Fix: rename the plugin's prop, or keep only one of the two plugins in that scope.
+
 ## TIGA_E020
 
 **Frame callbacks wait on each other.** `useFrame(fn, { name, after, before })` orders callbacks

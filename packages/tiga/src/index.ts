@@ -22,6 +22,13 @@ export {
 } from "./renderer.ts"
 export { catalogue, extend, registerTag, type Catalogue } from "./catalogue.ts"
 export { T, type TProps } from "./t.ts"
+export {
+  Plugins,
+  type PluginHooks,
+  type PluginNode,
+  type PluginScope,
+  type TigaPlugin,
+} from "./plugins.ts"
 export { errors, TigaError, type ErrorCode, type ErrorInfo } from "./errors.ts"
 export {
   framePhases,
@@ -76,5 +83,6 @@ export type {
   Settable,
   TigaElement,
   TigaElements,
+  TigaPluginProps,
   TigaIntrinsicElements,
 } from "./jsx.ts"

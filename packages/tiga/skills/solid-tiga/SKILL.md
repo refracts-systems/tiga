@@ -132,6 +132,20 @@ return (
   `createSignal({ Class: Mesh })` and `is={kind().Class}`.
 - `extend({ OrbitControls })` still works and gives `<orbitControls>`.
 
+## Plugins
+
+- `<Plugins use={[plugin]}>` runs a `TigaPlugin` for every element inside, nested ones included.
+  Use it for code that touches every object (physics, outlines, tooling) instead of wrapping each
+  element in a component.
+- `setup(node)` runs once per element, before its props, under the component that made it
+  (`useThree()` works). It returns `{ prop, object, cleanup }`. `object` fires when `args`
+  rebuild the three object; `cleanup` runs on disposal, and `setup` runs again if Solid inserts a
+  held node again.
+- Props in `props: [...]` belong to the plugin and never reach three. Declare their types in
+  `interface TigaPluginProps`. A reserved name or a prop two plugins claim throws `TIGA_E021`.
+- After changing an object outside a prop write, call `node.changed()`: the default demand loop
+  draws nothing otherwise.
+
 ## Frames
 
 - `<Canvas>` runs `useFrame` callbacks in phases, with a `flush()` after each. A signal written in
