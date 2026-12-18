@@ -27,6 +27,7 @@ export { catalogue, extend, registerTag, type Catalogue } from "./catalogue.ts"
 export { T, type TProps } from "./t.ts"
 export {
   Plugins,
+  LIST_PROP,
   SOURCE_PROP,
   type PluginHooks,
   type PluginNode,

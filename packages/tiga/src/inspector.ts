@@ -15,7 +15,7 @@
 import type { Object3D } from "three"
 import { tagName } from "./catalogue.ts"
 import { useThree } from "./context.ts"
-import { SOURCE_PROP, type PluginNode, type TigaPlugin } from "./plugins.ts"
+import { LIST_PROP, SOURCE_PROP, type PluginNode, type TigaPlugin } from "./plugins.ts"
 
 /** A value as the inspector shows it: JSON, with three objects by reference. */
 export type InspectorValue =
@@ -443,7 +443,7 @@ export function createInspector(): Inspector {
       if (kind === "object") detail.visible = thing.visible !== false
       const node = nodeOf.get(thing)
       for (const [key, value] of Object.entries(node?.props ?? {})) {
-        if (key === SOURCE_PROP || key === "children") continue
+        if (key === SOURCE_PROP || key === LIST_PROP || key === "children") continue
         const shown = serialize(value)
         if (shown !== undefined) detail.props[key] = shown
       }

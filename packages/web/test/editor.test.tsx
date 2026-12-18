@@ -298,6 +298,29 @@ it("refuses to write an element that draws more than one object, and puts it bac
   expect(warnings).toHaveLength(1)
 })
 
+it("locks an element written inside <For> even while the list holds one", () => {
+  let targets: EditorTarget[] = []
+  const { canvas, controls, warnings } = mount(
+    () => (
+      <For each={[0]}>
+        {() => (
+          <mesh {...tagged(9)} {...{ __tigaList: "<For>" }}>
+            <boxGeometry />
+          </mesh>
+        )}
+      </For>
+    ),
+    undefined,
+    { onSelect: (next) => (targets = next) },
+  )
+  canvas.click()
+  const why =
+    "src/a.jsx:9:5:0123abcd is inside <For>: one edit would change every item; not written"
+  expect(controls.enabled).toBe(false)
+  expect(warnings).toEqual([why])
+  expect(targets[0]?.locked).toBe(why)
+})
+
 it("turns the gizmo back on for an element that can be written", () => {
   const [locked, setLocked] = createSignal(true)
   const { canvas, controls, warnings } = mount(() => (

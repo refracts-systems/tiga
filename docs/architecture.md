@@ -346,7 +346,11 @@ import { Editor } from "@solid-tiga/web/editor"
 - **Tagging.** On the dev server, the first Vite pass adds `__tigaSource="file:line:column:hash"`
   to every Tiga element. It runs before any other pass, and only when the code still equals the
   file on disk, so the position is the one you see in your editor. The renderer keeps the prop
-  for itself, like `attach`, and plugins read it as `node.source`. Builds carry no tags.
+  for itself, like `attach`, and plugins read it as `node.source`. An element inside the
+  callback of `<For>`, `<Index>`, `<Repeat>` or `.map()` also gets `__tigaList="<For>"`
+  (`node.list`): the editor locks it even while the list holds one item. A component used twice
+  can't be seen from one file, so the editor also counts live objects per tag. Builds carry no
+  tags.
 - **Selecting.** `<Editor>` is a plugin. A click raycasts the scene and walks up from the hit to
   the nearest element with a tag, then attaches three's `TransformControls` to it.
 - **Writing.** When a drag ends, the new value goes over Vite's HMR channel, not over HTTP, so

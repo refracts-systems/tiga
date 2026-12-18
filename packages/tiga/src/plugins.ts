@@ -33,6 +33,12 @@ export interface PluginNode {
    */
   readonly source: string | undefined
   /**
+   * The list the element is written in, such as `"<For>"` or `".map()"`: one
+   * line of code that draws an object per item. Added with `source` by
+   * `tiga({ editor: true })` in dev. Undefined outside a list.
+   */
+  readonly list: string | undefined
+  /**
    * The component that wrote the element, such as `"<Box>"`. Solid names
    * owners in dev only, so this is undefined in production.
    */
@@ -86,8 +92,12 @@ export interface PluginScope {
 /** The prop `tiga({ editor: true })` adds to each element in dev: where it is written. */
 export const SOURCE_PROP = "__tigaSource"
 
+/** The prop `tiga({ editor: true })` adds to an element written inside a list callback. */
+export const LIST_PROP = "__tigaList"
+
 const reserved = new Set<string>([
   SOURCE_PROP,
+  LIST_PROP,
   "args",
   "attach",
   "dispose",
