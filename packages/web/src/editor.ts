@@ -343,6 +343,10 @@ export function Editor(props: EditorProps): TigaElement {
   /** Why nothing of `node` can be written, or undefined if it can. */
   function lockOf(node: PluginNode): string | undefined {
     const source = node.source
+    // Written inside a list: one edit would change every item, even while the
+    // list holds one.
+    if (node.list)
+      return `${source} is inside ${node.list}: one edit would change every item; not written`
     const copies = [...nodes].filter((other) => other.source === source).length
     if (copies > 1) {
       return `${source} draws ${copies} objects (a list or a reused component); not written`

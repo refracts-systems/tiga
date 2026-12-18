@@ -15,6 +15,59 @@ import { parseAst } from "vite"
 import { walk, type Node } from "./lower-t.ts"
 
 const SOURCE_PROP = "__tigaSource"
+/** Marks an element written inside a list callback: one edit would change every item. */
+const LIST_PROP = "__tigaList"
+
+/** Solid's components that call their children once per item. */
+const listComponents = new Set(["For", "Index", "Repeat"])
+
+/** Visit each node with its ancestors, innermost last. */
+function walkUp(
+  node: unknown,
+  visit: (node: Node, up: readonly Node[]) => void,
+  up: Node[] = [],
+): void {
+  if (Array.isArray(node)) {
+    for (const item of node) walkUp(item, visit, up)
+    return
+  }
+  if (node === null || typeof node !== "object") return
+  const value = node as Node
+  const typed = typeof value.type === "string"
+  if (typed) visit(value, up)
+  if (typed) up.push(value)
+  for (const key in value) {
+    if (key !== "start" && key !== "end" && key !== "type") walkUp(value[key], visit, up)
+  }
+  if (typed) up.pop()
+}
+
+/**
+ * The list an element is written in, from its ancestors: "<For>" when it sits
+ * in the function a <For>, <Index> or <Repeat> calls per item, ".map()" in the
+ * callback of an array's map. Undefined outside any list.
+ */
+function listOf(up: readonly Node[]): string | undefined {
+  for (let i = up.length - 1; i > 0; i--) {
+    const fn = up[i]!
+    if (fn.type !== "ArrowFunctionExpression" && fn.type !== "FunctionExpression") continue
+    const parent = up[i - 1]!
+    if (parent.type === "JSXExpressionContainer") {
+      const element = up[i - 2]
+      if (element?.type !== "JSXElement") continue
+      const name = tagNameOf(element["openingElement"] as Node)
+      if (name !== undefined && listComponents.has(name)) return `<${name}>`
+    } else if (parent.type === "CallExpression") {
+      const callee = parent["callee"] as Node
+      const property = callee.type === "MemberExpression" ? (callee["property"] as Node) : undefined
+      const method = property?.type === "Identifier" ? (property["name"] as string) : undefined
+      if ((method === "map" || method === "flatMap") && (parent["arguments"] as Node[])[0] === fn) {
+        return `.${method}()`
+      }
+    }
+  }
+  return undefined
+}
 
 /** First 8 hex digits of the file's SHA-1: the version of the file a tag points into. */
 export function contentHash(code: string): string {
@@ -94,7 +147,7 @@ export function tagSources(
   const hash = contentHash(code)
   const out = new MagicString(code)
   let tagged = 0
-  walk(body, (node) => {
+  walkUp(body, (node, up) => {
     if (node.type !== "JSXOpeningElement") return
     const tag = tagNameOf(node)
     if (tag === undefined) return
@@ -102,7 +155,9 @@ export function tagSources(
     if (!intrinsic && tag !== t) return
     const { line, column } = lineColumn(code, node.start)
     const name = node["name"] as Node
-    out.appendLeft(name.end, ` ${SOURCE_PROP}="${file}:${line}:${column}:${hash}"`)
+    const list = listOf(up)
+    const marks = list === undefined ? "" : ` ${LIST_PROP}="${list}"`
+    out.appendLeft(name.end, ` ${SOURCE_PROP}="${file}:${line}:${column}:${hash}"${marks}`)
     tagged++
   })
   if (tagged === 0) return undefined
@@ -374,6 +429,7 @@ export interface EditorWrite {
 /** Props the editor never writes: renderer policy, handlers, and `args` (a rebuild the page wouldn't show). */
 const unwritable = new Set([
   SOURCE_PROP,
+  LIST_PROP,
   "args",
   "attach",
   "children",

@@ -12,6 +12,7 @@ import {
 import { Color, Object3D } from "three"
 import { catalogue, classOf, tagName } from "./catalogue.ts"
 import {
+  LIST_PROP,
   SOURCE_PROP,
   currentScope,
   pluginScopes,
@@ -207,6 +208,10 @@ function setupPlugins(instance: Instance): void {
     get source() {
       const source = instance.props[SOURCE_PROP]
       return typeof source === "string" ? source : undefined
+    },
+    get list() {
+      const list = instance.props[LIST_PROP]
+      return typeof list === "string" ? list : undefined
     },
     get component() {
       return componentOf(instance)
@@ -563,7 +568,7 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
     return
   }
   // attach, dispose={null} and the editor's source tag are renderer policy, not three fields.
-  if (name === "attach" || name === "dispose" || name === SOURCE_PROP) return
+  if (name === "attach" || name === "dispose" || name === SOURCE_PROP || name === LIST_PROP) return
   const object = instance.object
   // A <primitive> before its object arrives: the prop is applied on arrival.
   if (object === undefined) return

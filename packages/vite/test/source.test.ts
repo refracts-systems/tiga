@@ -46,6 +46,35 @@ const A = () => <><div><span /></div><Box /><T /><mesh /></>`
     expect(parseSource(sources(code)[0] ?? "")).toMatchObject({ line: 2, column: 11 })
   })
 
+  test("marks elements written inside a list callback", () => {
+    const code = `const A = () => (
+  <group>
+    <For each={xs()} fallback={<mesh name="none" />}>
+      {(x) => (
+        <mesh>
+          <boxGeometry />
+        </mesh>
+      )}
+    </For>
+    <Index each={ys()}>{(y) => <points />}</Index>
+    {zs.map((z) => <line />)}
+    <mesh onClick={() => setOpen(true)} />
+  </group>
+)`
+    const lists = [
+      ...tag(code).matchAll(/<(\w+) __tigaSource="[^"]+"(?: __tigaList="([^"]+)")?/g),
+    ].map((m) => `${m[1]} ${m[2] ?? "-"}`)
+    expect(lists).toEqual([
+      "group -",
+      "mesh -", // the fallback shows once
+      "mesh <For>",
+      "boxGeometry <For>",
+      "points <Index>",
+      "line .map()",
+      "mesh -", // a handler is not a list
+    ])
+  })
+
   test("returns nothing for a file without Tiga elements", () => {
     expect(tagSources(`const a = <div />`, "/a.jsx", "a.jsx", dom)).toBeUndefined()
   })

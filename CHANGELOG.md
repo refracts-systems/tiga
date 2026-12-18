@@ -4,6 +4,15 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased
 
+### @solid-tiga/vite
+
+- `editor: true` also marks each element written inside `<For>`, `<Index>`, `<Repeat>` or a
+  `.map()` callback (`__tigaList`, read as `node.list` by plugins).
+
+### solid-tiga
+
+- `PluginNode.list`: the list an element is written in, such as `"<For>"`.
+
 ### @solid-tiga/web
 
 - The editor's W, E and R keys did nothing with Caps Lock on or Shift held: they now switch
@@ -11,6 +20,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - The editor's gizmo can't be dragged on a locked element (one inside `<For>`, or in a component
   used twice), and `onError` says why once, on select. Before, the drag ran, snapped back when
   you let go, and repeated the message after every drag.
+- The editor locks an element written inside a list even while the list holds one item. Before,
+  dragging it wrote to the line every item shares.
 
 ## 0.2.0-beta.1 (2026-12-18)
 
