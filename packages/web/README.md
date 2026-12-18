@@ -49,6 +49,9 @@ These follow React Three Fiber:
   changed, or a `useFrame` is mounted and running. After changing a three object anywhere else,
   call `useThree().invalidate()`, or `invalidateOn(controls)` for controls. The cases Tiga can't see are listed in
   [docs/r3f-port.md](../../docs/r3f-port.md#demand-mode-what-tiga-cant-see).
+- The children sit in a `<Loading>` boundary, as R3F wraps them in `<Suspense>`: a model loading
+  in the scene never holds the page around the canvas. `loading={<mesh />}` is shown in the scene
+  until the first files land.
 - `onCreated({ renderer, scene, camera, backend })` runs once the renderer is ready.
 - `onPointerMissed` fires when a click hits nothing.
 

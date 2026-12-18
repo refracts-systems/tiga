@@ -6,6 +6,13 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### Breaking
 
+- `<Canvas>` wraps its children in `<Loading>`, as R3F wraps them in `<Suspense>`; `renderTest()`
+  does the same. Before, a model loading in the scene with no `<Loading>` around it deferred the
+  mount of the whole app root (Solid's `ASYNC_OUTSIDE_LOADING_BOUNDARY`): the page around the
+  canvas, and the canvas element itself, stayed empty until the file landed. A DOM `<Loading>`
+  around `<Canvas>` no longer sees the scene's files, so its fallback stops showing: pass
+  `<Canvas loading={...}>` for a fallback in the scene, or set a signal from the scene once the
+  model lands and show a DOM overlay until then.
 - `<Canvas>` defaults to `frameloop="demand"`. A still scene stops drawing. A mounted `useFrame`
   keeps the loop drawing, so `mesh.rotation.y += delta` inside it works as before. Set
   `frameloop="always"` to keep the old behaviour. `renderTest()` still defaults to `"always"`.

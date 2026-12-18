@@ -213,6 +213,34 @@ describe("renderTest", { timeout: 30_000 }, () => {
     await t.dispose()
   })
 
+  it("shows a loading box with no <Loading> of its own, as <Canvas> does", async () => {
+    const cache = createResourceCache<Texture>({
+      load: () => new Promise((resolve) => setTimeout(() => resolve(solidTexture(0, 0, 255)), 20)),
+    })
+    function Box() {
+      const map = useResource(cache, () => "blue")
+      return (
+        <mesh name="box">
+          <boxGeometry args={[2, 2, 2]} />
+          <meshBasicMaterial map={map()} />
+        </mesh>
+      )
+    }
+    const t = await renderTest(() => (
+      <>
+        <group name="floor" />
+        <Box />
+      </>
+    ))
+    expect(t.scene.children.map((child) => child.name)).toEqual([])
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    flush()
+    expect(t.scene.children.map((child) => child.name)).toEqual(["floor", "box"])
+    await t.render()
+    expect(t.pixel(0.5, 0.5)).toEqual(blue)
+    await t.dispose()
+  })
+
   it("runs only the frames a change asked for in demand mode", async () => {
     const [selected, setSelected] = createSignal(false)
     let updates = 0

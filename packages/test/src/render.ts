@@ -1,4 +1,4 @@
-import { flush } from "solid-js"
+import { createComponent, flush, Loading } from "solid-js"
 import {
   createEvents,
   createFrameLoop,
@@ -215,7 +215,19 @@ export async function renderTest(
 
   const root = rootOf(scene)
   observeRootFor(root, loop)
-  const unmount = render(withTiga(tiga.state, code), root)
+  // Children sit in a <Loading>, as in <Canvas>, so a test sees what the app does.
+  const unmount = render(
+    withTiga(
+      tiga.state,
+      () =>
+        createComponent(Loading, {
+          get children() {
+            return code()
+          },
+        }) as unknown as TigaElement,
+    ),
+    root,
+  )
   flush()
 
   return {

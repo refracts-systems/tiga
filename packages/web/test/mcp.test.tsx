@@ -156,7 +156,7 @@ describe("tiga-mcp page", () => {
     let stop!: () => void
     const { loop } = mountCanvas(page, () => {
       three = useThree()
-      stop = invalidateOn(controls as never)
+      stop = invalidateOn(controls)
       return null
     })
     tick = () => {

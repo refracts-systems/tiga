@@ -53,7 +53,7 @@ describe("invalidateOn", () => {
     const target = controls()
     const [shown, setShown] = createSignal(true)
     function Controls() {
-      invalidateOn(target as never)
+      invalidateOn(target)
       return null
     }
     const { loop, reasons } = mount(() => (
@@ -76,7 +76,7 @@ describe("invalidateOn", () => {
   it("works in a ref, with another event and a source name", () => {
     const target = controls()
     const { loop, reasons } = mount(() => (
-      <group ref={() => invalidateOn(target as never, "end", "orbit")} />
+      <group ref={() => invalidateOn(target, "end", "orbit")} />
     ))
     target.dispatchEvent({ type: "change" })
     expect(loop.pending).toBe(0)
@@ -86,6 +86,6 @@ describe("invalidateOn", () => {
   })
 
   it("throws TIGA_E011 outside a <Canvas>", () => {
-    expect(() => invalidateOn(controls() as never)).toThrow(/TIGA_E011/)
+    expect(() => invalidateOn(controls())).toThrow(/TIGA_E011/)
   })
 })
