@@ -1,16 +1,19 @@
 import { createSignal, flush } from "solid-js"
-import { BoxGeometry, PerspectiveCamera, Scene } from "three"
+import { BoxGeometry, EventDispatcher, PerspectiveCamera, Scene } from "three"
 import { afterEach, describe, expect, it } from "vitest"
 import {
   createFrameLoop,
   createTigaState,
+  invalidateOn,
   observeRootFor,
   render,
   rootOf,
   setDevtoolsHook,
   withDevtools,
+  useThree,
   withTiga,
   type TigaElement,
+  type TigaState,
 } from "solid-tiga"
 import { connectMcp, createMcpPage, type McpPage } from "@solid-tiga/web/mcp"
 
@@ -115,6 +118,62 @@ describe("tiga-mcp page", () => {
     expect(busy).toContain("1× invalidate() for test")
     tick = undefined
     expect(await page.answer("frame_trace", { ms: 100 })).toContain("demand loop is resting")
+  })
+
+  it("counts frames drawn in always mode apart from frames nobody asked for", async () => {
+    let tick: (() => void) | undefined
+    const page = createMcpPage({
+      wait: () => {
+        tick?.()
+        return Promise.resolve()
+      },
+    })
+    const { loop } = mountCanvas(page, () => <Box name="box" />)
+    // A demo canvas that starts in "always", then a scene that wants "demand".
+    loop.mode = "always"
+    loop.tick(0, () => {})
+    tick = () => {
+      loop.tick(16, () => {})
+      loop.tick(32, () => {})
+      loop.mode = "demand"
+      loop.tick(48, () => {})
+    }
+    const trace = await page.answer("frame_trace", { ms: 100 })
+    expect(trace).toContain('2 frames drawn because frameloop was "always"')
+    expect(trace).not.toMatch(/\d+ frames nobody asked for/)
+  })
+
+  it("names the caller of invalidate({ source }) and of invalidateOn()", async () => {
+    let tick: (() => void) | undefined
+    const page = createMcpPage({
+      wait: () => {
+        tick?.()
+        return Promise.resolve()
+      },
+    })
+    const controls = new EventDispatcher<{ change: object }>()
+    let three!: TigaState
+    let stop!: () => void
+    const { loop } = mountCanvas(page, () => {
+      three = useThree()
+      stop = invalidateOn(controls as never)
+      return null
+    })
+    tick = () => {
+      three.invalidate({ source: "orbit" })
+      loop.tick(16, () => {})
+      controls.dispatchEvent({ type: "change" })
+      loop.tick(32, () => {})
+    }
+    const trace = await page.answer("frame_trace", { ms: 100 })
+    expect(trace).toContain("1× invalidate() for orbit")
+    expect(trace).toContain("1× invalidate() for EventDispatcher change")
+    stop()
+    tick = () => {
+      controls.dispatchEvent({ type: "change" })
+      loop.tick(48, () => {})
+    }
+    expect(await page.answer("frame_trace", { ms: 100 })).not.toContain("EventDispatcher change")
   })
 
   it("says a hidden tab runs no frames", async () => {

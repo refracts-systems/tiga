@@ -211,8 +211,10 @@ useFrame(({ delta }) => setAngle((a) => Math.min(a + delta, target())), {
 useFrame(({ delta }) => setAngle((a) => a + delta), { running: spin })
 ```
 
-- `autoInvalidate: false` is also right for a frame counter, and for `controls.update()` when the
-  controls' `change` listener calls `invalidate()`; otherwise demand mode never rests.
+- `autoInvalidate: false` is also right for a frame counter, and for `controls.update()` next to
+  `invalidateOn(controls)`, which asks for a frame on each `"change"` and stops on unmount;
+  otherwise demand mode never rests. Name your own `invalidate({ source: "socket" })` calls so
+  `frame_trace` can tell them apart.
 - When a demand scene won't rest, ask the loop why instead of guessing:
 
 ```jsx

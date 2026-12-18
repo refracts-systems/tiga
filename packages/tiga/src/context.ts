@@ -2,6 +2,7 @@ import {
   createComponent,
   createContext,
   createEffect,
+  getOwner,
   onCleanup,
   runWithOwner,
   useContext,
@@ -13,7 +14,13 @@ import { detachedOwner } from "./detached.ts"
 import { TigaError } from "./errors.ts"
 import type { FrameCallback } from "./frame.ts"
 import type { TigaElement } from "./jsx.ts"
-import { callbackLabel, subscribedHere, type FrameLoop, type SubscribeOptions } from "./loop.ts"
+import {
+  callbackLabel,
+  subscribedHere,
+  type FrameLoop,
+  type InvalidateOptions,
+  type SubscribeOptions,
+} from "./loop.ts"
 import type { Dpr, Size, TigaClock, Viewport } from "./state.ts"
 
 // What a scene's components can reach: the scene, its camera, the renderer and
@@ -36,8 +43,9 @@ export interface TigaState {
    * Ask for a frame in `frameloop="demand"` (the same as loop.invalidate()).
    * Prop changes ask on their own; call it after changing a three object
    * directly, such as `mesh.rotation.y += delta` or an OrbitControls "change".
+   * Pass `{ source: "orbit" }` to name the caller in frame traces.
    */
-  invalidate(frames?: number): void
+  invalidate(frames?: number | InvalidateOptions): void
   /**
    * The surface in CSS pixels. An accessor, so it survives destructuring:
    * `const { size } = useThree()`, then `size().width` in JSX or a memo.
@@ -67,6 +75,34 @@ export function withTiga(state: TigaState, code: () => TigaElement): () => TigaE
         return code()
       },
     }) as unknown as TigaElement
+}
+
+/** Something three objects use to send events: controls, a texture, a mixer. */
+export interface EventTarget3 {
+  addEventListener(type: string, listener: () => void): void
+  removeEventListener(type: string, listener: () => void): void
+}
+
+/**
+ * Ask for a frame each time `target` sends `type` (default `"change"`), for
+ * things that move the scene without a prop: OrbitControls, TransformControls.
+ * Traces name it `invalidate() for OrbitControls change`. Call it while
+ * setting up a component or in a ref, inside <Canvas>. In a component it stops
+ * when the component unmounts; it also returns a function that stops it.
+ */
+export function invalidateOn(target: EventTarget3, type = "change", source?: string): () => void {
+  const state = stateFor("invalidateOn()")
+  const name = source ?? `${target.constructor?.name ?? "object"} ${type}`
+  const listener = (): void => state.invalidate({ source: name })
+  target.addEventListener(type, listener)
+  let stopped = false
+  const stop = (): void => {
+    if (stopped) return
+    stopped = true
+    target.removeEventListener(type, listener)
+  }
+  if (getOwner()) onCleanup(stop)
+  return stop
 }
 
 /** The scene, camera, renderer and frame loop of the enclosing <Canvas>. */

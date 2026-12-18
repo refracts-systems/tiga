@@ -15,6 +15,11 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### solid-tiga
 
+- `invalidateOn(target, type = "change")` asks for a frame each time controls (or any three
+  event dispatcher) send the event, and stops when the component unmounts. Traces name it
+  `invalidate() for OrbitControls change`.
+- `invalidate({ source: "socket" })` names the caller in frame traces; `invalidate(n)` still asks
+  for n frames.
 - `createEvents` takes `onHandled`, called after an input that ran at least one handler.
 - A `ref` that reads data still loading (`gltf().scene` from `useLoader`) no longer locks the
   page. Solid made the component again on every read, back to back, so the file never arrived and
@@ -93,6 +98,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### @solid-tiga/web
 
+- tiga-mcp's `frame_trace` counts frames drawn while the canvas was in `frameloop="always"`
+  apart from frames nobody asked for, so a canvas that switched to demand mid-trace reads right.
+  The editor's frames are named `invalidate() for editor`.
 - A pointer handler that ran asks for a frame, so `event.object.rotation.y += 0.5` in `onClick`
   shows up in a demand canvas without `invalidate()`. Traces name it `invalidate() for event
   handler`. `renderTest()` does the same.

@@ -83,7 +83,7 @@ function portalState(parent: TigaState, scene: Scene): TigaState {
       return parent.backend
     },
     loop: parent.loop,
-    invalidate: (frames) => parent.invalidate(frames),
+    invalidate: (arg) => parent.invalidate(arg),
     size: parent.size,
     viewport: parent.viewport,
     pointer: parent.pointer,

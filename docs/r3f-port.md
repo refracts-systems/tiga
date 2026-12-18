@@ -41,14 +41,15 @@ changes the picture needs `useThree().invalidate()`, or the canvas shows the old
 
 These came up porting a product viewer written with R3F habits (the Viewer demo):
 
-| Habit                                                    | In a demand canvas                                                                                      | Do this                                                                                                                      |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `useFrame(() => controls.update())` for OrbitControls    | keeps the loop drawing every frame for as long as it is mounted                                         | `useFrame(() => controls.update(), { autoInvalidate: false })` and `controls.addEventListener("change", () => invalidate())` |
-| `new TextureLoader().load(url)` in a component           | a canvas redraws for its first two seconds; an image that lands later stays plain until something moves | `useLoader(TextureLoader, url)`, or call `invalidate()` in the loader's `onLoad`                                             |
-| a TSL `time` node, or any shader that animates by itself | it only moves in frames that are drawn: still while nothing else changes                                | `frameloop="always"` for that canvas, or a `useFrame` (it keeps the loop drawing) while the effect runs                      |
-| a model under `<Canvas>` with no `<Suspense>`            | R3F wraps the scene in Suspense; Tiga doesn't, so the canvas waits for every file                       | wrap the component that calls `useLoader` in `<Loading>`                                                                     |
-| a timer, a socket or a worker that moves three objects   | Tiga sees no prop change                                                                                | call `invalidate()` after the change, or write a signal the JSX reads                                                        |
+| Habit                                                    | In a demand canvas                                                                                      | Do this                                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `useFrame(() => controls.update())` for OrbitControls    | keeps the loop drawing every frame for as long as it is mounted                                         | `useFrame(() => controls.update(), { autoInvalidate: false })` and `invalidateOn(controls)` (a frame on each `"change"`) |
+| `new TextureLoader().load(url)` in a component           | a canvas redraws for its first two seconds; an image that lands later stays plain until something moves | `useLoader(TextureLoader, url)`, or call `invalidate()` in the loader's `onLoad`                                         |
+| a TSL `time` node, or any shader that animates by itself | it only moves in frames that are drawn: still while nothing else changes                                | `frameloop="always"` for that canvas, or a `useFrame` (it keeps the loop drawing) while the effect runs                  |
+| a model under `<Canvas>` with no `<Suspense>`            | R3F wraps the scene in Suspense; Tiga doesn't, so the canvas waits for every file                       | wrap the component that calls `useLoader` in `<Loading>`                                                                 |
+| a timer, a socket or a worker that moves three objects   | Tiga sees no prop change                                                                                | call `invalidate()` after the change, or write a signal the JSX reads                                                    |
 
 Event handlers that turn an object directly (`event.object.rotation.y += 0.5`) need nothing:
 a handler that ran asks for a frame. To see what asked for each frame, or what keeps a canvas
-awake, call tiga-mcp's `frame_trace`.
+awake, call tiga-mcp's `frame_trace`. Give your own calls a name, `invalidate({ source: "orbit" })`,
+so the trace can tell them apart.
