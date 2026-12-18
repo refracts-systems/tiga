@@ -8,6 +8,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 - The editor's W, E and R keys did nothing with Caps Lock on or Shift held: they now switch
   modes either way, and a shortcut with Ctrl, Cmd or Alt is left to the browser.
+- The editor's gizmo can't be dragged on a locked element (one inside `<For>`, or in a component
+  used twice), and `onError` says why once, on select. Before, the drag ran, snapped back when
+  you let go, and repeated the message after every drag.
 
 ## 0.2.0-beta.1 (2026-12-18)
 

@@ -222,9 +222,15 @@ export function Editor(props: EditorProps): TigaElement {
   }
 
   function select(node: PluginNode | undefined): void {
+    const again = node === selected
     selected = node
     if (node && node.object instanceof Object3D) controls?.attach(node.object)
     else controls?.detach()
+    // A locked element shows the gizmo but can't be dragged: one drag would
+    // move every copy. Say why once, on select, instead of after each drag.
+    const locked = node ? lockOf(node) : undefined
+    if (controls) controls.enabled = locked === undefined
+    if (locked && !again) warn(locked)
     three.invalidate({ source: "editor" })
     if (!props.onSelect) return
     if (!node) {
