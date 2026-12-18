@@ -137,6 +137,31 @@ export interface StartCanvasOptions {
 
 const noop = (): void => {}
 
+/**
+ * Call `listener` when window.devicePixelRatio changes: browser zoom, or the
+ * window moved to a screen with another ratio. A move between screens with
+ * the same CSS size fires no resize, so without this the canvas stays at the
+ * old ratio, blurry or oversized.
+ */
+export function watchDeviceDpr(listener: () => void): () => void {
+  const media = globalThis.matchMedia as typeof globalThis.matchMedia | undefined
+  if (typeof media !== "function") return noop
+  let query: MediaQueryList | undefined
+  const stop = (): void => query?.removeEventListener("change", changed)
+  // A query matches one ratio; when it stops matching, watch the new one.
+  const listen = (): void => {
+    query = media(`(resolution: ${globalThis.devicePixelRatio ?? 1}dppx)`)
+    query.addEventListener("change", changed)
+  }
+  function changed(): void {
+    stop()
+    listen()
+    listener()
+  }
+  listen()
+  return stop
+}
+
 // A start counts as running at a page exit when it ran this many frames and
 // the last one ended this recently. A GPU hang stalls frames within one or two.
 const healthyFrames = 10
@@ -244,6 +269,12 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     pointer: options.state?.state.pointer,
     capturePointer: adapter.capturePointer?.bind(adapter),
     releasePointer: adapter.releasePointer?.bind(adapter),
+    // A handler may move an object directly, which no prop sees.
+    onHandled: () =>
+      loop.invalidate(
+        1,
+        loop.tracing ? { kind: "invalidate", source: "event handler" } : undefined,
+      ),
   })
   const stopDpr = options.state?.onDpr(() => resize()) ?? noop
   // A page that leaves while its frames still run did not hang: a hung GPU
@@ -548,7 +579,11 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
   }
   onSettled(() => {
     begin()
-    return () => stopStart()
+    const stopDeviceDpr = watchDeviceDpr(() => settings.deviceDprChanged())
+    return () => {
+      stopDeviceDpr()
+      stopStart()
+    }
   })
 
   // <Errored>'s reset() runs this again on the same canvas, with the failure

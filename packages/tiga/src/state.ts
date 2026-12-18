@@ -2,7 +2,7 @@ import { createSignal } from "solid-js"
 import { Vector2, Vector3, type Camera, type Scene } from "three"
 import type { WebGPURenderer } from "three/webgpu"
 import type { TigaState } from "./context.ts"
-import type { FrameLoop } from "./loop.ts"
+import { invalidateArgs, type FrameLoop } from "./loop.ts"
 
 // The state useThree() returns, built in one place for every platform:
 // <Canvas>, renderTest() and, later, NativeScript. Size, viewport and dpr are
@@ -165,7 +165,7 @@ export function createTigaState(options: TigaStateOptions): TigaStateController 
         ? "webgpu"
         : "webgl2"
     },
-    invalidate: (frames) => loop.invalidate(frames),
+    invalidate: (arg) => loop.invalidate(...invalidateArgs(arg)),
     size,
     viewport: () => getCurrentViewport(camera(), size(), dpr()),
     pointer: new Vector2(),

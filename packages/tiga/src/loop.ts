@@ -48,6 +48,25 @@ export interface FrameRequest {
   inFrame: boolean
 }
 
+/** Options for `invalidate()`. */
+export interface InvalidateOptions {
+  /** Frames to ask for. Default 1. */
+  frames?: number
+  /** Names the caller in frame traces: `invalidate() for orbit`. */
+  source?: string
+}
+
+/** Turn `invalidate()`'s argument into the loop's frames and reason. */
+export function invalidateArgs(
+  arg: number | InvalidateOptions | undefined,
+): [frames: number | undefined, reason: FrameRequestReason | undefined] {
+  if (arg === undefined || typeof arg === "number") return [arg, undefined]
+  return [
+    arg.frames,
+    arg.source === undefined ? undefined : { kind: "invalidate", source: arg.source },
+  ]
+}
+
 /** What `trace()` reports after each frame: the asks that led to it. */
 export interface FrameRecord {
   /** The frame's number, as `state.frame` was while it ran. */

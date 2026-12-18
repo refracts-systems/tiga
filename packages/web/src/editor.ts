@@ -225,7 +225,7 @@ export function Editor(props: EditorProps): TigaElement {
     selected = node
     if (node && node.object instanceof Object3D) controls?.attach(node.object)
     else controls?.detach()
-    three.invalidate()
+    three.invalidate({ source: "editor" })
     if (!props.onSelect) return
     if (!node) {
       if (shown.length === 0) return
@@ -274,7 +274,7 @@ export function Editor(props: EditorProps): TigaElement {
       preview(prop, value) {
         if (node.object && typeof node.object === "object") setValue(node.object, prop, value)
         node.changed()
-        three.invalidate()
+        three.invalidate({ source: "editor" })
       },
       commit(prop, value) {
         const before = inFile.get(node)?.get(prop)
@@ -320,7 +320,7 @@ export function Editor(props: EditorProps): TigaElement {
     if (!object || typeof object !== "object") return
     setValue(object, change.prop, value)
     change.node.changed()
-    three.invalidate()
+    three.invalidate({ source: "editor" })
     props.onChange?.(change.node, change.prop, value)
   }
 
@@ -403,7 +403,7 @@ export function Editor(props: EditorProps): TigaElement {
     three.scene.add(helper)
     made.addEventListener("change", () => {
       selected?.changed()
-      three.invalidate()
+      three.invalidate({ source: "editor" })
     })
     made.addEventListener("objectChange", () => {
       const object = made.object
@@ -478,7 +478,7 @@ export function Editor(props: EditorProps): TigaElement {
       if (mode) made.setMode(mode)
       else if (event.key === "Escape") select(undefined)
       else return
-      three.invalidate()
+      three.invalidate({ source: "editor" })
     }
     element.addEventListener("pointerdown", onDown)
     element.addEventListener("pointerup", onUp)
@@ -502,7 +502,7 @@ export function Editor(props: EditorProps): TigaElement {
       if (!controls && element) connect(element)
       if (controls && controls.camera !== three.camera) {
         controls.camera = three.camera
-        three.invalidate()
+        three.invalidate({ source: "editor" })
       }
     },
     { autoInvalidate: false },

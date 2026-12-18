@@ -31,6 +31,10 @@ Every name below is a `solid-tiga` export unless noted; `<Canvas>` is in `@solid
    - Wrong: `ref={(mesh) => mesh.rotation.set(0, 1, 0)}`
    - Right: `ref={(node) => (mesh = node.object)}`, or keep `node` and read `node.object` when
      `args` can change (see `args` below).
+   - A ref may read loaded data (`ref={(node) => use(gltf().scene)}`). If the data is still
+     loading, Tiga runs the ref again once it lands, as R3F runs refs after Suspense. The ref runs
+     with no owner: `useThree()` works there, other contexts and `onCleanup` do not (register
+     cleanup in the component body).
 4. **Many similar objects are a batch, not N `<mesh>` prop bindings.**
    - Per-object JSX (`<For>{() => <mesh position={[x(),0,0]} />}</For>`) is one Solid effect per
      dynamic prop per element. That is right for individual objects and wasteful for thousands
@@ -183,7 +187,9 @@ return (
 - `<Canvas>` runs `useFrame` callbacks in phases, with a `flush()` after each. A signal written in
   `update` reaches three before `late` runs; there is no frame of lag.
 - `frameloop="demand"` (default) runs a frame when a prop changed, a node came or went, the
-  canvas resized, or a mounted `useFrame` is running. For the first two seconds after the canvas
+  canvas resized, a pointer handler ran, the device pixel ratio changed, or a mounted `useFrame`
+  is running. It can't see `new TextureLoader().load()` landing (use `useLoader`), a TSL `time`
+  node (use `"always"` or a `useFrame`), or a timer moving objects (call `invalidate()`). For the first two seconds after the canvas
   starts it also redraws every frame, without running `useFrame`. `frameloop="always"` runs every
   display frame.
 - The Solid way: write signals in `useFrame` and pass `autoInvalidate: false`. A signal that
@@ -205,8 +211,10 @@ useFrame(({ delta }) => setAngle((a) => Math.min(a + delta, target())), {
 useFrame(({ delta }) => setAngle((a) => a + delta), { running: spin })
 ```
 
-- `autoInvalidate: false` is also right for a frame counter, and for `controls.update()` when the
-  controls' `change` listener calls `invalidate()`; otherwise demand mode never rests.
+- `autoInvalidate: false` is also right for a frame counter, and for `controls.update()` next to
+  `invalidateOn(controls)`, which asks for a frame on each `"change"` and stops on unmount;
+  otherwise demand mode never rests. Name your own `invalidate({ source: "socket" })` calls so
+  `frame_trace` can tell them apart.
 - When a demand scene won't rest, ask the loop why instead of guessing:
 
 ```jsx

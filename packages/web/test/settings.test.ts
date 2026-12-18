@@ -20,6 +20,7 @@ import {
   createCanvasSettings,
   type CanvasSettings,
   type CanvasSettingsProps,
+  watchDeviceDpr,
 } from "@solid-tiga/web"
 
 // <Canvas>'s props without the DOM. Every prop may come from a signal or a
@@ -198,5 +199,66 @@ describe("createCanvasSettings", () => {
     setBackground(undefined)
     flush()
     expect(settings.scene.background).toBeNull()
+  })
+})
+
+describe("device pixel ratio", () => {
+  it("works the dpr prop out again when the device ratio changes", () => {
+    let device = 1
+    const settings = createRoot((done) => {
+      dispose = done
+      return createCanvasSettings({ dpr: [1, 2] }, { deviceDpr: () => device })
+    })
+    let resized = 0
+    settings.tiga.onDpr(() => resized++)
+    expect(settings.tiga.dpr()).toBe(1)
+    // Browser zoom to 150%: no prop changed, only the device.
+    device = 1.5
+    settings.deviceDprChanged()
+    expect(settings.tiga.dpr()).toBe(1.5)
+    expect(resized).toBe(1)
+    // Past the prop's range: clamped, as at the start.
+    device = 3
+    settings.deviceDprChanged()
+    expect(settings.tiga.dpr()).toBe(2)
+    settings.deviceDprChanged()
+    expect(resized).toBe(2)
+  })
+
+  it("watches window.devicePixelRatio through matchMedia, one ratio at a time", () => {
+    const queries: Array<{ media: string; listeners: Set<() => void> }> = []
+    const saved = {
+      matchMedia: globalThis.matchMedia,
+      devicePixelRatio: globalThis.devicePixelRatio,
+    }
+    Object.assign(globalThis, {
+      devicePixelRatio: 1,
+      matchMedia: (media: string) => {
+        const query = { media, listeners: new Set<() => void>() }
+        queries.push(query)
+        return {
+          addEventListener: (_: string, listener: () => void) => query.listeners.add(listener),
+          removeEventListener: (_: string, listener: () => void) =>
+            query.listeners.delete(listener),
+        }
+      },
+    })
+    try {
+      let changes = 0
+      const stop = watchDeviceDpr(() => changes++)
+      expect(queries.map((query) => query.media)).toEqual(["(resolution: 1dppx)"])
+      ;(globalThis as { devicePixelRatio: number }).devicePixelRatio = 2
+      for (const listener of Array.from(queries[0]?.listeners ?? [])) listener()
+      expect(changes).toBe(1)
+      expect(queries.map((query) => query.media)).toEqual([
+        "(resolution: 1dppx)",
+        "(resolution: 2dppx)",
+      ])
+      expect(queries[0]?.listeners.size).toBe(0)
+      stop()
+      expect(queries[1]?.listeners.size).toBe(0)
+    } finally {
+      Object.assign(globalThis, saved)
+    }
   })
 })

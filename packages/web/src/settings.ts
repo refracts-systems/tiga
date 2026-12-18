@@ -104,6 +104,12 @@ export interface CanvasSettings {
   attach(renderer: WebGPURenderer): void
   /** The renderer went away. */
   detach(): void
+  /**
+   * The device pixel ratio changed (browser zoom, a move to another screen):
+   * work out the `dpr` prop against it again. A ratio that changes resizes
+   * the renderer and asks for a frame.
+   */
+  deviceDprChanged(): void
 }
 
 const isCamera = (value: unknown): value is Camera =>
@@ -233,9 +239,11 @@ export function createCanvasSettings(
     },
   )
 
+  let wanted: Dpr = [1, 2]
   createRenderEffect(
     (): Dpr => props.dpr ?? [1, 2],
     (dpr) => {
+      wanted = dpr
       tiga.state.setDpr(dpr)
     },
   )
@@ -288,6 +296,7 @@ export function createCanvasSettings(
     loop,
     tiga,
     camera,
+    deviceDprChanged: () => tiga.state.setDpr(wanted),
     createRenderer: (defaults) =>
       typeof gl === "function" ? gl(defaults) : new WebGPURenderer({ ...defaults, ...gl }),
     attach(target) {

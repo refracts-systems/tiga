@@ -45,8 +45,10 @@ These follow React Three Fiber:
 - `dpr` (default `[1, 2]`), `shadows`, `flat`, `linear`, and `gl` (renderer parameters, or a
   factory that may be async).
 - `frameloop`: `"demand"` (default) or `"always"`. In demand mode Tiga draws only when a prop
-  changed, a node came or went, the canvas resized, or a `useFrame` is mounted and running. After
-  changing a three object outside `useFrame`, call `useThree().invalidate()`.
+  changed, a node came or went, the canvas resized, a pointer handler ran, the device pixel ratio
+  changed, or a `useFrame` is mounted and running. After changing a three object anywhere else,
+  call `useThree().invalidate()`, or `invalidateOn(controls)` for controls. The cases Tiga can't see are listed in
+  [docs/r3f-port.md](../../docs/r3f-port.md#demand-mode-what-tiga-cant-see).
 - `onCreated({ renderer, scene, camera, backend })` runs once the renderer is ready.
 - `onPointerMissed` fires when a click hits nothing.
 

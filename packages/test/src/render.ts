@@ -200,6 +200,8 @@ export async function renderTest(
     size: () => ({ width, height }),
     onPointerMissed: () => missed++,
     pointer: tiga.state.pointer,
+    // As <Canvas>: a handler may move an object directly, which no prop sees.
+    onHandled: () => loop.invalidate(1, { kind: "invalidate", source: "event handler" }),
   })
   const pointer = (type: TigaPointerInput["type"], x = 0.5, y = 0.5): void =>
     events.handle({

@@ -27,6 +27,8 @@ interface Setup {
   scene: Scene
   events: TigaEvents
   missed: TigaPointerInput[]
+  /** How many inputs ran a handler: each asks for a frame. */
+  handled: () => number
   /** Send one input at surface pixel (x, y); the centre is (50, 50). */
   send(type: TigaPointerInput["type"], x?: number, y?: number): void
   click(x?: number, y?: number): void
@@ -38,11 +40,13 @@ function setup(code: () => TigaElement): Setup {
   camera.position.set(0, 0, 5)
   camera.lookAt(0, 0, 0)
   const missed: TigaPointerInput[] = []
+  let handled = 0
   const events = createEvents({
     scene,
     camera: () => camera,
     size: () => ({ width: 100, height: 100 }),
     onPointerMissed: (input) => missed.push(input),
+    onHandled: () => handled++,
   })
   unmount = render(code, rootOf(scene))
   const send = (type: TigaPointerInput["type"], x = 50, y = 50): void =>
@@ -51,6 +55,7 @@ function setup(code: () => TigaElement): Setup {
     scene,
     events,
     missed,
+    handled: () => handled,
     send,
     click(x = 50, y = 50) {
       send("down", x, y)
@@ -60,6 +65,26 @@ function setup(code: () => TigaElement): Setup {
 }
 
 describe("pointer events", () => {
+  it("asks for a frame after an input that ran a handler, and only then", () => {
+    const { click, send, handled, scene } = setup(() => (
+      <mesh
+        name="box"
+        onClick={(event) => {
+          // A direct write: no prop sees it.
+          event.object.position.y += 1
+        }}
+      >
+        <boxGeometry />
+      </mesh>
+    ))
+    send("move", 1, 1)
+    expect(handled()).toBe(0)
+    click()
+    // down and up run no handler of this mesh; the click does.
+    expect(handled()).toBe(1)
+    expect(scene.getObjectByName("box")?.position.y).toBe(1)
+  })
+
   it("calls onClick with the hit, and flushes what the handler wrote", () => {
     const events: ThreeEvent<Mesh>[] = []
     const [color, setColor] = createSignal("red")

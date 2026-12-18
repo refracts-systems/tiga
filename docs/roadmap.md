@@ -186,7 +186,9 @@ Hardening before beta:
       element
 - [x] The editor writes any literal prop, not only transforms: `onSelect` targets with `read`,
       `preview` and `commit`, for an element and its material
-- [ ] The demand default tried in a real app
+- [x] The demand default tried in a real app (the Viewer demo): event handlers and DPR changes now
+      ask for frames, a ref that reads loading data no longer loops, and the habits Tiga can't see
+      are in [Demand mode: what Tiga can't see](r3f-port.md#demand-mode-what-tiga-cant-see)
 
 ## Phase 2 notes
 

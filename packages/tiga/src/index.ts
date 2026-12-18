@@ -50,6 +50,7 @@ export {
   type FrameRequestReason,
   type FrameLoop,
   type FrameLoopOptions,
+  type InvalidateOptions,
   type SubscribeOptions,
 } from "./loop.ts"
 export {
@@ -76,7 +77,14 @@ export {
   type WastedFramesReport,
   type WatchFramesOptions,
 } from "./watch-frames.ts"
-export { useFrame, useThree, withTiga, type TigaState } from "./context.ts"
+export {
+  invalidateOn,
+  useFrame,
+  useThree,
+  withTiga,
+  type EventTarget3,
+  type TigaState,
+} from "./context.ts"
 export {
   calculateDpr,
   createTigaState,

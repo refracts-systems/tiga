@@ -9,7 +9,7 @@
 //   old map when it goes; attach as a function puts the beacon on a node
 //   inside the model.
 import { createSignal, For, onCleanup, Show } from "solid-js"
-import { extend, useFrame, useThree } from "solid-tiga"
+import { extend, invalidateOn, useFrame, useThree } from "solid-tiga"
 import { homeCamera } from "../viewport.jsx"
 import {
   BoxGeometry,
@@ -130,7 +130,7 @@ export function Orbit() {
         controls = node.object
         // The controls move the camera directly, which no prop sees. In
         // frameloop="demand", ask for a frame on every move (damping included).
-        controls.addEventListener("change", () => three.invalidate())
+        invalidateOn(controls)
       }}
     />
   )

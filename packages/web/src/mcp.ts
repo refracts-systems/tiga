@@ -242,8 +242,12 @@ export function createMcpPage(options: McpPageOptions = {}): McpPage {
     }
     const counts = new Map<string, number>()
     let quiet = 0
+    let always = 0
     for (const record of records) {
-      if (record.requests.length === 0) quiet++
+      if (record.requests.length === 0) {
+        if (record.mode === "always") always++
+        else quiet++
+      }
       for (const request of record.requests) {
         const key = `${describeReason(request.reason)}${request.inFrame ? " (asked during a frame)" : ""}`
         counts.set(key, (counts.get(key) ?? 0) + 1)
@@ -254,10 +258,8 @@ export function createMcpPage(options: McpPageOptions = {}): McpPage {
     ]
     for (const [reason, count] of [...counts].toSorted((a, b) => b[1] - a[1]))
       lines.push(`  ${count}× ${reason}`)
-    if (quiet > 0)
-      lines.push(
-        `  ${quiet} frames nobody asked for${mode === "always" ? ' (frameloop="always" draws every frame)' : ""}`,
-      )
+    if (always > 0) lines.push(`  ${always} frames drawn because frameloop was "always"`)
+    if (quiet > 0) lines.push(`  ${quiet} frames nobody asked for`)
     if (!visible()) lines.push("The tab is hidden now, so frames may have stopped part way.")
     return lines.join("\n")
   }

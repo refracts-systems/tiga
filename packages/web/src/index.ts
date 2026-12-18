@@ -9,6 +9,7 @@ export { createWebAdapter } from "./adapter.ts"
 export {
   Canvas,
   startCanvas,
+  watchDeviceDpr,
   type CanvasProps,
   type RendererBackend,
   webglAdapterName,
