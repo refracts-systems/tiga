@@ -187,7 +187,9 @@ return (
 - `<Canvas>` runs `useFrame` callbacks in phases, with a `flush()` after each. A signal written in
   `update` reaches three before `late` runs; there is no frame of lag.
 - `frameloop="demand"` (default) runs a frame when a prop changed, a node came or went, the
-  canvas resized, or a mounted `useFrame` is running. For the first two seconds after the canvas
+  canvas resized, a pointer handler ran, the device pixel ratio changed, or a mounted `useFrame`
+  is running. It can't see `new TextureLoader().load()` landing (use `useLoader`), a TSL `time`
+  node (use `"always"` or a `useFrame`), or a timer moving objects (call `invalidate()`). For the first two seconds after the canvas
   starts it also redraws every frame, without running `useFrame`. `frameloop="always"` runs every
   display frame.
 - The Solid way: write signals in `useFrame` and pass `autoInvalidate: false`. A signal that

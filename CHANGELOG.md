@@ -15,6 +15,7 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### solid-tiga
 
+- `createEvents` takes `onHandled`, called after an input that ran at least one handler.
 - A `ref` that reads data still loading (`gltf().scene` from `useLoader`) no longer locks the
   page. Solid made the component again on every read, back to back, so the file never arrived and
   timers never ran. Tiga now runs the ref with no owner and again once the data lands.
@@ -91,6 +92,13 @@ All packages release together at one version. Versions before 0.1 may break anyt
   never another prop, and never writes `args`, `ref`, `key`, `attach`, `dispose` or a handler.
 
 ### @solid-tiga/web
+
+- A pointer handler that ran asks for a frame, so `event.object.rotation.y += 0.5` in `onClick`
+  shows up in a demand canvas without `invalidate()`. Traces name it `invalidate() for event
+  handler`. `renderTest()` does the same.
+- The canvas follows device pixel ratio changes (browser zoom, a move to another monitor): the
+  `dpr` prop is clamped again and the canvas redraws sharp. `watchDeviceDpr(listener)` exposes
+  the watcher.
 
 - `@solid-tiga/web/mcp`: the page side of tiga-mcp. `connectMcp(import.meta.hot)` answers the
   dev server's tool calls; `tiga({ mcp: true })` loads it for you. `<Canvas>` wraps its scene

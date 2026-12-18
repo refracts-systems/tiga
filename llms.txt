@@ -67,6 +67,7 @@ export default function App() {
 
 **Refs and props**
 
+- `frameloop="demand"` (default) draws for prop changes, elements added or removed, resizes, pointer handlers, device pixel ratio changes and running `useFrame`s. It can't see a `new TextureLoader().load()` landing (use `useLoader`), a TSL `time` node (use `frameloop="always"` or a `useFrame`), or objects moved from a timer (call `invalidate()`). Wrap `useLoader` components in `<Loading>`: `<Canvas>` adds no Suspense.
 - A `ref` gets Tiga's node, not the three object: `<mesh ref={(node) => (mesh = node.object)}>`, then `useFrame(({ delta }) => { mesh.rotation.y += delta })`. The R3F form `ref={(m) => m.rotation...}` reads `undefined`.
 - A `ref` may read loaded data such as `gltf().scene`: while it is still loading, Tiga runs the ref again once it lands. A ref has no owner: `useThree()` works in it, `onCleanup` and other contexts do not.
 - Vectors, eulers and colors take `set()` arguments: `position={[1, 2, 3]}`, `scale={2}`, `color="orange"`. Dashed names reach inside (`position-x`, `material-color`), each as its own fine-grained binding.

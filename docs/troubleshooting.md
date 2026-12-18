@@ -65,3 +65,11 @@ touches the canvas: with no `navigator.gpu` or no adapter, it builds the rendere
 message. Catch it with `<Errored>` and remount, or reload. With your own `WebGPURenderer`, set
 `renderer.onDeviceLost`; without it the loop keeps running against a dead device and the canvas
 stays blank.
+
+## A demand canvas shows an old frame, or never rests
+
+With the default `frameloop="demand"`, Tiga draws only for changes it can see. A texture loaded
+with plain `TextureLoader().load()`, a TSL `time` animation, or an object moved from a timer
+can stay frozen; a `useFrame` that calls `controls.update()` keeps the canvas drawing. The list
+of cases and fixes is in [Demand mode: what Tiga can't see](r3f-port.md#demand-mode-what-tiga-cant-see).
+`frame_trace` in tiga-mcp names what asked for each frame.
