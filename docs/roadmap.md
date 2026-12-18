@@ -35,6 +35,7 @@ Phases 1 and 2 took five days (2026-12-03 to 2026-12-07). Estimates from there, 
 Phase 2.5 in one to two weeks (alpha.4 to alpha.6), Phase 3 in one to three (beta), the release
 items in one to two (rc), so 0.1.0 in mid to late January 2027, inside the 8 to 12 weeks above.
 0.2 and 0.3 repeat the stages; Phase 4 needs Android and iOS devices, so they are not estimated.
+0.2 entered beta with `0.2.0-beta.1` on 2026-12-18.
 
 ## Phase 1 progress
 
@@ -147,7 +148,9 @@ unless a benchmark forces a break.
 ## 0.2 progress
 
 0.2 is the `main` branch; 0.1.x fixes go to `release/0.1`. The site stays on 0.1 until 0.2.0 is
-published.
+published. `0.2.0-beta.1` freezes the 0.2 API: bug and performance fixes only until 0.2.0. The two
+open devtools items wait on solid-start-devtools #56 and can land after 0.2.0 without an API
+change.
 
 Already on main:
 

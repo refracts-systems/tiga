@@ -2,7 +2,12 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased (0.2)
+## 0.2.0-beta.1 (2026-12-18)
+
+Phase 5 devtools (frame attribution, leak check, scene tree and inspector data, `tiga-mcp`), the
+scheduler and demand default, `<T is>`, plugins, the editor and the WebGL 2 fallback, then the
+hardening from trying the demand default in a real app. The 0.2 API freezes here; bug and
+performance fixes only until 0.2.0. Published under the `next` tag; `latest` stays on 0.1.
 
 ### Breaking
 
@@ -16,9 +21,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `<Canvas>` defaults to `frameloop="demand"`. A still scene stops drawing. A mounted `useFrame`
   keeps the loop drawing, so `mesh.rotation.y += delta` inside it works as before. Set
   `frameloop="always"` to keep the old behaviour. `renderTest()` still defaults to `"always"`.
-- A `useFrame` that only reads or counts (a frame counter, `controls.update()` next to a
-  `change` listener that calls `invalidate()`) now keeps a demand loop awake. Pass
-  `autoInvalidate: false` to it.
+- A `useFrame` that only reads or counts (a frame counter, `controls.update()` next to
+  `invalidateOn(controls)`) now keeps a demand loop awake. Pass `autoInvalidate: false` to it.
 
 ### solid-tiga
 
@@ -105,6 +109,10 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### @solid-tiga/web
 
+- `<Canvas>` wraps its children in `<Loading>`, as R3F wraps them in `<Suspense>`, with a `loading`
+  prop for the fallback. Before, a model loading in the scene deferred the mount of the whole app
+  root: the page around the canvas, and the canvas element itself, stayed empty until the file
+  landed (Solid's `ASYNC_OUTSIDE_LOADING_BOUNDARY`).
 - tiga-mcp's `frame_trace` counts frames drawn while the canvas was in `frameloop="always"`
   apart from frames nobody asked for, so a canvas that switched to demand mid-trace reads right.
   The editor's frames are named `invalidate() for editor`.
