@@ -2,6 +2,13 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### @solid-tiga/web
+
+- The editor's W, E and R keys did nothing with Caps Lock on or Shift held: they now switch
+  modes either way, and a shortcut with Ctrl, Cmd or Alt is left to the browser.
+
 ## 0.2.0-beta.1 (2026-12-18)
 
 Phase 5 devtools (frame attribution, leak check, scene tree and inspector data, `tiga-mcp`), the
