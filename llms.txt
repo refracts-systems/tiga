@@ -67,7 +67,7 @@ export default function App() {
 
 **Refs and props**
 
-- `frameloop="demand"` (default) draws for prop changes, elements added or removed, resizes, pointer handlers, device pixel ratio changes and running `useFrame`s. It can't see a `new TextureLoader().load()` landing (use `useLoader`), a TSL `time` node (use `frameloop="always"` or a `useFrame`), or objects moved from a timer (call `invalidate()`). Wrap `useLoader` components in `<Loading>`: `<Canvas>` adds no Suspense.
+- `frameloop="demand"` (default) draws for prop changes, elements added or removed, resizes, pointer handlers, device pixel ratio changes and running `useFrame`s. It can't see a `new TextureLoader().load()` landing (use `useLoader`), a TSL `time` node (use `frameloop="always"` or a `useFrame`), or objects moved from a timer (call `invalidate()`).
 - A `ref` gets Tiga's node, not the three object: `<mesh ref={(node) => (mesh = node.object)}>`, then `useFrame(({ delta }) => { mesh.rotation.y += delta })`. The R3F form `ref={(m) => m.rotation...}` reads `undefined`.
 - A `ref` may read loaded data such as `gltf().scene`: while it is still loading, Tiga runs the ref again once it lands. A ref has no owner: `useThree()` works in it, `onCleanup` and other contexts do not.
 - Vectors, eulers and colors take `set()` arguments: `position={[1, 2, 3]}`, `scale={2}`, `color="orange"`. Dashed names reach inside (`position-x`, `material-color`), each as its own fine-grained binding.
@@ -84,7 +84,7 @@ export default function App() {
 
 **Loading files**
 
-- `useLoader(GLTFLoader, url)` from `solid-tiga` works with any three loader class. It returns an accessor that is pending until the file arrives, so wrap the component in `<Loading>`. Show a model with `<primitive object={gltf().scene} />`.
+- `useLoader(GLTFLoader, url)` from `solid-tiga` works with any three loader class. It returns an accessor that is pending until the file arrives. `<Canvas>` wraps its children in `<Loading>` (as R3F wraps them in Suspense; `loading={<mesh />}` is the fallback), so the scene appears once every file has landed and the page around the canvas never waits. Wrap just the model in its own `<Loading>` to show the rest of the scene first. Show a model with `<primitive object={gltf().scene} />`.
 - Pass a URL array to get `() => Loaded[]`; it keeps the previous list until every URL loads. `useLoader.preload` and `useLoader.clear` warm and release the cache. Options: `{ extend: (loader) => ..., retries, delay }`.
 - Components loading the same URL with the same loader share one result, disposed after the last one unmounts.
 - Failed loads retry twice with backoff (HTTP 4xx is not retried), then throw `TIGA_E016` to `<Errored>`. `reset` loads again.

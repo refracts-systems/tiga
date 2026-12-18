@@ -1,4 +1,4 @@
-import { createRenderEffect, createSignal, onSettled } from "solid-js"
+import { createComponent, createRenderEffect, createSignal, Loading, onSettled } from "solid-js"
 import {
   createEvents,
   createFrameLoop,
@@ -70,6 +70,13 @@ export interface CanvasProps extends CanvasSettingsProps {
   fallback?: "webgl2"
   /** Tiga JSX: the scene's contents. */
   children?: TigaElement
+  /**
+   * Tiga JSX shown in the scene until the first files the children load
+   * (`useLoader`, async memos) have landed. The children sit in a `<Loading>`
+   * boundary, as R3F wraps them in `<Suspense>`, so a model loading in the scene
+   * never holds the page around the canvas. Default: nothing.
+   */
+  loading?: TigaElement
   /** Called once the renderer is ready, before the first frame. */
   onCreated?: (state: CanvasState) => void
   /** A click hit no object with an onClick: clear a selection here. */
@@ -532,14 +539,27 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
 
   // render() makes a Solid root owned by this component. It must run in the
   // body: onSettled may not create reactive roots. withTiga() lets useFrame()
-  // and useThree() in the children reach this canvas.
+  // and useThree() in the children reach this canvas. Without the <Loading>,
+  // a file the scene loads would defer the mount of the app's root: the page
+  // around the canvas, and the canvas element itself, until the file landed.
   const root = rootOf(scene)
   // Demand mode: anything Tiga changes in the scene asks for a frame.
   observeRootFor(root, loop)
   render(
     withTiga(
       state,
-      withDevtools(state, () => props.children as TigaElement),
+      withDevtools(
+        state,
+        () =>
+          createComponent(Loading, {
+            get fallback() {
+              return props.loading
+            },
+            get children() {
+              return props.children
+            },
+          }) as unknown as TigaElement,
+      ),
     ),
     root,
   )

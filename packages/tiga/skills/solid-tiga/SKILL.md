@@ -62,6 +62,7 @@ Only the intentional differences stay in the table:
 | `useThree().gl`                               | `useThree().renderer`: getter, `undefined` until the renderer is ready                       |
 | `ref={(mesh) => ...}` (the three object)      | `ref` is the renderer node: `ref={(node) => (mesh = node.object)}`                           |
 | `<Suspense>` / `<ErrorBoundary>`              | Solid's `<Loading>` / `<Errored>`                                                            |
+| `<Canvas>` wraps children in Suspense         | `<Canvas>` wraps them in `<Loading>`; `loading={...}` is the fallback                        |
 | `items.map(... key=...)`                      | `<For each={items()}>{(item) => ...}</For>`                                                  |
 | `frameloop="never"` + `advance()`             | dropped; use `"always"` or `"demand"` + `invalidate()`                                       |
 | `<Html>` from drei, DOM inside a Tiga tag     | compile error: put DOM next to `<Canvas>`                                                    |
