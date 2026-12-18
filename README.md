@@ -4,11 +4,14 @@ A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on `@
 WebGPU first. "Tiga" is Indonesian for "three".
 
 <p align="center">
-  <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 12 kB gzip, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
+  <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 12 kB gzip, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools in beta, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
 </p>
 
-> **`0.1.0`** on npm. The 0.1 API is stable: 0.1.x releases fix bugs and performance only. Agents: read [llms.txt](llms.txt) then the
-> [skill](packages/tiga/skills/solid-tiga/SKILL.md).
+> **`0.1.2`** is `latest` on npm: the stable 0.1 API, bug and performance fixes only.
+>
+> **`0.2.0-beta.1`** is on `next`: the editor, devtools and tiga-mcp. Its API is frozen until 0.2.0.
+>
+> Agents: read [llms.txt](llms.txt) then the [skill](packages/tiga/skills/solid-tiga/SKILL.md).
 
 ## Install
 
@@ -18,6 +21,8 @@ npm install @solid-tiga/web            # <Canvas>, WebGPU, pointers
 npm install -D @solid-tiga/vite        # DOM + Tiga JSX in one file
 npm install -D @solid-tiga/test webgpu # renderTest() on Dawn
 ```
+
+For the 0.2 beta, add `@next` to each Tiga package: `npm install solid-tiga@next @solid-tiga/web@next`.
 
 Needs Solid 2 (`solid-js` ^2.0.4) and three r187 (`three` 0.187.x). Import from `solid-tiga`,
 never `tiga`.
@@ -41,9 +46,27 @@ export default function App() {
 }
 ```
 
-Compile with `@solid-tiga/vite`. Signals update the one prop that read them — no re-render, no
-diff. `ref` is a renderer node (`node.object` is the three object). Many similar meshes → one
+Compile with `@solid-tiga/vite`. Signals update the one prop that read them: no re-render, no
+diff. In 0.2 the canvas draws only when something changed (`frameloop="demand"`). `ref` is a renderer node (`node.object` is the three object). Many similar meshes → one
 `InstancedMesh` + `useFrame` + `<primitive>`, not N `<mesh>` prop bindings.
+
+## Tools (0.2 beta)
+
+They run on the Vite dev server; production builds carry none of them.
+
+| Tool                                                              | What it does                                                                                           | Turn it on                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| [Editor](packages/web/README.md#editing-the-scene-in-the-browser) | click an object, drag it or change a prop in a panel, and the edit is written back to your `.jsx` file | `tiga({ editor: true })` + `<Editor>` |
+| [Devtools](packages/vite/README.md#devtools)                      | the solid-start-devtools dock, with each prop effect named in its Timeline                             | `tiga()` + `@solidjs/start-devtools`  |
+| [tiga-mcp](packages/vite/README.md#tiga-mcp)                      | a coding agent lists objects in the live scene, traces frames and finds leaks                          | `tiga({ mcp: true })`                 |
+
+The data behind them is plain API from `solid-tiga`, for your own panel or a test:
+
+- `loop.trace()` says why each frame drew, and `watchWastedFrames()` catches an idle scene that
+  keeps drawing.
+- `watchLeaks()` names each geometry, material and texture that left the scene without
+  `dispose()`, and the component that held it.
+- `createInspector()` gives the scene tree, with each element's component, props and values.
 
 ## Packages
 
@@ -68,6 +91,7 @@ diff. `ref` is a renderer node (`node.object` is the three object). Many similar
 | [Architecture](docs/architecture.md)              | how the renderer is wired    |
 | [Roadmap](docs/roadmap.md)                        | what ships next              |
 | [AGENTS.md](AGENTS.md)                            | repo commands and hard rules |
+| [Changelog](CHANGELOG.md)                         | what changed, and migrations |
 | [Demos](examples/demos)                           | runnable examples            |
 
 ## License
