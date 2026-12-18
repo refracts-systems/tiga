@@ -222,9 +222,15 @@ export function Editor(props: EditorProps): TigaElement {
   }
 
   function select(node: PluginNode | undefined): void {
+    const again = node === selected
     selected = node
     if (node && node.object instanceof Object3D) controls?.attach(node.object)
     else controls?.detach()
+    // A locked element shows the gizmo but can't be dragged: one drag would
+    // move every copy. Say why once, on select, instead of after each drag.
+    const locked = node ? lockOf(node) : undefined
+    if (controls) controls.enabled = locked === undefined
+    if (locked && !again) warn(locked)
     three.invalidate({ source: "editor" })
     if (!props.onSelect) return
     if (!node) {
@@ -474,7 +480,13 @@ export function Editor(props: EditorProps): TigaElement {
         undo()
         return
       }
-      const mode = ({ w: "translate", e: "rotate", r: "scale" } as const)[event.key]
+      // Caps Lock or Shift sends "E": the same command. Ctrl, Cmd or Alt with it is
+      // a shortcut of the browser or the page, not a mode.
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+      const mode = (
+        { w: "translate", e: "rotate", r: "scale" } as Record<string, TransformControlsMode>
+      )[key]
       if (mode) made.setMode(mode)
       else if (event.key === "Escape") select(undefined)
       else return

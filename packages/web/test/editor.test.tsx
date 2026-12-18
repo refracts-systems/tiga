@@ -61,8 +61,8 @@ function fakeCanvas() {
     setPointerCapture() {},
     releasePointerCapture() {},
     /** A click with no movement, at the middle of the canvas. */
-    key(key: string, ctrlKey = false) {
-      const event = { key, ctrlKey, metaKey: false, shiftKey: false, preventDefault() {} }
+    key(key: string, ctrlKey = false, altKey = false) {
+      const event = { key, ctrlKey, metaKey: false, altKey, shiftKey: false, preventDefault() {} }
       for (const listener of listeners.get("doc:keydown") ?? []) listener(event)
     },
     click() {
@@ -217,6 +217,25 @@ it("puts the object back when the server refuses the write", () => {
   expect(warnings).toEqual(["<mesh> position is not a literal"])
 })
 
+it("switches modes with W, E and R, with Caps Lock on too", () => {
+  const { canvas, controls } = mount(() => (
+    <mesh {...tagged(3)}>
+      <boxGeometry />
+    </mesh>
+  ))
+  canvas.click()
+  canvas.key("e")
+  expect(controls.mode).toBe("rotate")
+  canvas.key("R")
+  expect(controls.mode).toBe("scale")
+  canvas.key("W")
+  expect(controls.mode).toBe("translate")
+  // A browser shortcut is not a mode.
+  canvas.key("e", true)
+  canvas.key("e", false, true)
+  expect(controls.mode).toBe("translate")
+})
+
 it("undoes the last write with Ctrl+Z, on the page and in the file", () => {
   const { canvas, controls, sent, answer, dragWith } = mount(() => (
     <mesh {...tagged(3)}>
@@ -261,15 +280,52 @@ it("refuses to write an element that draws more than one object, and puts it bac
     </For>
   ))
   canvas.click()
+  // Said once, on select, and the gizmo can't be dragged.
+  expect(warnings).toEqual([
+    "src/a.jsx:9:5:0123abcd draws 2 objects (a list or a reused component); not written",
+  ])
+  expect(controls.enabled).toBe(false)
+  canvas.click()
+  expect(warnings).toHaveLength(1)
+  // A drag that gets through anyway is still put back.
+  warnings.length = 0
   const mesh = controls.object as Mesh
   const before = mesh.scale.x
   controls.setMode("scale")
   dragWith((object) => object.scale.set(3, 3, 3))
   expect(sent).toEqual([])
   expect(mesh.scale.x).toBe(before)
-  expect(warnings).toEqual([
-    "src/a.jsx:9:5:0123abcd draws 2 objects (a list or a reused component); not written",
-  ])
+  expect(warnings).toHaveLength(1)
+})
+
+it("turns the gizmo back on for an element that can be written", () => {
+  const [locked, setLocked] = createSignal(true)
+  const { canvas, controls, warnings } = mount(() => (
+    <Show
+      when={locked()}
+      fallback={
+        <mesh {...tagged(3)}>
+          <boxGeometry />
+        </mesh>
+      }
+    >
+      <For each={[0, 0.001]}>
+        {(x) => (
+          <mesh {...tagged(9)} position-x={x}>
+            <boxGeometry />
+          </mesh>
+        )}
+      </For>
+    </Show>
+  ))
+  canvas.click()
+  expect(controls.enabled).toBe(false)
+  setLocked(false)
+  flush()
+  canvas.click()
+  expect(controls.object).toBeDefined()
+  expect(controls.enabled).toBe(true)
+  expect(warnings).toHaveLength(1)
 })
 
 it("follows the camera when <Canvas> swaps it", () => {
