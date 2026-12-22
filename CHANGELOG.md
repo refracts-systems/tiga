@@ -20,6 +20,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### solid-tiga
 
+- Applying a prop is about a third faster (5000 meshes: 9.0 to 5.7 ms). Each write built the text
+  of an error that might follow, which also ran `toJSON()` on a geometry or texture given as a
+  prop, and threw on a value that points back at itself.
 - Fix: after a demand loop rested, the first `useFrame` got the whole rest as its `delta`, so a
   mesh resumed with `running` jumped. That frame now gets at most 1/60 s; `time` still counts the
   rest.
