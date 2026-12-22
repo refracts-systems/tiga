@@ -9,7 +9,7 @@ WebGPU first. "Tiga" is Indonesian for "three".
 
 > **`0.1.2`** is `latest` on npm: the stable 0.1 API, bug and performance fixes only.
 >
-> **`0.2.0-beta.1`** is on `next`: the editor, devtools and tiga-mcp. Its API is frozen until 0.2.0.
+> **`0.2.0-beta.2`** is on `next`: the editor, devtools and tiga-mcp. Its API is frozen until 0.2.0.
 >
 > Agents: read [llms.txt](llms.txt) then the [skill](packages/tiga/skills/solid-tiga/SKILL.md).
 
