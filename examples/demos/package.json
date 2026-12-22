@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "pnpm run typecheck && vite build",
+    "typecheck": "pnpm -w exec tsc -p examples/demos/types",
     "preview": "vite preview"
   },
   "dependencies": {

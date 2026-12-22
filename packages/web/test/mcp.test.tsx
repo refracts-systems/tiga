@@ -230,7 +230,7 @@ describe("tiga-mcp page", () => {
 
   it("answers calls over the hot channel", async () => {
     const sent: [string, unknown][] = []
-    const listeners = new Map<string, (data: never) => void>()
+    const listeners = new Map<string, (data: unknown) => void>()
     const page = connectMcp({
       send: (event, data) => sent.push([event, data]),
       on: (event, listener) => listeners.set(event, listener),

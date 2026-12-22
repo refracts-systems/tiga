@@ -56,7 +56,7 @@ function setup(props: Partial<CanvasProps> = {}) {
       get children() {
         return [<Grab />, <group name="floor" />, <Model />] as unknown as TigaElement
       },
-    } as CanvasProps)
+    } as CanvasProps) as unknown as () => HTMLCanvasElement
     // No WebGPU here: reading the element throws TIGA_E009, caught beside it.
     const Element = (() => {
       view()

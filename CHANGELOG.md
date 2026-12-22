@@ -15,6 +15,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### @solid-tiga/web
 
+- Fix: TypeScript refused `<Canvas>` in a `.tsx` file (TS2786), and `import.meta.hot` as the
+  `hot` of `<Editor>` or the argument of `connectMcp()`. In a file that holds DOM tags, put
+  `/** @jsxImportSource @solidjs/web */` at the top.
 - The editor's W, E and R keys did nothing with Caps Lock on or Shift held: they now switch
   modes either way, and a shortcut with Ctrl, Cmd or Alt is left to the browser.
 - The editor's gizmo can't be dragged on a locked element (one inside `<For>`, or in a component
