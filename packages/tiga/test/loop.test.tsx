@@ -13,6 +13,7 @@ import {
   withTiga,
   type FrameLoop,
   type FramePhase,
+  type FrameState,
   type TigaElement,
   type TigaState,
 } from "solid-tiga"
@@ -275,6 +276,73 @@ describe("demand mode", () => {
     expect(drain(loop, 50)).toBe(6)
     expect(loop.pending).toBe(0)
     dispose()
+  })
+
+  it("gives a normal delta to the first frame after a rest, so nothing jumps", () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    const seen: FrameState[] = []
+    const steps: number[] = []
+    loop.subscribe((state) => void seen.push({ ...state }))
+    loop.subscribe(({ delta }) => void steps.push(delta), { phase: "fixed" })
+    loop.invalidate(2)
+    loop.tick(0, noDraw)
+    loop.tick(50, noDraw)
+    // Two frames in a row: the real time between them.
+    expect(seen.at(-1)?.delta).toBeCloseTo(0.05)
+    expect(loop.pending).toBe(0)
+    steps.length = 0
+    // Rested for 30 s.
+    loop.invalidate(2)
+    loop.tick(30_050, noDraw)
+    expect(seen.at(-1)?.delta).toBeCloseTo(1 / 60)
+    expect(steps.length).toBeLessThanOrEqual(2)
+    // time still follows the clock, and the next frame is measured again.
+    expect(seen.at(-1)?.time).toBeCloseTo(30.05)
+    loop.tick(30_080, noDraw)
+    expect(seen.at(-1)?.delta).toBeCloseTo(0.03)
+  })
+
+  it("does not jump when a paused useFrame resumes", () => {
+    const [on, setOn] = createSignal(true)
+    let angle = 0
+    function Spin(): TigaElement {
+      useFrame(({ delta }) => void (angle += delta), { running: on })
+      return <mesh />
+    }
+    const { loop, dispose } = mount(() => <Spin />, createFrameLoop({ mode: "demand" }))
+    loop.tick(0, noDraw)
+    loop.tick(16, noDraw)
+    setOn(false)
+    flush()
+    let now = 32
+    for (; loop.pending > 0; now += 16) loop.tick(now, noDraw)
+    const paused = angle
+    setOn(true)
+    flush()
+    loop.tick(now + 60_000, noDraw)
+    expect(angle - paused).toBeLessThan(0.02)
+    dispose()
+  })
+
+  it("keeps the real delta in always mode, after any gap", () => {
+    const loop = createFrameLoop()
+    const deltas: number[] = []
+    loop.subscribe(({ delta }) => void deltas.push(delta))
+    loop.tick(0, noDraw)
+    loop.tick(2000, noDraw)
+    expect(deltas).toEqual([0, 2])
+  })
+
+  it("takes anything but a number as one frame, so invalidate works as a listener", () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    loop.tick(0, noDraw)
+    const listener = loop.invalidate as (event: unknown) => void
+    for (const given of [{ type: "change" }, Number.NaN, null]) {
+      listener(given)
+      expect(loop.pending).toBe(1)
+      loop.tick(16, noDraw)
+      expect(loop.pending).toBe(0)
+    }
   })
 
   it("needs invalidate() after a direct three change", () => {

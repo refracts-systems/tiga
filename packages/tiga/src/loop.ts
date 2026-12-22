@@ -83,6 +83,9 @@ export interface FrameRecord {
   dropped: number
 }
 
+/** Longest `delta` of the first frame after a demand loop rested, in seconds. */
+const restDelta = 1 / 60
+
 /** Most asks one `FrameRecord` lists. */
 export const maxTracedRequests = 256
 
@@ -254,6 +257,9 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
   let start: number | undefined
   let last = 0
   let backlog = 0
+  // A demand loop ran its last frame with nothing pending: the time until the
+  // next one is a rest, not a slow frame.
+  let rested = false
   let count = 0
   let mode: FrameLoopMode = options.mode ?? "always"
   // One frame to start with: the scene has never been drawn.
@@ -281,7 +287,9 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
   const invalidate = (frames = 1, reason?: FrameRequestReason): void => {
     // Before the coalesce below: a second ask in the same frame is still a reason.
     if (tracers.size > 0) note(reason ?? { kind: "invalidate" })
-    const next = Math.max(pending, Math.min(60, Math.max(1, Math.floor(frames))))
+    // As a raw event listener it gets the event: anything but a number means one frame.
+    const wanted = Number.isNaN(Number(frames)) ? 1 : Math.floor(Number(frames))
+    const next = Math.max(pending, Math.min(60, Math.max(1, wanted)))
     // Coalesce: N prop updates in one flush share one ask when pending is set.
     if (next === pending) return
     pending = next
@@ -374,7 +382,9 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       if (tracers.size > 0 && state.frame === 0)
         asked.unshift({ reason: { kind: "start" }, inFrame: false })
       start ??= now
-      state.delta = state.frame === 0 ? 0 : Math.max(0, (now - last) / 1000)
+      const elapsed = state.frame === 0 ? 0 : Math.max(0, (now - last) / 1000)
+      // Else `rotation.y += delta` jumps by however long the loop rested.
+      state.delta = rested ? Math.min(elapsed, restDelta) : elapsed
       state.time = (now - start) / 1000
       last = now
       // A new frame may ask for another; drop the previous flush's coalesce.
@@ -419,6 +429,7 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       } finally {
         // Even when a callback threw: later asks come from outside a frame.
         inFrame = false
+        rested = mode === "demand" && pending === 0
       }
       if (tracers.size > 0) {
         const record: FrameRecord = {

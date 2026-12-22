@@ -212,6 +212,9 @@ useFrame(({ delta }) => setAngle((a) => Math.min(a + delta, target())), {
 useFrame(({ delta }) => setAngle((a) => a + delta), { running: spin })
 ```
 
+- The first frame after a rest gets a `delta` of at most 1/60 s, so `+= delta` carries on where
+  it stopped. `time` counts the rest too: an animation that must not jump adds up `delta`.
+
 - `autoInvalidate: false` is also right for a frame counter, and for `controls.update()` next to
   `invalidateOn(controls)`, which asks for a frame on each `"change"` and stops on unmount;
   otherwise demand mode never rests. Name your own `invalidate({ source: "socket" })` calls so
