@@ -4,7 +4,7 @@ Write three.js scenes as [Solid 2](https://github.com/solidjs/solid) JSX. Tiga i
 universal renderer and WebGPU: your `<mesh>` is a real three.js `Mesh`, and a signal updates the
 one property that reads it, with no diffing.
 
-The API follows React Three Fiber where it can. 0.1 is stable: 0.1.x releases only fix bugs and
+The API follows React Three Fiber where it can. 0.2 is stable: 0.2.x releases only fix bugs and
 performance.
 
 **Docs and a live demo:** [tiga.rickyraz.com](https://tiga.rickyraz.com)
