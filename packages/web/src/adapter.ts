@@ -2,8 +2,8 @@ import { TigaError, type PlatformAdapter, type Surface, type TigaPointerInput } 
 
 // The browser adapter: a <canvas> with a WebGPU context, ResizeObserver,
 // DOM pointer events, requestAnimationFrame and fetch. <Canvas> (./canvas.ts)
-// is built on this. Not yet exercised in CI: WebGPU in CI is an
-// open question in docs/roadmap.md.
+// is built on this. CI runs it on a stand-in canvas (test/adapter.test.ts);
+// a real browser is checked by hand.
 
 const pointerTypes: Record<string, TigaPointerInput["pointerType"]> = {
   mouse: "mouse",
