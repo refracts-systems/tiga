@@ -8,6 +8,15 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 - `editor: true` also marks each element written inside `<For>`, `<Index>`, `<Repeat>` or a
   `.map()` callback (`__tigaList`, read as `node.list` by plugins).
+- Fix: an editor write to a file that was renamed, deleted or read only, or of a value JSON turns
+  into `null` (`NaN`), ended the dev server. So did a `null` body posted to `/__tiga/mcp`. The
+  editor and the MCP client now get an error.
+- Fix: the editor wrote small numbers as 0 (`shadow-bias={-0.00004}`). They keep four significant
+  digits.
+- Fix: the editor wrote a prop that a `{...spread}` sets, where the attribute does nothing. It
+  refuses now.
+- Fix: `<T<typeof Mesh> is={Mesh}>` broke the dev build with `editor: true`.
+- A tiga-mcp call fails as soon as its page closes or reloads, not after a timeout.
 
 ### solid-tiga
 

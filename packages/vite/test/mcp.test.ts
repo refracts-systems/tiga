@@ -54,6 +54,16 @@ describe("allowedOrigin", () => {
 })
 
 describe("McpRelay", () => {
+  test("fails a call as soon as its page goes away", async () => {
+    const hot = fakeHot()
+    const relay = new McpRelay(hot)
+    const page = fakePage(hot)
+    hot.emit("tiga:mcp:hello", { url: "http://localhost:5173/" }, page.client)
+    const call = relay.call("leaks", {})
+    hot.emit("vite:client:disconnect", undefined, page.client)
+    await expect(call).rejects.toThrow(/closed or reloaded/)
+  })
+
   test("says no page is open", async () => {
     const relay = new McpRelay(fakeHot())
     await expect(relay.call("scene_tree", {})).rejects.toThrow(/No page of this app is open/)
@@ -219,6 +229,12 @@ describe("tiga({ mcp: true })", () => {
         content: { text: string }[]
       }
       expect(result.content[0]?.text).toBe("#1 Scene (from scene_tree)")
+
+      // JSON that is not a request gets an error, and the server lives on.
+      for (const body of ["null", "1", "[null]", "[]"]) {
+        const bad = await fetch(`${base}${mcpPath}`, { method: "POST", body })
+        expect(JSON.stringify(await bad.json())).toContain("-32600")
+      }
 
       // Another site in the browser can't reach it.
       const blocked = await fetch(`${base}${mcpPath}`, {

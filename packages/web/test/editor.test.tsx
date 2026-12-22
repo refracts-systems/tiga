@@ -164,6 +164,7 @@ it("selects the clicked element and writes its position when a drag ends", () =>
       {
         source: "src/a.jsx:3:5:0123abcd",
         id: expect.any(Number),
+        applied: expect.any(Object),
         props: { position: [1.2346, 0, -2] },
       },
     ],
@@ -181,7 +182,12 @@ it("stops one scale drag at a tenth of where it began, so the object stays visib
   dragWith((mesh) => mesh.scale.set(0, -2, 0.5))
   expect(sent.at(-1)).toEqual([
     "tiga:write",
-    { source: "src/a.jsx:3:5:0123abcd", id: expect.any(Number), props: { scale: [0.1, 0.1, 0.5] } },
+    {
+      source: "src/a.jsx:3:5:0123abcd",
+      id: expect.any(Number),
+      applied: expect.any(Object),
+      props: { scale: [0.1, 0.1, 0.5] },
+    },
   ])
 })
 
@@ -200,7 +206,12 @@ it("keeps a dragged object nearer than the camera's far plane", () => {
   })
   expect(sent.at(-1)).toEqual([
     "tiga:write",
-    { source: "src/a.jsx:3:5:0123abcd", id: expect.any(Number), props: { position: [0, 0, -50] } },
+    {
+      source: "src/a.jsx:3:5:0123abcd",
+      id: expect.any(Number),
+      applied: expect.any(Object),
+      props: { position: [0, 0, -50] },
+    },
   ])
 })
 
@@ -249,7 +260,12 @@ it("undoes the last write with Ctrl+Z, on the page and in the file", () => {
   expect((controls.object as Mesh).position.x).toBe(0)
   expect(sent.at(-1)).toEqual([
     "tiga:write",
-    { source: "src/a.jsx:3:5:0123abcd", id: expect.any(Number), props: { position: [0, 0, 0] } },
+    {
+      source: "src/a.jsx:3:5:0123abcd",
+      id: expect.any(Number),
+      applied: expect.any(Object),
+      props: { position: [0, 0, 0] },
+    },
   ])
   // Nothing left to undo.
   answer({ source: "src/a.jsx:3:5:0123abcd", ok: true })
@@ -417,7 +433,12 @@ it("writes a material's color from a panel, and Ctrl+Z puts it back", async () =
   expect(object.color.equals(new Color("red"))).toBe(true)
   expect(sent.at(-1)).toEqual([
     "tiga:write",
-    { source: "src/a.jsx:5:5:0123abcd", id: expect.any(Number), props: { color: "red" } },
+    {
+      source: "src/a.jsx:5:5:0123abcd",
+      id: expect.any(Number),
+      applied: expect.any(Object),
+      props: { color: "red" },
+    },
   ])
   answer({ source: "src/a.jsx:5:5:0123abcd", ok: true })
   canvas.key("z", true)
@@ -439,6 +460,20 @@ it("refuses to write a prop the file doesn't hold as a literal", async () => {
   expect(warnings).toEqual([
     "<meshStandardMaterial> color is not a literal in the file; read() lists what can be written",
   ])
+})
+
+it("keeps a small value a panel commits, and says what the page was given", async () => {
+  const { material, sent, fileHolds } = selectMaterial()
+  const reading = material.read()
+  fileHolds({ roughness: 1 })
+  await reading
+  material.commit("roughness", 0.000_04)
+  expect(sent.at(-1)?.[1]).toMatchObject({
+    props: { roughness: 0.000_04 },
+    applied: { roughness: 1 },
+  })
+  material.commit("roughness", 0.000_02)
+  expect(sent.at(-1)?.[1]).toMatchObject({ props: { roughness: 0.000_02 } })
 })
 
 it("puts back the write the server refused, not a later one", async () => {

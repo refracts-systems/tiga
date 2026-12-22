@@ -202,12 +202,12 @@ function editorPlugin(options: TigaPluginOptions): Plugin {
       ;(server as { tigaEditor?: EditorState }).tigaEditor = state
       server.hot.on("tiga:write", async (data: EditorWrite, client) => {
         const result = await applyEditorWrite(state, data)
-        client.send("tiga:written", { source: data.source, id: data.id, ...result })
+        client.send("tiga:written", { source: data?.source, id: data?.id, ...result })
       })
       // The props panel asks what an element sets as literals.
       server.hot.on("tiga:read", async (data: { source: string; id: number }, client) => {
         const result = await applyEditorRead(state, data)
-        client.send("tiga:read", { id: data.id, ...result })
+        client.send("tiga:read", { id: data?.id, ...result })
       })
     },
   }

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from "node:fs/promises"
+import { mkdtemp, readFile, unlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
@@ -39,6 +39,13 @@ const A = () => (
 const A = () => <><div><span /></div><Box /><T /><mesh /></>`
     expect(sources(code)).toHaveLength(1)
     expect(tag(code)).toContain("<mesh __tigaSource=")
+  })
+
+  test("keeps a <T> with type arguments valid", () => {
+    const code = `import { T } from "solid-tiga"\nconst a = <T<typeof Mesh> is={Mesh} />`
+    const out = tagSources(code, "/a.tsx", "a.tsx", dom)?.code ?? ""
+    expect(out).toContain(`<T<typeof Mesh> __tigaSource="a.tsx:2:11:`)
+    expect(() => parseAst(out, { lang: "tsx" })).not.toThrow()
   })
 
   test("counts columns in UTF-16 after non-ASCII text", () => {
@@ -96,6 +103,19 @@ describe("writeSource", () => {
     expect("code" in out && out.code).toBe(
       code.replace("[0, -1, 2]", "[1.2346, 0, 0]").replace("scale={1}", "scale={2}"),
     )
+  })
+
+  test("keeps small numbers, and drops float noise", () => {
+    const light = `const A = () => <directionalLight shadow-bias={-0.0005} />`
+    const write = (value: number) => {
+      const props = { "shadow-bias": value }
+      const out = writeSource(light, "/a.jsx", { line: 1, column: 17, props })
+      return "code" in out ? /bias=\{(.*?)\}/.exec(out.code)?.[1] : out.error
+    }
+    expect(write(-0.000_04)).toBe("-0.00004")
+    expect(write(0.000_012_347)).toBe("0.00001235")
+    expect(write(0.1 + 0.2)).toBe("0.3")
+    expect(write(1.2e-16)).toBe("0")
   })
 
   test("adds a missing attribute after the last one", () => {
@@ -237,6 +257,64 @@ describe("applyEditorWrite checks", () => {
         "error",
       )
     }
+  })
+
+  test("answers with an error when the file is gone, and forgets nothing it needs", async () => {
+    const { state, tagged } = await setup(`const A = () => <mesh scale={1} />\n`)
+    const source = tagged[0] ?? ""
+    await unlink(join(state.root, "a.jsx"))
+    expect(await applyEditorWrite(state, { source, props: { scale: 2 } })).toMatchObject({
+      error: /a\.jsx/,
+    })
+    expect(await applyEditorRead(state, { source })).toMatchObject({ error: /a\.jsx/ })
+  })
+
+  test("refuses a value it can't write, such as the null JSON makes of NaN", async () => {
+    const code = `const A = () => <mesh scale={1} position={[0, 0, 0]} />\n`
+    const { state, tagged, read } = await setup(code)
+    const source = tagged[0] ?? ""
+    for (const props of [{ scale: null }, { position: [null, 1, 2] }, { scale: { x: 1 } }]) {
+      expect(await applyEditorWrite(state, { source, props: props as never })).toMatchObject({
+        error: /can't be written/,
+      })
+    }
+    expect(await applyEditorWrite(state, null as never)).toHaveProperty("error")
+    expect(await read()).toBe(code)
+  })
+
+  test("refuses a prop that a spread sets on the page, now and after its own writes", async () => {
+    const { state, tagged, read } = await setup(
+      `const A = (p) => <><mesh {...p} /><mesh scale={1} {...p} /></>\n`,
+    )
+    const [bare = "", literal = ""] = tagged
+    const spread = { error: /spread/ }
+    // p sets position: an attribute before the spread would do nothing.
+    expect(
+      await applyEditorWrite(state, {
+        source: bare,
+        props: { position: [1, 2, 3] },
+        applied: { position: [0, 1, 0] },
+      }),
+    ).toMatchObject(spread)
+    expect(
+      await applyEditorWrite(state, {
+        source: literal,
+        props: { scale: 3 },
+        applied: { scale: 2 },
+      }),
+    ).toMatchObject(spread)
+    // p sets neither: both land, twice.
+    for (const scale of [4, 5]) {
+      expect(
+        await applyEditorWrite(state, { source: literal, props: { scale }, applied: { scale: 1 } }),
+      ).toEqual({ ok: true })
+      expect(await applyEditorWrite(state, { source: bare, props: { scale } })).toEqual({
+        ok: true,
+      })
+    }
+    expect(await read()).toBe(
+      `const A = (p) => <><mesh scale={5} {...p} /><mesh scale={5} {...p} /></>\n`,
+    )
   })
 
   test("adds transforms, but not other props", async () => {
