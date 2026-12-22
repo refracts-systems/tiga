@@ -2,12 +2,19 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.2.1 (2026-12-22)
+
+One performance fix. Nothing to change when upgrading from 0.2.0.
 
 ### Faster
 
 - Drawing many meshes costs less CPU: Tiga no longer keeps geometries and materials in its
   object-to-element map, which slowed three's `render()` by about 5% at 5 000 meshes in Chrome.
+
+### Checked
+
+- `<Canvas fallback="webgl2">`: the props, drag and model demos were checked by hand in Chrome on
+  WebGL 2, which 0.2.0 had not done.
 
 ## 0.2.0 (2026-12-22)
 
