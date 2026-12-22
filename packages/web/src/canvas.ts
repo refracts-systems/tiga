@@ -1,4 +1,11 @@
-import { createComponent, createRenderEffect, createSignal, Loading, onSettled } from "solid-js"
+import {
+  createComponent,
+  createRenderEffect,
+  createSignal,
+  Loading,
+  onSettled,
+  type Element as SolidElement,
+} from "solid-js"
 import {
   createEvents,
   createFrameLoop,
@@ -505,7 +512,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
  * Start-up and device errors (TIGA_E009, TIGA_E010), and errors thrown by
  * frame callbacks, go to the nearest `<Errored>`, which also unmounts the canvas.
  */
-export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
+export function Canvas(props: CanvasProps): SolidElement {
   const canvas = document.createElement("canvas")
   canvas.style.display = "block"
   canvas.style.width = "100%"
@@ -609,7 +616,7 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
   // <Errored>'s reset() runs this again on the same canvas, with the failure
   // still set: that is the retry ("Try anyway"), so start again.
   let thrown: { error: unknown } | undefined
-  return () => {
+  const view = (): HTMLCanvasElement => {
     const failed = failure()
     if (failed && failed !== thrown) {
       thrown = failed
@@ -623,6 +630,8 @@ export function Canvas(props: CanvasProps): () => HTMLCanvasElement {
     }
     return canvas
   }
+  // Solid calls a function it is given as an element; its Element type leaves functions out.
+  return view as unknown as SolidElement
 }
 
 function setAttribute(element: Element, name: string, value: string | undefined): void {

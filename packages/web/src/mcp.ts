@@ -21,7 +21,7 @@ import {
 /** The part of Vite's `import.meta.hot` the page uses. */
 export interface McpChannel {
   send(event: string, data?: unknown): void
-  on(event: string, listener: (data: never) => void): void
+  on(event: string, listener: (data: unknown) => void): void
 }
 
 export interface McpPage {
@@ -383,6 +383,6 @@ export function connectMcp(hot: McpChannel): McpPage {
         error: error instanceof Error ? error.message : String(error),
       })
     }
-  }) as (data: never) => void)
+  }) as (data: unknown) => void)
   return page
 }

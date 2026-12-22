@@ -13,7 +13,7 @@ npm install -D @solid-tiga/vite
 
 ## Example
 
-```tsx
+```jsx
 import { Errored } from "solid-js"
 import { Canvas } from "@solid-tiga/web"
 
@@ -34,6 +34,11 @@ export function App() {
 
 Compile the file with [`@solid-tiga/vite`](https://www.npmjs.com/package/@solid-tiga/vite), so
 the DOM tags and the Tiga tags each go to the right renderer.
+
+In TypeScript, one file's tags get their types from one place. Set `"jsxImportSource": "solid-tiga"`
+in `tsconfig.json` for scene files, and start a `.tsx` file of DOM tags with
+`/** @jsxImportSource @solidjs/web */`. Keep the two in separate files: the page holds
+`<Canvas><Scene /></Canvas>`, and `Scene` lives in its own file. A `.jsx` file can mix them.
 
 ## `<Canvas>` props
 

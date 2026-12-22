@@ -37,7 +37,7 @@ afterEach(() => {
 
 /** The canvas element is DOM; read it in a Tiga element so Errored sees the throw. */
 function Host(): TigaElement {
-  const view = Canvas({})
+  const view = Canvas({}) as unknown as () => HTMLCanvasElement
   return (() => {
     view()
     return <group />

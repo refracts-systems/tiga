@@ -92,7 +92,7 @@ function mount(
 ) {
   const sent: Array<[string, unknown]> = []
   const warnings: string[] = []
-  const replies: Array<[string, (data: never) => void]> = []
+  const replies: Array<[string, (data: unknown) => void]> = []
   const hot: EditorChannel = {
     send: (event, data) => sent.push([event, data]),
     on: (event, listener) => replies.push([event, listener]),
@@ -103,7 +103,7 @@ function mount(
     reply("tiga:written", { ...data, id: last.id })
   }
   const reply = (event: string, data: unknown) => {
-    for (const [name, listener] of replies) if (name === event) listener(data as never)
+    for (const [name, listener] of replies) if (name === event) listener(data)
   }
   const canvas = fakeCanvas()
   const scene = new Scene()

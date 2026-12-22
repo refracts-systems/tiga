@@ -36,8 +36,8 @@ import {
 /** The part of Vite's `import.meta.hot` the editor uses. */
 export interface EditorChannel {
   send(event: string, data?: unknown): void
-  on(event: string, listener: (data: never) => void): void
-  off?(event: string, listener: (data: never) => void): void
+  on(event: string, listener: (data: unknown) => void): void
+  off?(event: string, listener: (data: unknown) => void): void
 }
 
 /** A value the editor writes: a number, a string, a boolean, or a list of numbers. */
@@ -534,11 +534,11 @@ export function Editor(props: EditorProps): TigaElement {
     },
     { autoInvalidate: false },
   )
-  props.hot?.on("tiga:written", onWritten as (data: never) => void)
-  props.hot?.on("tiga:read", onRead as (data: never) => void)
+  props.hot?.on("tiga:written", onWritten as (data: unknown) => void)
+  props.hot?.on("tiga:read", onRead as (data: unknown) => void)
   onCleanup(() => {
-    props.hot?.off?.("tiga:written", onWritten as (data: never) => void)
-    props.hot?.off?.("tiga:read", onRead as (data: never) => void)
+    props.hot?.off?.("tiga:written", onWritten as (data: unknown) => void)
+    props.hot?.off?.("tiga:read", onRead as (data: unknown) => void)
     for (const resolve of reads.values()) resolve({ error: "the editor was unmounted" })
     reads.clear()
     disconnect?.()
