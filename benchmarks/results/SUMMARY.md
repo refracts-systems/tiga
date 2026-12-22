@@ -22,7 +22,7 @@ Dawn: `pnpm test:bench` → per-frame `advance(1)` after warm-up.
 Browser: `pnpm -C benchmarks/r3f dev:tiga|dev:r3f` → `?n=5000` / `?n=10000`.
 
 Raw CSVs: [`scale.csv`](scale.csv), [`raycast.csv`](raycast.csv), [`instancing.csv`](instancing.csv),
-[`profile.csv`](profile.csv), [`native.csv`](native.csv), [`native-browser.csv`](native-browser.csv), [`r3f.csv`](r3f.csv), [`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
+[`profile.csv`](profile.csv), [`native.csv`](native.csv), [`native-browser.csv`](native-browser.csv), [`updates.csv`](updates.csv), [`r3f.csv`](r3f.csv), [`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
 
 ## Scale (Dawn) — individual meshes
 
@@ -170,6 +170,43 @@ submit, p50, run 1 / run 2:
   renderer you would ship. Changing props is in the profile below.
 - The bench checks that all three draw the same pixels and that three and Tiga make the same
   number of draws, and waits for the GPU after each frame.
+
+## State updates: Tiga, R3F, Threlte and TresJS (browser)
+
+From a state write until the three.js object holds the new value, in µs, without drawing. Chrome 159,
+Ryzen 5 5600H, 2026-12-22, median of three passes ([`updates.csv`](updates.csv)). Tiga 0.2.0, React
+Three Fiber 9.8.2 on React 19.3.1, Threlte 8.7.0 on Svelte 5.63.0, TresJS 5.13.0 on Vue 3.5.48.
+[`../updates`](../updates/README.md) says what is held equal. "Local" keeps the value in each mesh's
+component, "lifted" in one list in the parent.
+
+| 1 000 meshes      | one, local | one, lifted | all, local | all, lifted |
+| ----------------- | ---------- | ----------- | ---------- | ----------- |
+| three.js, by hand | 0.07       | 0.06        | 3.4        | 3.4         |
+| Tiga              | 3.0        | 3.3         | 462        | 851         |
+| TresJS            | 5.4        | 7.4         | 3 865      | 4 740       |
+| Threlte           | 13         | 16          | 906        | 1 660       |
+| R3F, `memo`       | 115        | 250         | 1 753      | 1 753       |
+| R3F, no `memo`    | –          | 1 500       | –          | 1 733       |
+
+| 3 000 meshes      | one, local | one, lifted | all, local | all, lifted |
+| ----------------- | ---------- | ----------- | ---------- | ----------- |
+| three.js, by hand | 0.09       | 0.09        | 14         | 22          |
+| Tiga              | 3.3        | 4.0         | 1 573      | 2 880       |
+| TresJS            | 8.1        | 11          | 16 710     | 20 405      |
+| Threlte           | 79         | 85          | 5 935      | 10 545      |
+| R3F, `memo`       | 377        | 770         | 6 610      | 5 775       |
+| R3F, no `memo`    | –          | 4 335       | –          | 5 695       |
+
+- Tiga was the fastest library in every case and pass.
+- **One mesh changes:** Tiga's cost hardly grows with the number of meshes, 3.0 to 3.3 µs local and
+  3.3 to 4.0 µs lifted. TresJS takes 1.8 to 2.9 times as long, Threlte 4 to 24 times, R3F with `memo`
+  38 to 193 times.
+- **All change at once:** R3F takes 2 to 4 times as long as Tiga, Threlte 2 to 4, TresJS 6 to 11.
+- Changing all meshes by hand costs about a hundredth of any library's update, or less. For thousands
+  of objects every frame, use a ref and `useFrame`, or one `InstancedMesh`.
+- This is not frame time. A 60 Hz frame has 16 700 µs, so one mesh changing fits in every library here.
+- Threlte took 12 to 23 s to mount 3 000 meshes in this page, the others well under one. Why is not
+  known, and the page may be at fault, so it is not a result.
 
 ## Profile breakdown (Dawn)
 
