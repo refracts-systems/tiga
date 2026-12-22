@@ -1,0 +1,32 @@
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 24px;
+  background: #14161c;
+  color: #e6e8ee;
+  font:
+    15px/1.5 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+button {
+  margin-right: 8px;
+  padding: 6px 12px;
+  font: inherit;
+}
+table {
+  width: 100%;
+  margin-bottom: 24px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #3a4256;
+  text-align: right;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}

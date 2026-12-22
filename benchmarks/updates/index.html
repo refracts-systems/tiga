@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>What one state change costs</title>
+    <link rel="stylesheet" href="./src/page.css" />
+  </head>
+  <body>
+    <h1>What one state change costs</h1>
+    <p>
+      From a state write until the three.js object holds the new value. No drawing: the renderer is
+      empty, so no GPU is used. Microseconds, median of each pass; lower is better. Keep this tab in
+      front while it runs.
+    </p>
+    <button id="start">Start</button><button id="copy">Copy JSON</button>
+    <p id="status">Ready.</p>
+    <div id="results"></div>
+    <script type="module" src="./src/home.js"></script>
+  </body>
+</html>

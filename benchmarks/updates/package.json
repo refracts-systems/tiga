@@ -1,0 +1,32 @@
+{
+  "name": "@solid-tiga/bench-updates",
+  "private": true,
+  "description": "What one state change costs in Tiga, React Three Fiber, Threlte and TresJS.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && vite preview --open /"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "@solid-tiga/web": "0.2.0",
+    "@solidjs/universal": "2.0.4",
+    "@solidjs/web": "2.0.4",
+    "@threlte/core": "8.7.0",
+    "@tresjs/core": "5.13.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "solid-js": "2.0.4",
+    "solid-tiga": "0.2.0",
+    "svelte": "5.63.0",
+    "three": "0.187.0",
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "@solid-tiga/vite": "0.2.0",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "@vitejs/plugin-vue": "6.1.2",
+    "vite": "8.4.0"
+  }
+}
