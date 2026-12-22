@@ -37,13 +37,13 @@ The core package is `solid-tiga` (npm rejects `tiga` as too close to `ti-ga`). I
 `solid-tiga`, never `tiga`. Platform packages live under `@solid-tiga/`. The folder is still
 `packages/tiga`.
 
-| Package                    | Path                    | Holds                                                                                        | Status                       |
-| -------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- | ---------------------------- |
-| `solid-tiga`               | `packages/tiga`         | renderer, catalogue, JSX types, errors, adapter and frame types; `solid-tiga/resource` cache | Phase 1 done                 |
-| `@solid-tiga/web`          | `packages/web`          | browser `PlatformAdapter`; `<Canvas>` and `startCanvas()`                                    | `<Canvas>` done, Phase 2     |
-| `@solid-tiga/test`         | `packages/test`         | headless adapter; `renderTest()` draws on Dawn, reads pixels                                 | done                         |
-| `@solid-tiga/nativescript` | `packages/nativescript` | NativeScript adapter                                                                         | private placeholder, Phase 4 |
-| `@solid-tiga/vite`         | `packages/vite`         | Vite plugin: DOM and Tiga JSX in one file (`tiga()`)                                         | done, client builds only     |
+| Package                    | Path                    | Holds                                                                                                                      | Status                       |
+| -------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `solid-tiga`               | `packages/tiga`         | renderer, catalogue, JSX types, errors, adapter and frame types, plugins, `createInspector()`; `solid-tiga/resource` cache | done                         |
+| `@solid-tiga/web`          | `packages/web`          | browser `PlatformAdapter`; `<Canvas>`, `startCanvas()`; `/editor` (`<Editor>`), `/mcp` (`connectMcp()`)                    | done                         |
+| `@solid-tiga/test`         | `packages/test`         | headless adapter; `renderTest()` draws on Dawn, reads pixels                                                               | done                         |
+| `@solid-tiga/nativescript` | `packages/nativescript` | NativeScript adapter                                                                                                       | private placeholder, Phase 4 |
+| `@solid-tiga/vite`         | `packages/vite`         | Vite plugin: DOM and Tiga JSX in one file (`tiga()`); `editor` and `mcp` options for the dev server                        | done, client builds only     |
 
 `solid-js`, `@solidjs/universal` and `three` are peer dependencies of `solid-tiga`. Platform packages take
 `solid-tiga` as a peer.
@@ -79,9 +79,7 @@ Do not call these; they are in the spec, not in the code. Each lands in the phas
 
 | API                                                 | Phase |
 | --------------------------------------------------- | ----- |
-| docs site                                           | 0.1   |
 | NativeScript adapter                                | 4     |
-| devtools, `tiga-mcp`                                | 5     |
 | node materials (`solid-tiga/tsl`), `solid-tiga/gpu` | 6     |
 | `@solid-tiga/tanstack`, helpers, physics, post      | 7     |
 
