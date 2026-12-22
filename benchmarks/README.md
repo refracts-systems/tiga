@@ -12,6 +12,7 @@ Phase 3 measures Tiga; it does not grow the public API. Exit check: the publishe
 | GPU        | `gpu/` + `browser/`   | Real adapters (not only Dawn / lavapipe): startup, sustained FPS |
 | Touch      | `touch/` + `browser/` | Multi-touch / mobile-like input vs mouse on the same scenes      |
 | Instancing | `instancing/`         | InstancedMesh via `<primitive>` vs one mesh per instance         |
+| Native     | `native/`             | The same picture in WebGPU by hand, plain three.js and Tiga      |
 | R3F parity | `r3f/`                | Same scenes in Tiga and R3F, side by side numbers                |
 
 ## Layout
@@ -23,6 +24,7 @@ benchmarks/
   raycast/           # Dawn: pointer / raycast cost
   scale/             # Dawn: thousands of objects
   instancing/        # Dawn: InstancedMesh vs many meshes
+  native/            # Dawn: WebGPU by hand vs three.js vs Tiga
   gpu/               # manual GPU procedure (points at browser/)
   touch/             # manual touch procedure (points at browser/)
   browser/           # Vite pages for gpu + touch

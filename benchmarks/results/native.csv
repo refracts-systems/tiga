@@ -1,0 +1,13 @@
+name,N,frames,ms_total,ms_per_frame,geometries,textures,adapter,commit,extra
+native,1000,180,1113.05,5.549,2000,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=5.549;cpu_p95=6.895;done_p50=6.041;done_p95=7.891
+three,1000,180,2441.87,12.359,2000,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=12.359;cpu_p95=15.614;done_p50=12.970;done_p95=17.148
+tiga,1000,180,2529.86,12.740,2000,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=12.740;cpu_p95=15.161;done_p50=13.597;done_p95=16.253
+native,5000,180,5929.52,30.936,10000,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=30.936;cpu_p95=35.952;done_p50=32.583;done_p95=37.162
+three,5000,180,12285.46,64.966,10000,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=64.966;cpu_p95=79.162;done_p50=66.443;done_p95=80.150
+tiga,5000,180,12746.59,67.310,10000,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=67.310;cpu_p95=86.683;done_p50=68.283;done_p95=89.306
+native,10000,180,11862.25,63.208,20000,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=63.208;cpu_p95=73.390;done_p50=64.052;done_p95=73.803
+three,10000,180,26959.63,146.433,20000,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=146.433;cpu_p95=171.280;done_p50=148.601;done_p95=172.301
+tiga,10000,180,27301.92,140.327,20000,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=140.327;cpu_p95=195.576;done_p50=142.300;done_p95=198.632
+native-instanced,10000,180,128.59,0.181,2,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=0.181;cpu_p95=0.248;done_p50=0.402;done_p95=1.510
+three-instanced,10000,180,136.12,0.222,2,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=0.222;cpu_p95=0.265;done_p50=0.793;done_p95=1.233
+tiga-instanced,10000,180,124.64,0.228,2,2,dawn,353f8ac,rounds=3;warmup=20;cpu_p50=0.228;cpu_p95=0.326;done_p50=0.459;done_p95=1.266
