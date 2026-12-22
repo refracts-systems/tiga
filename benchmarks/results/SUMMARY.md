@@ -22,7 +22,7 @@ Dawn: `pnpm test:bench` → per-frame `advance(1)` after warm-up.
 Browser: `pnpm -C benchmarks/r3f dev:tiga|dev:r3f` → `?n=5000` / `?n=10000`.
 
 Raw CSVs: [`scale.csv`](scale.csv), [`raycast.csv`](raycast.csv), [`instancing.csv`](instancing.csv),
-[`profile.csv`](profile.csv), [`native.csv`](native.csv), [`r3f.csv`](r3f.csv), [`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
+[`profile.csv`](profile.csv), [`native.csv`](native.csv), [`native-browser.csv`](native-browser.csv), [`r3f.csv`](r3f.csv), [`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
 
 ## Scale (Dawn) — individual meshes
 
@@ -118,6 +118,29 @@ two sessions on 2026-12-09. `cpu` is JS time inside rAF callbacks per frame.
 - Verdict for beta: no benchmark forces an API break. The per-object render gap is a
   performance item to chase in beta.
 
+## Native WebGPU, three.js and Tiga (browser)
+
+The bench below, on Chrome 159 with an NVIDIA (Ampere) laptop GPU, 2026-12-22, production build:
+`pnpm -C benchmarks/browser native`. CPU ms per frame until the submit, p50
+([`native-browser.csv`](native-browser.csv)):
+
+| scene                    | native | three.js | Tiga  | Tiga / three.js |
+| ------------------------ | ------ | -------- | ----- | --------------- |
+| 1 000 meshes, first run  | 0.45   | 3.21     | 3.76  | 1.17            |
+| 1 000 meshes, second run | 0.51   | 3.91     | 3.86  | 0.99            |
+| 5 000 meshes             | 2.41   | 22.76    | 27.41 | 1.20            |
+| 10 000 meshes            | 4.40   | 47.79    | 55.48 | 1.16            |
+| 10 000 instances, 1 draw | 0.035  | 0.090    | 0.095 | 1.06            |
+
+- Tiga's frames cost 16–20% more CPU than plain three.js at 5 000 and 10 000 meshes, about 0.8–0.9 µs
+  per mesh. At 1 000 the two runs disagree.
+- three.js takes 7 to 11 times the CPU of WebGPU by hand here, against about 2 in Node: Chrome's
+  WebGPU calls cost far less than Node's, so three's own work is most of the frame.
+- With instancing Tiga and three.js are one timer step (5 µs) apart.
+- The cause of the per-mesh gap is open. Tiga's meshes have the same fields and values as plain ones,
+  and replacing the default geometry and material that `new Mesh()` makes did not slow plain meshes
+  measurably. In Node with the GPU calls stubbed out, three rendered Tiga's 5 000 meshes 5–8% slower.
+
 ## Native WebGPU, three.js and Tiga (Dawn)
 
 The same picture three ways on one device: WebGPU by hand, plain three.js, and Tiga 0.2.0. From
@@ -133,8 +156,8 @@ submit, p50, run 1 / run 2:
 | 10 000 meshes, 10 000 draws | 64.0 / 63.2 | 142.6 / 146.4 | 137.8 / 140.3 |
 | 10 000 instances, 1 draw    | 0.24 / 0.18 | 0.29 / 0.22   | 0.30 / 0.23   |
 
-- Tiga and plain three.js are within 7% of each other, in both directions: no difference this
-  bench can tell from noise. The 3–7% gap in the split above did not show.
+- Tiga and plain three.js are within 7% of each other, in both directions. That does not make them
+  equal: Node's slow WebGPU calls hide the gap that the browser shows above.
 - With one draw per box, a hand-written renderer needs a bit under half of three's CPU time.
 - With instancing the three are within 0.1 ms. The number of draws decides, not the library.
 - Read the ratios, not the milliseconds. In Node every WebGPU call crosses a native binding: native's

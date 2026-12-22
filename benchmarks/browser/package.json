@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:gpu": "vite --open /gpu.html",
     "dev:touch": "vite --open /touch.html",
+    "native": "vite build && vite preview --open /native.html",
     "build": "vite build",
     "preview": "vite preview"
   },

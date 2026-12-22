@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WebGPU, three.js and Tiga</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 60rem;
+        padding: 24px;
+        background: #14161c;
+        color: #e6e8ee;
+        font:
+          15px/1.5 ui-sans-serif,
+          system-ui,
+          sans-serif;
+      }
+      button {
+        margin: 0 8px 8px 0;
+        padding: 6px 12px;
+        font: inherit;
+      }
+      table {
+        width: 100%;
+        margin: 16px 0;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 8px;
+        border-bottom: 1px solid #3a4256;
+        text-align: left;
+      }
+      #pictures {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      figure {
+        margin: 0;
+      }
+      canvas {
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>WebGPU, three.js and Tiga</h1>
+    <p>
+      The same still grid of boxes, drawn three ways off screen on one GPU device. CPU is the time
+      until a frame is submitted, p50, with its ratio to three.js. Lower is better. Keep this tab in
+      front while it runs.
+    </p>
+    <div id="controls"></div>
+    <p id="status" role="status">Ready.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Scene</th>
+          <th>WebGPU by hand</th>
+          <th>three.js</th>
+          <th>Tiga</th>
+          <th>With GPU, ms (same order)</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="pictures"></div>
+    <script type="module" src="/src/native.ts"></script>
+  </body>
+</html>
