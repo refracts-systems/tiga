@@ -25,7 +25,11 @@ export type FramePhase = (typeof framePhases)[number]
 export interface FrameState {
   /** Seconds since the loop started. */
   time: number
-  /** Seconds since the previous frame; for `fixed`, the fixed step. */
+  /**
+   * Seconds since the previous frame; for `fixed`, the fixed step. The first
+   * frame after a demand loop rested gets at most 1/60, so adding `delta` up
+   * never jumps by the length of the rest. `time` does count the rest.
+   */
   delta: number
   /** Frames since the loop started. */
   frame: number

@@ -11,6 +11,11 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### solid-tiga
 
+- Fix: after a demand loop rested, the first `useFrame` got the whole rest as its `delta`, so a
+  mesh resumed with `running` jumped. That frame now gets at most 1/60 s; `time` still counts the
+  rest.
+- Fix: `loop.invalidate` passed as an event listener got the event as its frame count, and the
+  demand loop never drew again. Anything but a number now means one frame.
 - `PluginNode.list`: the list an element is written in, such as `"<For>"`.
 
 ### @solid-tiga/web
