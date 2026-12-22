@@ -137,9 +137,13 @@ The bench below, on Chrome 159 with an NVIDIA (Ampere) laptop GPU, 2026-12-22, p
 - three.js takes 7 to 11 times the CPU of WebGPU by hand here, against about 2 in Node: Chrome's
   WebGPU calls cost far less than Node's, so three's own work is most of the frame.
 - With instancing Tiga and three.js are one timer step (5 µs) apart.
-- The cause of the per-mesh gap is open. Tiga's meshes have the same fields and values as plain ones,
-  and replacing the default geometry and material that `new Mesh()` makes did not slow plain meshes
-  measurably. In Node with the GPU calls stubbed out, three rendered Tiga's 5 000 meshes 5–8% slower.
+- Part of the gap was Tiga's object-to-element `WeakMap`, which held every geometry and material though
+  nothing looked them up. The 0.2.0 build against one without those entries, 5 000 meshes, five
+  passes in the same Chrome: 1.10 and 1.05 times plain three.js on average, with plain three.js against
+  itself at 0.99. The build without them was faster in every pass. The table above is 0.2.0.
+- What is left is open. Tiga's frame loop, its scene object, replacing the default geometry and
+  material that `new Mesh()` makes, and other objects allocated between meshes made no measurable
+  difference.
 
 ## Native WebGPU, three.js and Tiga (Dawn)
 

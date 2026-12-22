@@ -96,7 +96,11 @@ export class Instance {
   }
 }
 
-/** The Instance behind a three object, for the event system's walk up from a hit. */
+/**
+ * The Instance behind an Object3D, for the event system's walk up from a hit and
+ * for leak reports. Geometries and materials stay out: nothing looks them up, and
+ * as keys here they made three's render() about 5% slower at 5 000 meshes (Chrome).
+ */
 export const instanceOf: WeakMap<object, Instance> = new WeakMap()
 
 /** Instances with at least one event handler: the only objects the event system raycasts. */
@@ -249,8 +253,7 @@ function pluginsSawObject(instance: Instance, previous: unknown): void {
 }
 
 function track(instance: Instance): Instance {
-  if (instance.object && typeof instance.object === "object")
-    instanceOf.set(instance.object, instance)
+  if (instance.object?.isObject3D) instanceOf.set(instance.object, instance)
   return instance
 }
 
