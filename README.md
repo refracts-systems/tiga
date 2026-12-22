@@ -4,7 +4,7 @@ A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on `@
 WebGPU first. "Tiga" is Indonesian for "three".
 
 <p align="center">
-  <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 12 kB gzip, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools in 0.2, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
+  <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 15 kB gzip with Canvas, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools in 0.2, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
 </p>
 
 > **`0.2.0`** is out: the editor, devtools, tiga-mcp, and a canvas that draws only when something
