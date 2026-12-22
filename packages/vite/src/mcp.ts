@@ -278,7 +278,7 @@ export class McpRelay {
           protocolVersion:
             typeof asked === "string" && versions.includes(asked) ? asked : latestVersion,
           capabilities: { tools: {} },
-          serverInfo: { name: "tiga", version: "0.2.0" },
+          serverInfo: { name: "tiga", version: "0.2.1" },
           instructions:
             "Reads the three.js scene of a Tiga (Solid + three.js) app open in the browser. Start with scene_tree or find_objects, then inspect_object. Ids reset when the page reloads.",
         })
