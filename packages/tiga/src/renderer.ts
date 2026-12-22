@@ -483,9 +483,10 @@ function scheduleDispose(instance: Instance): void {
  * (a three field that itself contains a dash).
  */
 function resolvePierce(
+  instance: Instance,
   object: ThreeObject,
   name: string,
-  where: string,
+  value: unknown,
 ): { root: ThreeObject; key: string; current: unknown } {
   if (!name.includes("-") || name in object) {
     return { root: object, key: name, current: object[name] }
@@ -499,7 +500,7 @@ function resolvePierce(
     if (current === null || (typeof current !== "object" && typeof current !== "function")) {
       throw new TigaError(
         "TIGA_E018",
-        `${where}: ${walked || `<object>`} is ${String(current)}, so "${part}" has nowhere to go`,
+        `${describeProp(instance, name, value)}: ${walked || `<object>`} is ${String(current)}, so "${part}" has nowhere to go`,
       )
     }
     key = part
@@ -574,8 +575,7 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
   if (object === undefined) return
   // R3F skips undefined: keep the last applied leaf, still remember the key.
   if (value === undefined) return
-  const where = describeProp(instance, name, value)
-  const { root, key, current } = resolvePierce(object, name, where)
+  const { root, key, current } = resolvePierce(instance, object, name, value)
   writeProp(instance, name, root, key, current, value)
 }
 
@@ -594,8 +594,19 @@ function isColorString(value: string): boolean {
   return text in Color.NAMES
 }
 
+/**
+ * A prop as an error shows it. Only for an error about to be thrown: writing a
+ * geometry or a texture as JSON copies all of it.
+ */
 function describeProp(instance: Instance, name: string, value: unknown): string {
-  return `<${tagName(instance.tag)}> ${name}=${typeof value === "string" ? JSON.stringify(value) : `{${JSON.stringify(value)}}`}`
+  let text: string
+  try {
+    text = JSON.stringify(value)
+  } catch {
+    // A value that points back at itself.
+    text = "…"
+  }
+  return `<${tagName(instance.tag)}> ${name}=${typeof value === "string" ? text : `{${text}}`}`
 }
 
 /** The catalogue tag closest to a misspelt one, if any is close enough to be a typo. */
