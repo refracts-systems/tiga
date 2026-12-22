@@ -2,6 +2,42 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+The text for 0.2.0: everything since 0.1.2, in short. The beta sections below have the details.
+Upgrading: [From 0.1 to 0.2](https://github.com/refracts-systems/tiga/blob/main/docs/migrating-0.2.md).
+
+### Breaking
+
+- `<Canvas>` defaults to `frameloop="demand"`: a still scene stops drawing. A mounted `useFrame`
+  keeps it drawing. A three object changed from a timer, a socket or a loader callback needs
+  `invalidate()`. `frameloop="always"` is the 0.1 behaviour.
+- A `useFrame` that only reads or counts keeps the canvas awake. Pass `autoInvalidate: false`.
+- `<Canvas>` wraps its children in `<Loading>`, so a `<Loading>` around it no longer sees the
+  scene's files. Use `<Canvas loading={...}>`.
+
+### New
+
+- **Editor:** `<Editor>` and `tiga({ editor: true })`. Click an object, drag it or change a prop in
+  your own panel, and the source file changes.
+- **Devtools:** `loop.trace()` says why each frame was drawn, `watchWastedFrames()` and
+  `watchLeaks()` find idle drawing and lost GPU resources, `createInspector()` gives the scene as
+  data, and prop effects have names in the solid-start-devtools dock.
+- **tiga-mcp:** `tiga({ mcp: true })` lets a coding agent read the live scene.
+- **Scheduler:** `useFrame` takes `name`, `before`, `after`, `running` and `autoInvalidate`;
+  `invalidateOn(controls)` asks for a frame on each change.
+- **`<T is={Class}>`** builds any three class, typed, without `extend()`.
+- **`<Plugins>`** runs a `TigaPlugin` for every element inside it.
+- **`<Canvas fallback="webgl2">`** draws with WebGL 2 where there is no WebGPU.
+
+### Fixed since 0.1.2
+
+- TypeScript accepts `<Canvas>` in a `.tsx` file.
+- Setting props is about a third faster: 5000 meshes went from 9.1 to 5.7 ms on one machine. A prop
+  value that points back at itself no longer throws.
+- A `ref` that reads data still loading no longer locks the page.
+- The canvas stays sharp after a browser zoom or a move to another monitor.
+
 ## 0.2.0-beta.2 (2026-12-22)
 
 Fixes from testing beta.1 in a fresh app: dev server crashes, `<Canvas>` in TypeScript, wrong
