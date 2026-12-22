@@ -22,7 +22,7 @@ Dawn: `pnpm test:bench` → per-frame `advance(1)` after warm-up.
 Browser: `pnpm -C benchmarks/r3f dev:tiga|dev:r3f` → `?n=5000` / `?n=10000`.
 
 Raw CSVs: [`scale.csv`](scale.csv), [`raycast.csv`](raycast.csv), [`instancing.csv`](instancing.csv),
-[`profile.csv`](profile.csv), [`r3f.csv`](r3f.csv), [`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
+[`profile.csv`](profile.csv), [`native.csv`](native.csv), [`r3f.csv`](r3f.csv), [`gpu.csv`](gpu.csv), [`touch.csv`](touch.csv).
 
 ## Scale (Dawn) — individual meshes
 
@@ -109,7 +109,7 @@ two sessions on 2026-12-09. `cpu` is JS time inside rAF callbacks per frame.
   flagged yet). p50 is kept; max and mean are not comparable.
 - CPU per frame is about the whole interval: these frames are bound by JS submitting draws, not
   by the GPU.
-- Dawn, every box drawn ([`split.csv`](split.csv), `benchmarks/profile/split.bench.tsx`, fov 50
+- Dawn, most boxes drawn (89% at 5k, 64% at 10k; the rest fall outside the camera) ([`split.csv`](split.csv), `benchmarks/profile/split.bench.tsx`, fov 50
   at z = 80, 512×288): three renders the scene Tiga built 3–7% slower than the same grid built
   in plain three (5k: 61.5 vs 59.5 ms; 10k: 94.6 vs 88.8 ms), and Tiga's frame loop adds about
   1–2 ms on top. The cost is per object: in an earlier culled run, Tiga's meshes stayed slower when
@@ -117,6 +117,32 @@ two sessions on 2026-12-09. `cpu` is JS time inside rAF callbacks per frame.
   not in the loop or the API.
 - Verdict for beta: no benchmark forces an API break. The per-object render gap is a
   performance item to chase in beta.
+
+## Native WebGPU, three.js and Tiga (Dawn)
+
+The same picture three ways on one device: WebGPU by hand, plain three.js, and Tiga 0.2.0. From
+native to three is what three's scene graph and materials cost; from three to Tiga is what Tiga
+costs. `benchmarks/native/native.bench.tsx`, 512×288, `NODE_ENV=production`, Ryzen 5 5600H, two
+runs on 2026-12-22 ([`native.csv`](native.csv) holds the second). CPU ms per frame until the
+submit, p50, run 1 / run 2:
+
+| scene                       | native      | three.js      | Tiga          |
+| --------------------------- | ----------- | ------------- | ------------- |
+| 1 000 meshes, 1 000 draws   | 6.0 / 5.5   | 13.9 / 12.4   | 14.6 / 12.7   |
+| 5 000 meshes, 5 000 draws   | 31.2 / 30.9 | 70.0 / 65.0   | 65.2 / 67.3   |
+| 10 000 meshes, 10 000 draws | 64.0 / 63.2 | 142.6 / 146.4 | 137.8 / 140.3 |
+| 10 000 instances, 1 draw    | 0.24 / 0.18 | 0.29 / 0.22   | 0.30 / 0.23   |
+
+- Tiga and plain three.js are within 7% of each other, in both directions: no difference this
+  bench can tell from noise. The 3–7% gap in the split above did not show.
+- With one draw per box, a hand-written renderer needs a bit under half of three's CPU time.
+- With instancing the three are within 0.1 ms. The number of draws decides, not the library.
+- Read the ratios, not the milliseconds. In Node every WebGPU call crosses a native binding: native's
+  four calls per box take about 6 µs. A browser has other call costs, so its ratios can differ too.
+- The scene is still, and native does no culling, sorting or matrix updates. It is a floor, not a
+  renderer you would ship. Changing props is in the profile below.
+- The bench checks that all three draw the same pixels and that three and Tiga make the same
+  number of draws, and waits for the GPU after each frame.
 
 ## Profile breakdown (Dawn)
 

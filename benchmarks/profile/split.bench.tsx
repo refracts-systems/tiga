@@ -1,6 +1,6 @@
 /**
  * Where a static frame's time goes, on one renderer and with the browser
- * compare's camera (fov 50 at z = 80, 16:9), so every box is drawn: Tiga's
+ * compare's camera (fov 50 at z = 80, 16:9), which sees most of the boxes: Tiga's
  * whole frame (advance: phases, flushes, draw), three's render() of the scene
  * Tiga built, and three's render() of the same grid built without Tiga.
  */
