@@ -4,12 +4,11 @@ A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on `@
 WebGPU first. "Tiga" is Indonesian for "three".
 
 <p align="center">
-  <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 12 kB gzip, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools in beta, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
+  <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 12 kB gzip, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools in 0.2, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
 </p>
 
-> **`0.1.2`** is `latest` on npm: the stable 0.1 API, bug and performance fixes only.
->
-> **`0.2.0-beta.2`** is on `next`: the editor, devtools and tiga-mcp. Its API is frozen until 0.2.0.
+> **`0.2.0`** is out: the editor, devtools, tiga-mcp, and a canvas that draws only when something
+> changed. Coming from 0.1, read [From 0.1 to 0.2](docs/migrating-0.2.md).
 >
 > Agents: read [llms.txt](llms.txt) then the [skill](packages/tiga/skills/solid-tiga/SKILL.md).
 
@@ -21,8 +20,6 @@ npm install @solid-tiga/web            # <Canvas>, WebGPU, pointers
 npm install -D @solid-tiga/vite        # DOM + Tiga JSX in one file
 npm install -D @solid-tiga/test webgpu # renderTest() on Dawn
 ```
-
-For the 0.2 beta, add `@next` to each Tiga package: `npm install solid-tiga@next @solid-tiga/web@next`.
 
 Needs Solid 2 (`solid-js` ^2.0.4) and three r187 (`three` 0.187.x). Import from `solid-tiga`,
 never `tiga`.
@@ -47,10 +44,10 @@ export default function App() {
 ```
 
 Compile with `@solid-tiga/vite`. Signals update the one prop that read them: no re-render, no
-diff. In 0.2 the canvas draws only when something changed (`frameloop="demand"`). `ref` is a renderer node (`node.object` is the three object). Many similar meshes → one
+diff. The canvas draws only when something changed (`frameloop="demand"`). `ref` is a renderer node (`node.object` is the three object). Many similar meshes → one
 `InstancedMesh` + `useFrame` + `<primitive>`, not N `<mesh>` prop bindings.
 
-## Tools (0.2 beta)
+## Tools
 
 They run on the Vite dev server; production builds carry none of them.
 

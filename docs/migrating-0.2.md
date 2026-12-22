@@ -10,8 +10,6 @@ npm install solid-tiga@^0.2.0 @solid-tiga/web@^0.2.0
 npm install -D @solid-tiga/vite@^0.2.0 @solid-tiga/test@^0.2.0
 ```
 
-Until 0.2.0 is published, use `@next` instead of `@^0.2.0`.
-
 `solid-js` (^2.0.4) and `three` (0.187.x) stay as they were.
 
 ## 1. The canvas draws only when something changed

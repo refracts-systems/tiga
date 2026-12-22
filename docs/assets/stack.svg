@@ -84,7 +84,7 @@
   <text x="516" y="253" class="b">L2  Devtools</text>
   <text x="516" y="270" class="s">scene tree, inspector, profiler, leak check, tiga-mcp</text>
   <rect x="844" y="246" width="80" height="20" rx="10" fill="#5fd38d"/>
-  <text x="884" y="260" class="pill" text-anchor="middle" style="fill:#14161c">beta</text>
+  <text x="884" y="260" class="pill" text-anchor="middle" style="fill:#14161c">0.2</text>
 
   <rect x="500" y="286" width="436" height="44" rx="8" fill="#16261d" stroke="#5fd38d"/>
   <text x="516" y="305" class="b">L1  Runtime</text>

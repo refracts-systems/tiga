@@ -2,9 +2,10 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.2.0 (2026-12-22)
 
-The text for 0.2.0: everything since 0.1.2, in short. The beta sections below have the details.
+Everything since 0.1.2, in short; the beta sections of the changelog have the details. The package
+code is the same as in 0.2.0-beta.2.
 Upgrading: [From 0.1 to 0.2](https://github.com/refracts-systems/tiga/blob/main/docs/migrating-0.2.md).
 
 ### Breaking
@@ -28,7 +29,8 @@ Upgrading: [From 0.1 to 0.2](https://github.com/refracts-systems/tiga/blob/main/
   `invalidateOn(controls)` asks for a frame on each change.
 - **`<T is={Class}>`** builds any three class, typed, without `extend()`.
 - **`<Plugins>`** runs a `TigaPlugin` for every element inside it.
-- **`<Canvas fallback="webgl2">`** draws with WebGL 2 where there is no WebGPU.
+- **`<Canvas fallback="webgl2">`** draws with WebGL 2 where there is no WebGPU. It
+  has not been checked by hand in a browser for this release; please report what you see.
 
 ### Fixed since 0.1.2
 
