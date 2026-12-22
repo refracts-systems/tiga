@@ -1,0 +1,16 @@
+name,N,run,frames,cpu_p50,cpu_p95,done_p50,done_p95,adapter
+native,1000,1,180,0.445,0.570,5.020,6.140,unknown
+three,1000,1,180,3.205,3.835,8.135,9.890,unknown
+tiga,1000,1,180,3.755,4.585,9.010,10.540,unknown
+native,1000,2,180,0.505,0.825,5.050,6.675,nvidia ampere
+three,1000,2,180,3.905,5.070,8.990,11.410,nvidia ampere
+tiga,1000,2,180,3.855,5.775,9.095,11.000,nvidia ampere
+native,5000,2,180,2.405,2.695,14.500,16.205,nvidia ampere
+three,5000,2,180,22.755,28.135,38.715,46.175,nvidia ampere
+tiga,5000,2,180,27.405,31.655,42.840,48.670,nvidia ampere
+native,10000,2,180,4.400,6.230,24.100,32.990,nvidia ampere
+three,10000,2,180,47.790,49.930,75.745,78.560,nvidia ampere
+tiga,10000,2,180,55.480,63.635,83.775,93.265,nvidia ampere
+native-instanced,10000,2,180,0.035,0.050,3.520,4.595,nvidia ampere
+three-instanced,10000,2,180,0.090,0.120,3.235,4.495,nvidia ampere
+tiga-instanced,10000,2,180,0.095,0.130,3.155,4.520,nvidia ampere
