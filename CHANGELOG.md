@@ -2,7 +2,13 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.2.0-beta.2 (2026-12-22)
+
+Fixes from testing beta.1 in a fresh app: dev server crashes, `<Canvas>` in TypeScript, wrong
+values written by the editor, and a jump after a demand loop rests. Setting props is faster too.
+The API stays frozen; the one addition is `PluginNode.list`. The WebGL 2 fallback was not checked
+by hand in a browser for this beta; please report what you see. Published under the `next` tag;
+`latest` stays on 0.1.
 
 ### @solid-tiga/vite
 
@@ -34,7 +40,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 - Fix: TypeScript refused `<Canvas>` in a `.tsx` file (TS2786), and `import.meta.hot` as the
   `hot` of `<Editor>` or the argument of `connectMcp()`. In a file that holds DOM tags, put
-  `/** @jsxImportSource @solidjs/web */` at the top.
+  `/** @jsxImportSource @solidjs/web */` at the top. The declared return type of `Canvas` is now
+  Solid's `Element`; what it returns is the same.
 - The editor's W, E and R keys did nothing with Caps Lock on or Shift held: they now switch
   modes either way, and a shortcut with Ctrl, Cmd or Alt is left to the browser.
 - The editor's gizmo can't be dragged on a locked element (one inside `<For>`, or in a component
