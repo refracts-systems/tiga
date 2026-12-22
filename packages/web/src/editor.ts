@@ -116,7 +116,11 @@ const propOf: Record<TransformControlsMode, Transform> = {
   rotate: "rotation",
   scale: "scale",
 }
+/** Four decimals: a drag's transform. */
 const round = (value: number): number => Math.round(value * 1e4) / 1e4
+/** For other props: four significant digits below 1, so a `shadow-bias` of -0.00004 stays. */
+const roundFine = (value: number): number =>
+  Math.abs(value) < 1 ? Number(value.toPrecision(4)) : round(value)
 
 /**
  * The smallest scale a drag can reach. TransformControls goes through 0 to
@@ -145,9 +149,10 @@ function setValue(object: object, prop: string, value: EditorValue): void {
 }
 
 /** `value` as the file gets it: numbers rounded. */
-function written(value: EditorValue): EditorValue {
-  if (typeof value === "number") return round(value)
-  if (Array.isArray(value)) return (value as readonly number[]).map(round)
+function written(prop: string, value: EditorValue): EditorValue {
+  const rounded = transforms.has(prop) ? round : roundFine
+  if (typeof value === "number") return rounded(value)
+  if (Array.isArray(value)) return (value as readonly number[]).map(rounded)
   return value
 }
 
@@ -168,17 +173,16 @@ const scratch2 = new Vector3()
 /** The smallest scale one drag may reach on an axis that started at `start`. */
 const floorOf = (start: number): number => Math.max(minScale, Math.abs(start) * minScaleRatio)
 
-function same(a: EditorValue, b: EditorValue): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) {
+/** Would the file hold the same for `a` and `b`? */
+function same(prop: string, a: EditorValue, b: EditorValue): boolean {
+  const [left, right] = [written(prop, a), written(prop, b)]
+  if (Array.isArray(left) && Array.isArray(right)) {
     return (
-      a.length === b.length &&
-      (a as readonly number[]).every(
-        (value, index) => round(value) === round(b[index] ?? Number.NaN),
-      )
+      left.length === right.length &&
+      (left as readonly number[]).every((value, index) => value === right[index])
     )
   }
-  if (typeof a === "number" && typeof b === "number") return round(a) === round(b)
-  return a === b
+  return left === right
 }
 
 /** Edit the scene inside it in the browser, writing changes back to the source. */
@@ -293,7 +297,7 @@ export function Editor(props: EditorProps): TigaElement {
         const change: Change = { node, prop, before, after: value }
         if (refuse(change)) return
         show(change, value)
-        if (!same(before, value)) send(change, value)
+        if (!same(prop, before, value)) send(change, value)
       },
     }
   }
@@ -337,7 +341,14 @@ export function Editor(props: EditorProps): TigaElement {
     pending.set(id, change)
     // The file holds it unless the server says otherwise.
     inFile.get(change.node)?.set(change.prop, value)
-    props.hot.send("tiga:write", { source, id, props: { [change.prop]: written(value) } })
+    const { prop } = change
+    props.hot.send("tiga:write", {
+      source,
+      id,
+      props: { [prop]: written(prop, value) },
+      // The server sees by it that a {...spread} sets the prop, not the attribute.
+      applied: { [prop]: change.node.props[prop] },
+    })
   }
 
   /** Why nothing of `node` can be written, or undefined if it can. */
@@ -380,7 +391,7 @@ export function Editor(props: EditorProps): TigaElement {
       before: started.before,
       after: valueOf(object, started.prop),
     }
-    if (same(change.before, change.after) || refuse(change)) return
+    if (same(change.prop, change.before, change.after) || refuse(change)) return
     props.onChange?.(change.node, change.prop, change.after)
     send(change, change.after)
   }

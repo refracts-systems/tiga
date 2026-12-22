@@ -157,7 +157,9 @@ export function tagSources(
     const name = node["name"] as Node
     const list = listOf(up)
     const marks = list === undefined ? "" : ` ${LIST_PROP}="${list}"`
-    out.appendLeft(name.end, ` ${SOURCE_PROP}="${file}:${line}:${column}:${hash}"${marks}`)
+    // After the type arguments, if any: <T<typeof Mesh> is={Mesh}>.
+    const end = (node["typeArguments"] as Node | null | undefined)?.end ?? name.end
+    out.appendLeft(end, ` ${SOURCE_PROP}="${file}:${line}:${column}:${hash}"${marks}`)
     tagged++
   })
   if (tagged === 0) return undefined
@@ -199,9 +201,22 @@ export interface Shift {
 
 export type WriteResult = { code: string; shifts: Shift[] } | { error: string }
 
-const round = (value: number): string => {
-  const rounded = Math.round(value * 1e4) / 1e4
-  return String(Object.is(rounded, -0) ? 0 : rounded)
+/**
+ * Four decimals, and four significant digits for anything smaller: a
+ * shadow-bias of -0.00004 must not become 0. Below 1e-10 it is float noise.
+ */
+function round(value: number): string {
+  const size = Math.abs(value)
+  if (size < 1e-10) return "0"
+  const decimals = Math.min(20, Math.max(4, 3 - Math.floor(Math.log10(size))))
+  return String(Number(value.toFixed(decimals)))
+}
+
+/** Can `value` be written? It came as JSON from the page, where NaN turns into null. */
+function isSourceValue(value: unknown): value is SourceValue {
+  if (typeof value === "number") return Number.isFinite(value)
+  if (Array.isArray(value)) return value.every((item) => Number.isFinite(item))
+  return typeof value === "string" || typeof value === "boolean"
 }
 
 /**
@@ -331,7 +346,10 @@ export function writeSource(code: string, id: string, edit: SourceEdit): WriteRe
       if (edit.add && !edit.add.includes(prop)) {
         return { error: `<${tag}> doesn't set ${prop}; add it in the file to edit it here` }
       }
-      const last = attributes.at(-1) ?? (opening["name"] as Node)
+      const last =
+        attributes.at(-1) ??
+        (opening["typeArguments"] as Node | null | undefined) ??
+        (opening["name"] as Node)
       const text = ` ${prop}=${format(value)}`
       out.appendLeft(last.end, text)
       shifts.push({ at: last.end, delta: text.length })
@@ -422,6 +440,11 @@ export interface EditorWrite {
   /** The element's __tigaSource. */
   source: string
   props: Record<string, SourceValue>
+  /**
+   * What JSX last gave the element for these props. When it isn't what the
+   * element's own attribute says, a `{...spread}` set it, and the write is refused.
+   */
+  applied?: Record<string, unknown>
   /** Echoed in the answer, so the editor matches it to its write. */
   id?: number
 }
@@ -482,6 +505,33 @@ async function locate(
   return { file: where.file, path, code, line, column }
 }
 
+/** The prop a `{...spread}` sets instead of the element's own attribute, if one of `data.props` is. */
+function spreadProp(state: EditorState, data: EditorWrite, code: string): string | undefined {
+  const where = parseSource(data.source)
+  if (!where || !data.applied) return undefined
+  // The page runs the version its tags point into, not what the editor wrote since.
+  const tagged = state.versions.get(`${where.file}:${where.hash}`)?.code ?? code
+  const written = readLiterals(tagged, where.file, where)
+  if ("error" in written || !written.other.includes("...")) return undefined
+  return Object.keys(data.props).find((prop) => {
+    const applied = data.applied?.[prop]
+    if (applied === undefined || written.other.includes(prop)) return false
+    return JSON.stringify(applied) !== JSON.stringify(written.literals[prop])
+  })
+}
+
+/**
+ * `task`, with anything it throws as an error for the editor: a file that
+ * was renamed or is read only must not take the dev server down.
+ */
+async function answered<T>(task: () => Promise<T>): Promise<T | { error: string }> {
+  try {
+    return await task()
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
 /** Run `task` after every earlier task on `file`: two writes must not both read the old file. */
 function queued<T>(state: EditorState, file: string, task: () => Promise<T>): Promise<T> {
   const previous = state.queue.get(file) ?? Promise.resolve()
@@ -505,15 +555,22 @@ export async function applyEditorWrite(
   state: EditorState,
   data: EditorWrite,
 ): Promise<{ ok: true } | { error: string }> {
-  for (const prop of Object.keys(data.props ?? {})) {
+  for (const [prop, value] of Object.entries(data?.props ?? {})) {
     const reason = refused(prop)
     if (reason) return { error: reason }
+    if (!isSourceValue(value)) {
+      return { error: `${prop} can't be written: ${JSON.stringify(value)} is not a value to write` }
+    }
   }
-  const file = parseSource(String(data.source))?.file ?? ""
-  return await queued(state, file, async () => {
-    const found = await locate(state, data.source)
+  const file = parseSource(String(data?.source))?.file ?? ""
+  const write = async (): Promise<{ ok: true } | { error: string }> => {
+    const found = await locate(state, data?.source)
     if ("error" in found) return found
     const { path, code, line, column } = found
+    const spread = spreadProp(state, data, code)
+    if (spread !== undefined) {
+      return { error: `a {...spread} sets ${spread} here, so changing it would do nothing` }
+    }
     const result = writeSource(code, path, { line, column, props: data.props, add: addable })
     if ("error" in result) return result
     state.versions.set(`${found.file}:${contentHash(code)}`, {
@@ -523,8 +580,9 @@ export async function applyEditorWrite(
     })
     state.wrote(found.file, result.code)
     await writeFile(path, result.code)
-    return { ok: true as const }
-  })
+    return { ok: true }
+  }
+  return await queued(state, file, () => answered(write))
 }
 
 /** Read the literal props of the element a tag points at, for the editor's props panel. */
@@ -532,9 +590,9 @@ export async function applyEditorRead(
   state: EditorState,
   data: { source: string },
 ): Promise<ElementLiterals | { error: string }> {
-  const file = parseSource(String(data.source))?.file ?? ""
-  return await queued(state, file, async () => {
-    const found = await locate(state, data.source)
+  const file = parseSource(String(data?.source))?.file ?? ""
+  const read = async (): Promise<ElementLiterals | { error: string }> => {
+    const found = await locate(state, data?.source)
     if ("error" in found) return found
     const result = readLiterals(found.code, found.path, found)
     if ("error" in result) return result
@@ -546,5 +604,6 @@ export async function applyEditorRead(
       }
     }
     return result
-  })
+  }
+  return await queued(state, file, () => answered(read))
 }

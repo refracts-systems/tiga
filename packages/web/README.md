@@ -114,6 +114,7 @@ import { Editor } from "@solid-tiga/web/editor"
   camera's far plane, so an object can't leave your sight.
 - A write that can't happen puts the object back, so the page never shows what the file doesn't.
 - Only literal values are written: `position={[0, 1, 0]}` changes, `position={pos()}` doesn't.
+- A prop that a `{...spread}` sets is refused: the attribute would lose to the spread.
 - An element written inside a list callback (`<For>`, `<Index>`, `<Repeat>`, `.map()`) is locked,
   even while the list holds one item, since one edit would change every item. So is one that
   draws more than one object right now (a component used twice). Its gizmo shows but can't be

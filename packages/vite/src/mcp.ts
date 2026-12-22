@@ -140,6 +140,7 @@ interface Page {
 }
 
 interface Pending {
+  client: McpClient
   resolve(text: string): void
   reject(error: Error): void
   timer: ReturnType<typeof setTimeout>
@@ -194,7 +195,15 @@ export class McpRelay {
         })
     })
     hot.on("vite:client:disconnect", (_data: never, client) => {
+      const page = this.pages.get(client)
       this.pages.delete(client)
+      for (const [id, call] of this.pending) {
+        if (call.client !== client) continue
+        this.pending.delete(id)
+        clearTimeout(call.timer)
+        const name = page ? this.describe(page) : "The page"
+        call.reject(new Error(`${name} closed or reloaded before it answered. Call again.`))
+      }
     })
     hot.on("tiga:mcp:reply", (data: { id: number; text?: string; error?: string }, client) => {
       const page = this.pages.get(client)
@@ -251,13 +260,14 @@ export class McpRelay {
         this.pending.delete(id)
         reject(new Error(`${this.describe(target)} did not answer in time. Is it still open?`))
       }, replyTimeoutMs + ms)
-      this.pending.set(id, { resolve, reject, timer })
+      this.pending.set(id, { client: target.client, resolve, reject, timer })
       target.client.send("tiga:mcp:call", { id, tool, args: rest })
     })
   }
 
   /** Answer one JSON-RPC request; undefined for a notification. */
   async handle(message: JsonRpcMessage): Promise<object | undefined> {
+    if (typeof message !== "object" || message === null) return invalidRequest
     if (message.id === undefined || message.id === null) return undefined
     const id = message.id
     const ok = (result: object) => ({ jsonrpc: "2.0", id, result })
@@ -295,6 +305,13 @@ export class McpRelay {
         }
     }
   }
+}
+
+/** The answer to JSON that is no JSON-RPC request, such as `null`. */
+const invalidRequest = {
+  jsonrpc: "2.0",
+  id: null,
+  error: { code: -32_600, message: "Invalid Request" },
 }
 
 const localHosts = new Set(["localhost", "127.0.0.1", "[::1]", "::1"])
@@ -361,6 +378,10 @@ export async function serveMcp(
     })
     return
   }
+  if (Array.isArray(parsed) && parsed.length === 0) {
+    send(response, 400, invalidRequest)
+    return
+  }
   const batch = Array.isArray(parsed)
   const messages = (batch ? parsed : [parsed]) as JsonRpcMessage[]
   const answers = (await Promise.all(messages.map((message) => relay.handle(message)))).filter(
@@ -379,7 +400,11 @@ export function mcpPlugin(): Plugin {
       const relay = new McpRelay(server.hot as unknown as McpHot)
       ;(server as { tigaMcp?: McpRelay }).tigaMcp = relay
       server.middlewares.use(mcpPath, (request, response) => {
-        void serveMcp(relay, request, response)
+        serveMcp(relay, request, response).catch((error: unknown) => {
+          // A client that hung up, say: never the dev server's end.
+          server.config.logger.error(`tiga-mcp: ${String(error)}`)
+          if (!response.writableEnded) send(response, 500)
+        })
       })
       server.httpServer?.once("listening", () => {
         setTimeout(() => {
