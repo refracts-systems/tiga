@@ -28,3 +28,21 @@ jobs:
       - run: pnpm build
       - run: pnpm build:examples
       - run: pnpm test
+
+  # The peer range allows a newer three than the catalog pins. No type check:
+  # the old site/ passes it on the catalog's three only.
+  newest-three:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+      # A block, because the command has ": " in it.
+      - run: |
+          sed -i -E 's/^  ("@types\/three"|three): .*/  \1: 0.188.0/' pnpm-workspace.yaml
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm test
