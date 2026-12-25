@@ -13,7 +13,7 @@
 // changed, and a panel showing a transform reads it again on its own clock.
 
 import type { Object3D } from "three"
-import { tagName } from "./catalogue.ts"
+import { tagName, typeName } from "./catalogue.ts"
 import { useThree } from "./context.ts"
 import { LIST_PROP, SOURCE_PROP, type PluginNode, type TigaPlugin } from "./plugins.ts"
 
@@ -85,7 +85,6 @@ export interface Inspector {
 }
 
 type Thing = object & {
-  type?: string
   name?: string
   visible?: boolean
   isObject3D?: boolean
@@ -164,9 +163,6 @@ const kindOf = (thing: Thing): InspectorNode["kind"] | undefined => {
   if (thing.isTexture) return "texture"
   return undefined
 }
-
-const typeOf = (thing: object): string =>
-  (thing as Thing).type ?? (thing.constructor as { name?: string } | undefined)?.name ?? "Object"
 
 /** `file:line:column:hash` to `file:line:column`. */
 const sourceOf = (source: string | undefined): string | undefined =>
@@ -283,7 +279,7 @@ export function createInspector(): Inspector {
     if (kind === "object") seen.add(thing)
     const id = idOf(thing)
     if (visit?.(thing, path)) return undefined
-    const node: InspectorNode = { id, kind, type: typeOf(thing), children: [] }
+    const node: InspectorNode = { id, kind, type: typeName(thing), children: [] }
     if (thing.name) node.name = thing.name
     if (attach) node.attach = attach
     const element = elementOf(thing)
@@ -343,7 +339,7 @@ export function createInspector(): Inspector {
       getHexString?: () => string
       toArray?: () => unknown[]
     }
-    if (kindOf(thing)) return { ref: idOf(thing), type: typeOf(thing) }
+    if (kindOf(thing)) return { ref: idOf(thing), type: typeName(thing) }
     if (thing.isColor && thing.getHexString) return `#${thing.getHexString()}`
     if (thing.isEuler) return [thing.x ?? 0, thing.y ?? 0, thing.z ?? 0]
     if (thing.isLayers) return thing.mask ?? 0
@@ -353,7 +349,7 @@ export function createInspector(): Inspector {
     )
       return thing.toArray() as number[]
     if (ArrayBuffer.isView(value))
-      return { type: typeOf(value), length: (value as unknown as ArrayLike<unknown>).length }
+      return { type: typeName(value), length: (value as unknown as ArrayLike<unknown>).length }
     if (Array.isArray(value)) {
       if (value.length > 16 || depth > 2) return { type: "Array", length: value.length }
       return value.map((item) => serialize(item, depth + 1) ?? null)
@@ -367,7 +363,7 @@ export function createInspector(): Inspector {
       }
       return out
     }
-    return { type: typeOf(value) }
+    return { type: typeName(value) }
   }
 
   function valuesOf(thing: Thing): Record<string, InspectorValue> {
@@ -428,7 +424,7 @@ export function createInspector(): Inspector {
       const detail: InspectorDetail = {
         id,
         kind,
-        type: typeOf(thing),
+        type: typeName(thing),
         props: {},
         values: valuesOf(thing),
         path,

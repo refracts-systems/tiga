@@ -172,8 +172,9 @@ describe("watchLeaks()", () => {
     await t.hide()
     t.later(2000)
     const { leaks } = t.watcher.check()
-    expect(leaks.map((leak) => [leak.kind, leak.heldBy])).toEqual([
-      ["texture", "<meshBasicMaterial> map"],
+    // By its class: a texture's own `type` is a number.
+    expect(leaks.map((leak) => [leak.kind, leak.type, leak.heldBy])).toEqual([
+      ["texture", "Texture", "<meshBasicMaterial> map"],
     ])
     t.dispose()
   })
