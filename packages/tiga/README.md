@@ -17,7 +17,7 @@ npm install @solid-tiga/web            # <Canvas> for the browser
 npm install -D @solid-tiga/vite        # compiles DOM and Tiga JSX in one file
 ```
 
-Tiga needs `solid-js` ^2.0.4 and `three` 0.187.x. Import from `solid-tiga`, never `tiga`.
+Tiga needs `solid-js` ^2.0.4 and `three` 0.187 or 0.188. Import from `solid-tiga`, never `tiga`.
 
 ## Example
 

@@ -243,6 +243,8 @@ signal the scene reads from a trace listener: that asks for the next frame itsel
   To find the ones you missed, run `watchLeaks({ scene })` and call `check()` on a timer: each
   leak names what held it, such as `<mesh> geometry in <Box>`.
 
+- A signal reset in `onCleanup` needs `createSignal(value, { ownedWrite: true })`: Solid 2.0.6
+  throws `[REACTIVE_WRITE_IN_OWNED_SCOPE]` without it.
 - Order callbacks in one phase by name: `useFrame(follow, { name: "camera", after: "physics" })`.
   A cycle throws `TIGA_E020`.
 - Show a per-frame value (an FPS counter) in the DOM. Feeding it to a Tiga prop asks for a frame

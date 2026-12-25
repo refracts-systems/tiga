@@ -19,7 +19,8 @@ useLoader.preload(GLTFLoader, robotUrl)
 
 const [broken, setBroken] = createSignal(false)
 const [selected, setSelected] = createSignal()
-const [hovered, setHovered] = createSignal()
+// ownedWrite: also reset in onCleanup, when the demo closes.
+const [hovered, setHovered] = createSignal(undefined, { ownedWrite: true })
 const [failure, setFailure] = createSignal()
 const [offsetX, setOffsetX] = createSignal(0)
 

@@ -21,7 +21,7 @@ npm install -D @solid-tiga/vite        # DOM + Tiga JSX in one file
 npm install -D @solid-tiga/test webgpu # renderTest() on Dawn
 ```
 
-Needs Solid 2 (`solid-js` ^2.0.4) and three r187 (`three` 0.187.x). Import from `solid-tiga`,
+Needs Solid 2 (`solid-js` ^2.0.4) and three r187 or r188 (`three` 0.187 or 0.188). Import from `solid-tiga`,
 never `tiga`.
 
 ## Example

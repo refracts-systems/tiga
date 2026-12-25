@@ -8,9 +8,9 @@ packages:
 # One version per dependency across the repo. Solid's packages and three move
 # together, so they are pinned exactly and bumped in one commit.
 catalog:
-  solid-js: 2.0.4
-  "@solidjs/universal": 2.0.4
-  "@solidjs/web": 2.0.4
+  solid-js: 2.0.6
+  "@solidjs/universal": 2.0.6
+  "@solidjs/web": 2.0.6
   "@solidjs/compiler": 2.0.3
   "@solidjs/vite-plugin": 3.0.1
   "@solidjs/start-devtools": 1.0.1
@@ -35,7 +35,7 @@ catalogs:
   peer:
     solid-js: ^2.0.4
     "@solidjs/universal": ^2.0.4
-    three: ">=0.187.0 <0.188.0"
+    three: ">=0.187.0 <0.189.0"
     "@solidjs/web": ^2.0.4
     "@solidjs/vite-plugin": ^3.0.1
     vite: ^8.0.0 || ^9.0.0
