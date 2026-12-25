@@ -27,6 +27,9 @@ catalog:
   tsdown: 0.23.8
   typegpu: 0.12.12
   "@typegpu/three": 0.12.2
+  "@typegpu/kit": 0.2.0
+  "@typegpu/noise": 0.12.1
+  "@typegpu/color": 0.12.2
   "@typegpu/gl": 0.12.11
   unplugin-typegpu: 0.12.9
   typescript: 7.0.2
