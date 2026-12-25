@@ -48,7 +48,8 @@ returns how many it ran. Use it to check that a still scene really stays still.
 ## Pointer input
 
 `t.click(x, y)` and `t.pointer(type, x, y)` send input to `onClick` and the other handlers, in the
-same 0–1 coordinates as `pixel()`. `t.missed` counts clicks that hit nothing.
+same 0–1 coordinates as `pixel()`. `t.missed` counts clicks that hit nothing. Handlers run before
+the call returns, also for a move, which `<Canvas>` delivers once per frame.
 
 ```tsx
 t.click() // the centre

@@ -289,6 +289,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
         1,
         loop.tracing ? { kind: "invalidate", source: "event handler" } : undefined,
       ),
+    // One raycast per frame, not per move. No frame runs before the renderer is up.
+    onMoveWaiting: () => (renderer ? schedule() : events.deliverMoves()),
   })
   const stopDpr = options.state?.onDpr(() => resize()) ?? noop
   // A page that leaves while its frames still run did not hang: a hung GPU
@@ -374,7 +376,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   // A start that has not settled keeps the GPU drawing anyway: the reset guard
   // needs gpuSettleMs of frames to know the GPU survived, or the next load
   // blocks it (TIGA_E015). Those frames only draw: useFrame does not run.
-  const wanted = (): boolean => ticking() || starting !== undefined
+  const wanted = (): boolean => ticking() || starting !== undefined || events.moveWaiting
 
   const schedule = (): void => {
     if (scheduled || stopped || !renderer) return
@@ -383,9 +385,14 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   }
 
   const frame = (now: number): void => {
-    scheduled = false
-    if (!renderer) return
     try {
+      // Before the phases, so what a handler changed is drawn in this frame. A
+      // demand loop that no handler asked for a frame draws nothing. While
+      // `scheduled` is still set, that ask does not schedule a second frame.
+      if (renderer) events.deliverMoves()
+      scheduled = false
+      // Also when a handler unmounted this canvas.
+      if (!renderer) return
       // The phases, a flush() after each, then the draw.
       if (ticking()) loop.tick(now, draw)
       else if (starting) draw()

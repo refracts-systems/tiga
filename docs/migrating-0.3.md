@@ -1,0 +1,46 @@
+# From 0.2 to 0.3
+
+One thing changes: how often `onPointerMove` runs. Scenes without that handler need nothing.
+
+## `onPointerMove` runs once per frame
+
+A mouse can send ten moves in one frame, and in 0.2 each one was a raycast and a handler call.
+`<Canvas>` now keeps the moves until the frame starts and delivers the last one of each pointer.
+The same holds for `onPointerOver`, `onPointerOut`, `onPointerEnter` and `onPointerLeave` when a move
+causes them.
+
+A drag, a hover color or a tooltip needs no change:
+
+- The handler runs before the frame's `useFrame` callbacks, so what it changes is drawn in that
+  same frame.
+- A waiting move is delivered before a down, up, cancel, leave, wheel, double click or context menu.
+  A drag ends where the pointer was released.
+- Two fingers get a move each, and a mouse button pressed or released during a drag is never skipped.
+- A move that runs no handler still draws nothing in a demand canvas.
+
+Check your code for these:
+
+| Your handler                                                      | Do this                                                                                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| draws a line through every point                                  | read `event.coalesced`: every move since the last call, oldest first                                                           |
+| counts moves, or adds up small steps                              | use `event.coalesced.length`, or the distance from the last `event.x` and `event.y`                                            |
+| calls `event.nativeEvent.preventDefault()` or `stopPropagation()` | too late: the browser's event is over. To stop a touch from scrolling the page, set the CSS `touch-action: none` on the canvas |
+| reads `event.nativeEvent.currentTarget` or `offsetX`              | use `event.x` and `event.y`. The browser clears `currentTarget` once its event is over                                         |
+
+```tsx
+<mesh
+  onPointerMove={(event) => {
+    // Surface pixels, as event.x and event.y.
+    for (const { x, y } of event.coalesced) stroke.push([x, y])
+  }}
+/>
+```
+
+`event.nativeEvent.getCoalescedEvents()` has only the points the browser merged into that one
+event. For all of them, call it on each `native` in `event.coalesced`.
+
+`useThree().pointer` follows every move, as before. `renderTest()`'s `t.pointer("move", x, y)`
+still runs the handlers before it returns.
+
+A platform built on `createEvents()` keeps one call per move until it passes `onMoveWaiting` and
+calls `deliverMoves()` at the start of its frame.
