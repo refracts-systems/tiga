@@ -1,5 +1,5 @@
 import { createSignal, flush } from "solid-js"
-import { BoxGeometry, EventDispatcher, PerspectiveCamera, Scene } from "three"
+import { BoxGeometry, DataTexture, EventDispatcher, PerspectiveCamera, Scene } from "three"
 import { afterEach, describe, expect, it } from "vitest"
 import {
   createFrameLoop,
@@ -97,6 +97,19 @@ describe("tiga-mcp page", () => {
     await expect(page.answer("inspect_object", { id: 9999 })).rejects.toThrow(/Ids reset/)
     await expect(page.answer("find_objects", {})).rejects.toThrow(/Pass query/)
     expect(await page.answer("find_objects", { query: "nothing" })).toContain("Nothing matches")
+  })
+
+  it("finds objects in a scene with a texture", async () => {
+    const page = createMcpPage({ wait: now })
+    mountCanvas(page, () => (
+      <mesh>
+        <meshBasicMaterial map={new DataTexture()} />
+      </mesh>
+    ))
+    expect(await page.answer("find_objects", { query: "datatexture" })).toMatch(
+      /^#\d+ map: DataTexture$/,
+    )
+    expect(await page.answer("find_objects", { query: "nothing" })).toContain("nothing")
   })
 
   it("says what asked for frames, and that a resting loop asks for none", async () => {

@@ -1,5 +1,13 @@
 import { createContext, createSignal, flush, Show } from "solid-js"
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from "three"
+import {
+  BoxGeometry,
+  DataTexture,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+} from "three"
 import { afterEach, describe, expect, it } from "vitest"
 import {
   createFrameLoop,
@@ -177,6 +185,22 @@ describe("createInspector", () => {
     })
     // All of it survives JSON, for a devtools panel or an MCP server.
     expect(JSON.parse(JSON.stringify(detail))).toEqual(detail)
+  })
+
+  it("names a texture by its class: its `type` is a number", () => {
+    const inspector = createInspector()
+    mount(inspector, () => (
+      <mesh>
+        <meshBasicMaterial map={new DataTexture()} />
+      </mesh>
+    ))
+    const texture = findNode(inspector.tree(), (node) => node.kind === "texture")
+    expect(texture?.type).toBe("DataTexture")
+    const material = findNode(inspector.tree(), (node) => node.kind === "material")
+    expect(inspector.inspect(material?.id ?? -1)?.props["map"]).toEqual({
+      ref: texture?.id,
+      type: "DataTexture",
+    })
   })
 
   it("refers to three objects in props by id", () => {

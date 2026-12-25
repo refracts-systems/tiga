@@ -28,6 +28,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
   removing a texture made three throw `Cannot read properties of null (reading 'matrixAutoUpdate')`,
   and a removed node went on being drawn. Each of these compiles the material once. Swapping one
   texture for another still compiles nothing.
+- tiga-mcp's `find_objects` no longer fails in a scene with a texture. The inspector and
+  `watchLeaks()` name a texture by its class (`DataTexture`), not by the number of its data type.
 
 ## 0.2.2 (2026-12-25)
 
