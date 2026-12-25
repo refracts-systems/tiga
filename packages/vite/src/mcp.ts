@@ -7,7 +7,9 @@
 // It speaks MCP's Streamable HTTP transport with plain JSON responses: no
 // session, no stream, so it needs no dependency.
 
+import { realpathSync } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
+import { dirname, join, resolve as resolvePath, sep } from "node:path"
 import type { Plugin, ViteDevServer } from "vite"
 
 /** Where the dev server answers MCP. */
@@ -391,11 +393,34 @@ export async function serveMcp(
   else send(response, 200, batch ? answers : answers[0])
 }
 
+/**
+ * Whether the app has @solid-tiga/web from a registry. A linked one (a
+ * workspace) is served from source, and bundling its /mcp entry would give the
+ * page a second copy of solid-tiga.
+ */
+function installedWeb(root: string): boolean {
+  for (let dir = root; ; dir = dirname(dir)) {
+    try {
+      return /[\\/]node_modules[\\/]/.test(
+        realpathSync(join(dir, "node_modules", "@solid-tiga", "web")) + sep,
+      )
+    } catch {
+      if (dirname(dir) === dir) return false
+    }
+  }
+}
+
 /** Dev only: the MCP route, and the page module that answers it. */
 export function mcpPlugin(): Plugin {
   return {
     name: "solid-tiga:mcp",
     apply: "serve",
+    // Vite scans the app's own imports, not the script added below. Found on
+    // the first page load instead, it would optimize again and reload the page.
+    config({ root }) {
+      if (!installedWeb(resolvePath(root ?? "."))) return undefined
+      return { optimizeDeps: { include: ["@solid-tiga/web/mcp"] } }
+    },
     configureServer(server: ViteDevServer) {
       const relay = new McpRelay(server.hot as unknown as McpHot)
       ;(server as { tigaMcp?: McpRelay }).tigaMcp = relay

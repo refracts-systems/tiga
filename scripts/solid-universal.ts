@@ -4,6 +4,7 @@
 // The hook shape is shared by Vite (Vitest) and Rolldown (tsdown).
 import { transform as compileSolid } from "@solidjs/compiler"
 import { transformSync as stripTypes } from "oxc-transform"
+import { wrapLiveArgs } from "../packages/vite/src/live-args.ts"
 
 export interface SolidUniversalOptions {
   /** Module the compiled JSX imports renderer calls from. Default `"solid-tiga"`. */
@@ -32,7 +33,7 @@ export function solidUniversal(options: SolidUniversalOptions = {}): TransformPl
       if (stripped.errors.length > 0) {
         throw new Error(`${file}: ${stripped.errors.map((e) => e.message).join("; ")}`)
       }
-      const out = compileSolid(stripped.code, {
+      const out = compileSolid(wrapLiveArgs(stripped.code, file)?.code ?? stripped.code, {
         filename: file,
         generate: "universal",
         moduleName,
