@@ -77,7 +77,7 @@ of cases and fixes is in [Demand mode: what Tiga can't see](r3f-port.md#demand-m
 ## The page freezes when the scene or an object first shows
 
 **Cause.** The browser compiles a shader when something is first drawn with it, and the page waits.
-`<Canvas>` compiles the first frame's shaders ahead (Tiga 0.3), but not shadow maps, nor objects that
+On WebGPU, `<Canvas>` compiles the first frame's shaders ahead (Tiga 0.3), but not shadow maps, nor objects that
 come later.
 
 **Fix.** Use fewer different materials: meshes whose materials build the same shader share it.

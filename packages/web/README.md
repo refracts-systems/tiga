@@ -58,7 +58,7 @@ These follow React Three Fiber:
   in the scene never holds the page around the canvas. `loading={<mesh />}` is shown in the scene
   until the first files land.
 - `onCreated({ renderer, scene, camera, backend })` runs once the renderer is ready. The first
-  frame follows when its shaders are compiled, which doesn't block the page. Shadow maps and
+  frame follows when its shaders are compiled, which on WebGPU doesn't block the page. Shadow maps and
   objects added later compile when they are drawn; see
   [docs/architecture.md](../../docs/architecture.md#frame-loop-l1).
 - `onPointerMissed` fires when a click hits nothing.

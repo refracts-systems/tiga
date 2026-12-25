@@ -299,13 +299,14 @@ against GPU resets.
 **The first frame.** Before the first tick `<Canvas>` calls `renderer.compileAsync()`, so the browser
 compiles the scene's shaders side by side while the page stays responsive. No frame runs until
 that ends: `useFrame` starts, at time 0, with the frame that shows. If the compile fails, Tiga draws
-anyway and three reports the shader. Four things still compile when they are drawn:
+anyway and three reports the shader. Five things still compile when they are drawn:
 
 - Shadow maps. three skips the shadow pass in `compileAsync()`, and has no other way to prepare it.
 - Objects added later, a model behind `<Loading>` included. Waiting for their shaders would make
   every `<Show>` appear late. To prepare one yourself, call
   `renderer.compileAsync(object, camera, scene)` before you add it.
 - Objects outside the camera's view at the start, such as one that `useFrame` moves into view.
+- Everything on WebGL 2. There `compileAsync()` never ends when an object is removed while it runs.
 - Scenes with a `render` subscriber. It draws into targets of its own, which need other pipelines.
 
 three compiles from a list it made at the start, so an object removed meanwhile is uploaded after

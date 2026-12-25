@@ -432,12 +432,16 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   // is frozen. It runs before the first tick, so the clock starts, and useFrame
   // first runs, with the frame that shows. Later objects compile when drawn:
   // waiting would show a <Show> late. A `render` subscriber draws into targets
-  // of its own, which this cannot know.
+  // of its own, which this cannot know. Not on WebGL 2: there three polls a
+  // program until it is linked, and one deleted meanwhile (its material was
+  // disposed) never is, so compileAsync() never ends and nothing would show.
   const precompile = (): boolean => {
     if (compiled || !renderer) return false
     compiled = true
     const target = renderer
-    if (loop.takenOver || typeof target.compileAsync !== "function") return false
+    const { isWebGPUBackend } = target.backend as { isWebGPUBackend?: boolean }
+    if (!isWebGPUBackend || loop.takenOver || typeof target.compileAsync !== "function")
+      return false
     // What onCreated wrote is part of the first frame.
     flush()
     if (stopped) return true

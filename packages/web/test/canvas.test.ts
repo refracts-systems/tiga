@@ -868,6 +868,19 @@ describe("compiling before the first frame", () => {
     t.stop()
   })
 
+  it("draws at once on WebGL 2, where a removed object would leave the compile waiting", async () => {
+    const renderer = Object.assign(fakeRenderer(false), {
+      compileAsync: () => (renderer.log.push("compile"), new Promise<void>(() => {})),
+    })
+    const t = setup({ gpu: undefined, fallback: "webgl2", renderer })
+    await settle()
+    t.adapter.advance()
+    expect(t.errors).toEqual([])
+    expect(renderer.log).not.toContain("compile")
+    expect(renders(renderer)).toBe(1)
+    t.stop()
+  })
+
   it("does not compile for a render subscriber, which draws into its own targets", async () => {
     const loop = createFrameLoop()
     let drawn = 0
