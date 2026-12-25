@@ -7,6 +7,9 @@
 // puts that on each object. Objects no element built (the inside of a
 // <primitive>, a helper added by hand) appear too, without an `element`.
 //
+// The uniforms useUniform() made are in the tree too, under each material that
+// three compiled them into.
+//
 // Everything it returns is plain JSON, so it can cross to a devtools panel
 // or an MCP server as it is. Values are read when you ask: an object moved in
 // useFrame changes no prop, so subscribe() only says the shape or the props
@@ -14,8 +17,18 @@
 
 import type { Object3D } from "three"
 import { tagName, typeName } from "./catalogue.ts"
-import { useThree } from "./context.ts"
-import { LIST_PROP, SOURCE_PROP, type PluginNode, type TigaPlugin } from "./plugins.ts"
+import { useThree, type TigaState } from "./context.ts"
+import {
+  currentScope,
+  isReserved,
+  LIST_PROP,
+  SOURCE_PROP,
+  type PluginNode,
+  type PluginScope,
+  type TigaPlugin,
+} from "./plugins.ts"
+import { applyProps } from "./renderer.ts"
+import { graphOf, onUniforms, uniforms, uniformsByGraph, type UniformRecord } from "./uniforms.ts"
 
 /** A value as the inspector shows it: JSON, with three objects by reference. */
 export type InspectorValue =
@@ -39,30 +52,51 @@ export interface InspectorElement {
   source?: string
 }
 
+/** What useUniform() adds to a uniform: where its value comes from. */
+export interface InspectorUniform {
+  /** The component that called useUniform(), such as `<Lava>`. */
+  component?: string
+  /**
+   * The code of the function it follows, such as `() => props.heat`: change
+   * that to change the value for good. Absent for a signal passed as it is.
+   */
+  follows?: string
+}
+
 /** One object in the tree. */
 export interface InspectorNode {
   /** Stable while the element lives, even when `args` rebuild its object. */
   id: number
-  /** `object` for anything in the scene graph; the others hang off an object. */
-  kind: "object" | "geometry" | "material" | "texture"
-  /** The three class: `Mesh`, `BoxGeometry`. */
+  /**
+   * `object` for anything in the scene graph; the others hang off an object.
+   * A `uniform` is one useUniform() made, in development only. It is under
+   * each material that uses it, once three has drawn it. One that no material
+   * uses yet (for compute, on a hidden mesh) is under the scene.
+   */
+  kind: "object" | "geometry" | "material" | "texture" | "uniform"
+  /** The three class: `Mesh`, `BoxGeometry`. A uniform's TSL type: `float`, `color`. */
   type: string
-  /** The object's `name`, when it has one. */
+  /** The object's `name`, or the one given to useUniform(), when it has one. */
   name?: string
   /** Where it sits on its parent when it is not a child: `geometry`, `material`, `map`. */
   attach?: string
   /** Undefined for objects no Tiga element built. */
   element?: InspectorElement
-  /** Object3D.visible; absent for geometry, materials and textures. */
+  /** On a uniform only. */
+  uniform?: InspectorUniform
+  /** Object3D.visible; absent for everything else. */
   visible?: boolean
   children: InspectorNode[]
 }
 
 /** One object in full: what was written, and what three holds now. */
 export interface InspectorDetail extends Omit<InspectorNode, "children"> {
-  /** The props as last applied by Tiga. Empty for objects no element built. */
+  /**
+   * The props as last applied by Tiga. Empty for objects no element built.
+   * For a uniform, `value`: what its signal gave last.
+   */
   props: Record<string, InspectorValue>
-  /** Read from the three object at the time of the call. */
+  /** Read from the three object at the time of the call. A uniform's `value` is what the shader gets. */
   values: Record<string, InspectorValue>
   /** The ids from the root down to this object's parent. */
   path: number[]
@@ -78,7 +112,20 @@ export interface Inspector {
   /** The three object behind an id, to highlight or log it. */
   objectOf(id: number, root?: Object3D): object | undefined
   /**
-   * Hear that an element was added, removed, or got a new prop or object.
+   * Show `value` on the page, as a slider moves, and ask for a frame: any
+   * prop of an object, geometry, material or texture, set as JSX sets it, or
+   * the `"value"` of a uniform. The code keeps what it says, and the next
+   * change of the signal behind the prop or uniform replaces the preview.
+   *
+   * False when nothing has this id, or three holds no value for the prop:
+   * `args`, `children`, an event handler, a plugin's own prop. Throws the
+   * TigaError a prop or useUniform() would throw for a value three can't use.
+   */
+  preview(id: number, prop: string, value: unknown, root?: Object3D): boolean
+  /**
+   * Hear that an element was added, removed, or got a new prop or object, and
+   * that a uniform came, went or was first drawn. A uniform's value moves
+   * without a call, as an object in useFrame does: read it again on a clock.
    * Calls are batched to one per microtask. Returns a function that stops it.
    */
   subscribe(listener: () => void): () => void
@@ -164,6 +211,20 @@ const kindOf = (thing: Thing): InspectorNode["kind"] | undefined => {
   return undefined
 }
 
+/** A function's code on one line, cut to fit a tree row. Undefined for a bound one, such as a signal. */
+function codeOf(fn: () => unknown): string | undefined {
+  const code = String(fn).replace(/\s+/g, " ")
+  if (code.includes("[native code]")) return undefined
+  return code.length > 80 ? `${code.slice(0, 79)}…` : code
+}
+
+/** The scene an object is drawn in: a portal's scene hangs under an object of the canvas's. */
+function topOf(object: Object3D): Object3D {
+  let top = object
+  while (top.parent) top = top.parent
+  return top
+}
+
 /** `file:line:column:hash` to `file:line:column`. */
 const sourceOf = (source: string | undefined): string | undefined =>
   source === undefined ? undefined : source.split(":").slice(0, -1).join(":")
@@ -195,11 +256,17 @@ function partsOf(thing: Thing): [string, Thing][] {
 export function createInspector(): Inspector {
   /** The element behind each three object Tiga built under the plugin. */
   const nodeOf = new WeakMap<object, PluginNode>()
+  /** The props other plugins own on each element: three never gets those. */
+  const ownedOn = new WeakMap<PluginNode, PluginScope["owners"]>()
   /** Ids, keyed by element when there is one, so a rebuilt object keeps its id. */
   const ids = new WeakMap<object, number>()
   let nextId = 1
   let scene: WeakRef<Object3D> | undefined
+  /** The canvas or portal behind each scene, to ask it for a frame. */
+  const states = new WeakMap<Object3D, TigaState>()
   const listeners = new Set<() => void>()
+  /** Uniforms are heard only while someone listens, so an inspector nobody stops holds nothing. */
+  let stopUniforms: (() => void) | undefined
   let queued = false
 
   const notify = (): void => {
@@ -230,10 +297,14 @@ export function createInspector(): Inspector {
     setup(node) {
       // The latest scene wins: a <Canvas> mounted again has a new one.
       try {
-        scene = new WeakRef(useThree().scene)
+        const three = useThree()
+        scene = new WeakRef(three.scene)
+        states.set(three.scene, three)
       } catch {
         // Outside a <Canvas>: tree() needs a root then.
       }
+      const owners = currentScope()?.scope.owners
+      if (owners) ownedOn.set(node, owners)
       see(node, node.object)
       notify()
       return {
@@ -265,51 +336,105 @@ export function createInspector(): Inspector {
     return element
   }
 
-  function walk(
+  /** What the tree and inspect() both say of a thing. */
+  function describe(
     thing: Thing,
     attach: string | undefined,
-    visit?: (thing: Thing, path: number[]) => boolean,
-    path: number[] = [],
-    seen = new Set<object>(),
-  ): InspectorNode | undefined {
-    const kind = kindOf(thing)
-    if (!kind || seen.has(thing)) return undefined
-    // An object has one parent; a geometry or material shared by many
-    // meshes is listed under each, with the same id.
-    if (kind === "object") seen.add(thing)
-    const id = idOf(thing)
-    if (visit?.(thing, path)) return undefined
-    const node: InspectorNode = { id, kind, type: typeName(thing), children: [] }
-    if (thing.name) node.name = thing.name
+  ): Omit<InspectorNode, "children"> | undefined {
+    const uniform = uniforms.get(thing)
+    const kind = uniform ? "uniform" : kindOf(thing)
+    if (!kind) return undefined
+    const node: Omit<InspectorNode, "children"> = {
+      id: idOf(thing),
+      kind,
+      type: uniform?.type ?? typeName(thing),
+    }
+    const name = uniform?.name ?? thing.name
+    if (name) node.name = name
     if (attach) node.attach = attach
     const element = elementOf(thing)
     if (element) node.element = element
+    if (uniform) {
+      node.uniform = {}
+      if (uniform.component) node.uniform.component = uniform.component
+      const follows = codeOf(uniform.source)
+      if (follows) node.uniform.follows = follows
+    }
     if (kind === "object") node.visible = thing.visible !== false
-    const below = [...path, id]
-    for (const [key, part] of partsOf(thing)) {
-      const child = walk(part, key, visit, below, seen)
-      if (child) node.children.push(child)
-    }
-    for (const object of thing.children ?? []) {
-      const child = walk(object, undefined, visit, below, seen)
-      if (child) node.children.push(child)
-    }
     return node
+  }
+
+  interface Walk {
+    /** Called for each thing; true skips what is under it. */
+    visit?: ((thing: Thing, path: number[]) => boolean) | undefined
+    /** Objects met: an object has one parent, so it is listed once. */
+    seen: Set<object>
+    /** The uniforms in each material's graph. */
+    byGraph: Map<string, UniformRecord[]>
+    /** Uniforms listed under a material. */
+    placed: Set<UniformRecord>
+  }
+
+  function step(
+    thing: Thing,
+    attach: string | undefined,
+    path: number[],
+    walk: Walk,
+  ): InspectorNode | undefined {
+    if (walk.seen.has(thing)) return undefined
+    const head = describe(thing, attach)
+    if (!head) return undefined
+    // A geometry, material or uniform shared by many meshes is listed under
+    // each, with the same id.
+    if (head.kind === "object") walk.seen.add(thing)
+    if (walk.visit?.(thing, path)) return undefined
+    const node: InspectorNode = { ...head, children: [] }
+    const below = [...path, node.id]
+    const add = (part: Thing, key?: string): void => {
+      const child = step(part, key, below, walk)
+      if (child) node.children.push(child)
+    }
+    for (const [key, part] of partsOf(thing)) add(part, key)
+    if (head.kind === "material" && walk.byGraph.size > 0) {
+      for (const uniform of walk.byGraph.get(graphOf(thing)) ?? []) {
+        walk.placed.add(uniform)
+        add(uniform.node as Thing)
+      }
+    }
+    for (const object of thing.children ?? []) add(object)
+    return node
+  }
+
+  /** The tree under `start`, then the uniforms made in its canvas that no material here uses. */
+  function walkFrom(start: Thing, visit?: Walk["visit"]): InspectorNode | undefined {
+    const walk: Walk = {
+      visit,
+      seen: new Set(),
+      byGraph: uniformsByGraph(),
+      placed: new Set(),
+    }
+    const tree = step(start, undefined, [], walk)
+    for (const uniform of uniforms.values()) {
+      if (walk.placed.has(uniform)) continue
+      if (uniform.scene !== (start as object) && topOf(uniform.scene) !== (start as object))
+        continue
+      const child = step(uniform.node as Thing, undefined, [idOf(start)], walk)
+      if (child) tree?.children.push(child)
+    }
+    return tree
   }
 
   const rootOr = (root: Object3D | undefined): Thing | undefined => {
     if (root) return root as Thing
-    // A portal's scene hangs under an object of the canvas scene: climb to the top.
-    let top = scene?.deref()
-    while (top?.parent) top = top.parent
-    return top as Thing | undefined
+    const seen = scene?.deref()
+    return seen && (topOf(seen) as Thing)
   }
 
   function find(id: number, root?: Object3D): { thing: Thing; path: number[] } | undefined {
     const start = rootOr(root)
     if (!start) return undefined
     let found: { thing: Thing; path: number[] } | undefined
-    walk(start, undefined, (thing, path) => {
+    walkFrom(start, (thing, path) => {
       if (found) return true
       if (idOf(thing) === id) found = { thing, path }
       return found !== undefined
@@ -332,6 +457,8 @@ export function createInspector(): Inspector {
       isVector4?: boolean
       isQuaternion?: boolean
       isLayers?: boolean
+      isMatrix3?: boolean
+      isMatrix4?: boolean
       mask?: number
       x?: number
       y?: number
@@ -339,12 +466,20 @@ export function createInspector(): Inspector {
       getHexString?: () => string
       toArray?: () => unknown[]
     }
+    // Only what the tree lists: a uniform of your own, or any other TSL node, has no id there.
+    const uniform = uniforms.get(thing)
+    if (uniform) return { ref: idOf(thing), type: uniform.type }
     if (kindOf(thing)) return { ref: idOf(thing), type: typeName(thing) }
     if (thing.isColor && thing.getHexString) return `#${thing.getHexString()}`
     if (thing.isEuler) return [thing.x ?? 0, thing.y ?? 0, thing.z ?? 0]
     if (thing.isLayers) return thing.mask ?? 0
     if (
-      (thing.isVector2 || thing.isVector3 || thing.isVector4 || thing.isQuaternion) &&
+      (thing.isVector2 ||
+        thing.isVector3 ||
+        thing.isVector4 ||
+        thing.isQuaternion ||
+        thing.isMatrix3 ||
+        thing.isMatrix4) &&
       thing.toArray
     )
       return thing.toArray() as number[]
@@ -368,6 +503,12 @@ export function createInspector(): Inspector {
 
   function valuesOf(thing: Thing): Record<string, InspectorValue> {
     const values: Record<string, InspectorValue> = {}
+    const uniform = uniforms.get(thing)
+    if (uniform) {
+      const now = serialize(uniform.node.value)
+      if (now !== undefined) values["value"] = now
+      return values
+    }
     const read = (keys: readonly string[]): void => {
       for (const key of keys) {
         const shown = serialize((thing as Record<string, unknown>)[key])
@@ -413,30 +554,19 @@ export function createInspector(): Inspector {
     plugin,
     tree(root) {
       const start = rootOr(root)
-      return start ? walk(start, undefined) : undefined
+      return start ? walkFrom(start) : undefined
     },
     inspect(id, root) {
       const found = find(id, root)
       if (!found) return undefined
       const { thing, path } = found
       const parent = path.length > 0 ? find(path.at(-1) as number, root)?.thing : undefined
-      const kind = kindOf(thing) as InspectorNode["kind"]
-      const detail: InspectorDetail = {
-        id,
-        kind,
-        type: typeName(thing),
-        props: {},
-        values: valuesOf(thing),
-        path,
-      }
-      if (thing.name) detail.name = thing.name
-      if (parent) {
-        const attach = partsOf(parent).find(([, part]) => part === thing)?.[0]
-        if (attach) detail.attach = attach
-      }
-      const element = elementOf(thing)
-      if (element) detail.element = element
-      if (kind === "object") detail.visible = thing.visible !== false
+      const attach = parent && partsOf(parent).find(([, part]) => part === thing)?.[0]
+      const head = describe(thing, attach)
+      if (!head) return undefined
+      const detail: InspectorDetail = { ...head, props: {}, values: valuesOf(thing), path }
+      const given = serialize(uniforms.get(thing)?.given())
+      if (given !== undefined) detail.props["value"] = given
       const node = nodeOf.get(thing)
       for (const [key, value] of Object.entries(node?.props ?? {})) {
         if (key === SOURCE_PROP || key === LIST_PROP || key === "children") continue
@@ -448,9 +578,35 @@ export function createInspector(): Inspector {
     objectOf(id, root) {
       return find(id, root)?.thing
     },
+    preview(id, prop, value, root) {
+      const thing = find(id, root)?.thing
+      if (!thing || isReserved(prop)) return false
+      const uniform = uniforms.get(thing)
+      if (uniform) {
+        if (prop !== "value") return false
+        uniform.preview(value)
+        return true
+      }
+      const node = nodeOf.get(thing)
+      if (node && ownedOn.get(node)?.has(prop)) return false
+      applyProps(thing, { [prop]: value })
+      node?.changed()
+      // What no element built, such as the inside of a <primitive>, still needs a frame.
+      const top = rootOr(root) as Object3D | undefined
+      const seen = scene?.deref()
+      const three = (top && states.get(topOf(top))) ?? (seen && states.get(seen))
+      three?.invalidate({ source: "inspector" })
+      return true
+    },
     subscribe(listener) {
       listeners.add(listener)
-      return () => listeners.delete(listener)
+      stopUniforms ??= onUniforms(notify)
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size > 0) return
+        stopUniforms?.()
+        stopUniforms = undefined
+      }
     },
   }
 }

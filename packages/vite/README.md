@@ -72,8 +72,10 @@ claude mcp add --transport http tiga http://localhost:5173/__tiga/mcp
 Open the app in a browser, then ask the agent. Its tools only read:
 
 - `scene_tree`: the three.js scene, one line per object: id, JSX tag, three class, component,
-  and `file:line:column` with `editor: true`. `depth` and `maxNodes` keep it short.
-- `find_objects`: objects whose name, class, tag, component or file contains a query.
+  and `file:line:column` with `editor: true`. `depth` and `maxNodes` keep it short. Each
+  `useUniform()` is under the material that uses it, with its value and the code it follows.
+- `find_objects`: objects whose name, class, tag, component or file contains a query. `uniform`
+  finds every uniform.
 - `inspect_object`: one object's props as written and the values three holds now.
 - `frame_trace`: what asked for each frame over a while, for a demand scene that never rests.
 - `leaks`: geometries, materials and textures that left the scene without `dispose()`.

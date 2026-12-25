@@ -72,7 +72,9 @@ render(() => <mesh />, rootOf(scene))
 - In dev, `watchLeaks({ scene }).check()` names geometries, materials and textures that left the scene
   without `dispose()`, and the element and component that held them.
 - `createInspector()` gives the scene as JSON: every object with the tag, component and line that
-  made it, and its props and current values, for a devtools panel or a coding agent.
+  made it, and its props and current values, for a devtools panel or a coding agent. Each
+  `useUniform()` is under the material that uses it, and `inspector.preview(id, prop, value)` edits
+  the page live.
 - Every error is a `TigaError` with a `TIGA_E###` code and a fix. Look codes up on the
   [errors page](https://tiga.rickyraz.com/docs/errors/).
 

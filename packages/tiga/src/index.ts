@@ -68,6 +68,7 @@ export {
   type InspectorDetail,
   type InspectorElement,
   type InspectorNode,
+  type InspectorUniform,
   type InspectorValue,
 } from "./inspector.ts"
 export { isRetained, markRetained } from "./retained.ts"

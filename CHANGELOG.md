@@ -16,6 +16,11 @@ All packages release together at one version. Versions before 0.1 may break anyt
   that run once or in a frame phase, pause with `running`, and free their buffers and pipelines when
   the component goes. WebGPU only: `TIGA_E024` on `<Canvas fallback="webgl2">`, and `TIGA_E025` for a
   function that returns no compute node.
+- `createInspector()` and tiga-mcp list each `useUniform()` under the materials that use it, inside
+  `Fn()` too, with its value and the code it follows (development only).
+- `inspector.preview(id, prop, value)` edits the page live: a prop of an object, material, geometry
+  or texture (not `args`), or the `"value"` of a uniform. The next change of the signal behind it
+  replaces the edit.
 - In development, a material that gets a new TSL node frame after frame is reported once in the
   console, with its element, its component and the fix.
 - `FrameRequestReason` has two new kinds, `"shader"` and `"compute"`. `watchWastedFrames()` counts
