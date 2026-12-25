@@ -1,3 +1,4 @@
+export { deltaTime, time } from "./time.ts"
 export {
   useUniform,
   type UniformOptions,

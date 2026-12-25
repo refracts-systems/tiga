@@ -10,7 +10,9 @@
 //
 // It sees transforms, visibility, materials and lights. A change it can't
 // see (a TSL uniform, a texture drawn into) looks like no change, so the
-// report says what kept the loop awake and leaves the verdict to you.
+// report says what kept the loop awake and leaves the verdict to you. The
+// exception is `time` from solid-tiga/tsl: it says that it is drawn, so those
+// frames count as moving.
 
 import type { Camera, Object3D } from "three"
 import type { FrameLoop, FrameRecord, FrameRequestReason } from "./loop.ts"
@@ -57,6 +59,8 @@ export function describeReason(reason: FrameRequestReason): string {
     case "subscribe":
     case "resume":
       return `${reason.kind} ${reason.callback}`
+    case "shader":
+      return `${reason.node} in a shader`
     default:
       return reason.kind
   }
@@ -163,11 +167,13 @@ export function watchWastedFrames(options: WatchFramesOptions): () => void {
 
   const onFrame = (record: FrameRecord): void => {
     // Only a demand loop rests, and only a frame nobody outside it asked for
-    // is the loop keeping itself awake.
+    // is the loop keeping itself awake. A shader on `time` draws a new picture
+    // each frame, which the samples below can't see.
     const selfAsked =
       record.mode === "demand" &&
       record.requests.length > 0 &&
-      record.requests.every((request) => request.inFrame)
+      record.requests.every((request) => request.inFrame) &&
+      !record.requests.some((request) => request.reason.kind === "shader")
     if (!selfAsked) {
       reset()
       return

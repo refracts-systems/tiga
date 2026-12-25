@@ -8,6 +8,7 @@ import {
 } from "./frame.ts"
 import { TigaError } from "./errors.ts"
 import { clearChangeBatch } from "./renderer.ts"
+import { ticking } from "./ticking.ts"
 
 // The frame loop: five phases per frame, a flush() after each phase and after
 // each fixed step. The loop owns no clock and no renderer. A platform calls
@@ -38,6 +39,8 @@ export type FrameRequestReason =
   | { kind: "keepAlive"; callback: string }
   /** A callback with `autoInvalidate` was subscribed. */
   | { kind: "subscribe"; callback: string }
+  /** A shader drawn this frame uses `time` or `deltaTime` from solid-tiga/tsl. */
+  | { kind: "shader"; node: string }
   /** A paused `useFrame` was turned back on. */
   | { kind: "resume"; callback: string }
 
@@ -296,7 +299,7 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
     for (const listener of listeners) listener()
   }
 
-  return {
+  const loop: FrameLoop = {
     get state() {
       return state
     },
@@ -394,6 +397,9 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       const frame = state.frame
       // From here on, an ask comes from the frame itself.
       inFrame = true
+      const outer = ticking.loop
+      ticking.loop = loop
+      ticking.frames++
       try {
         run("input", state)
 
@@ -429,6 +435,7 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       } finally {
         // Even when a callback threw: later asks come from outside a frame.
         inFrame = false
+        ticking.loop = outer
         rested = mode === "demand" && pending === 0
       }
       if (tracers.size > 0) {
@@ -444,4 +451,5 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       }
     },
   }
+  return loop
 }

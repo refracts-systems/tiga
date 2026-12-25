@@ -9,6 +9,13 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `useUniform(source)` from `solid-tiga/tsl`: a TSL uniform that follows a signal. A change writes
   one value and asks for a frame, and the material is not compiled again. A value of another type than
   the first is `TIGA_E023`.
+- `time` and `deltaTime` from `solid-tiga/tsl`: a shader that moves on its own keeps a
+  `frameloop="demand"` canvas drawing while it is on screen, and lets it rest after. They follow the
+  frame loop, so `renderTest()` gives the same pixels every run.
+- In development, a material that gets a new TSL node frame after frame is reported once in the
+  console, with its element, its component and the fix.
+- `FrameRequestReason` has a new kind, `"shader"`. `watchWastedFrames()` counts those frames as
+  moving.
 
 ## 0.2.2 (2026-12-25)
 
