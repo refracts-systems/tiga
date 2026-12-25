@@ -516,6 +516,18 @@ function resolvePierce(
   return { root, key, current }
 }
 
+/**
+ * Whether a material prop going from `before` to `after` needs another shader.
+ * three compiles a material for the textures and nodes it has, and checks them
+ * again only when `needsUpdate` is set: until then a late map is not drawn, and
+ * a removed one throws. A TSL node is part of the shader, so any other node
+ * counts. A texture is only bound to it, so one replacing another does not.
+ */
+function changesShader(before: ThreeObject, after: ThreeObject): boolean {
+  if (before?.isNode || after?.isNode) return true
+  return Boolean(before?.isTexture) !== Boolean(after?.isTexture)
+}
+
 /** Write one prop onto a resolved root/key, with set() / assign and TIGA_E008. */
 function writeProp(
   instance: Instance,
@@ -533,11 +545,9 @@ function writeProp(
     }
   } else {
     root[key] = value
-    // three keys a compiled material by its props, and every object counts the
-    // same: it would go on drawing the replaced TSL node.
-    if (root.isMaterial && value !== current && (value as ThreeObject)?.isNode) {
+    if (root.isMaterial && value !== current && changesShader(current, value)) {
       root.needsUpdate = true
-      if (checkPropValues && (current as ThreeObject)?.isNode) {
+      if (checkPropValues && target?.isNode && (value as ThreeObject)?.isNode) {
         noteNodeSwap(root, () => describeInstance(instance, name))
       }
     }
