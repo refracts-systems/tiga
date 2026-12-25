@@ -2,7 +2,9 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.3.0-beta.3 (2026-12-25)
+
+A faster first frame on WebGPU. Published under the `next` tag; `latest` stays on 0.2.
 
 ### Faster
 

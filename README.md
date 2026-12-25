@@ -10,7 +10,7 @@ WebGPU first. "Tiga" is Indonesian for "three".
 > **`0.2.0`** is out: the editor, devtools, tiga-mcp, and a canvas that draws only when something
 > changed. Coming from 0.1, read [From 0.1 to 0.2](docs/migrating-0.2.md).
 >
-> **`0.3.0-beta.2`** is on npm's `next` tag: shaders driven by signals, and one pointer move per
+> **`0.3.0-beta.3`** is on npm's `next` tag: shaders driven by signals, and one pointer move per
 > frame. Read [From 0.2 to 0.3](docs/migrating-0.3.md).
 >
 > Agents: read [llms.txt](llms.txt) then the [skill](packages/tiga/skills/solid-tiga/SKILL.md).
