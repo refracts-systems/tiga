@@ -25,7 +25,7 @@ Tiga grows in layers. 0.1.0 ships the first two.
 | L0    | Renderer       | `@solidjs/universal` renderer over real three objects: props, args, attach, disposal | `solid-tiga`                                                |
 | L1    | Runtime        | `<Canvas>`, frame loop, events, resources, platform adapters                         | `solid-tiga`, `@solid-tiga/web`, `@solid-tiga/nativescript` |
 | L2    | Devtools       | scene tree, inspector, profiler, why-it-rendered, leak check, `tiga-mcp`             | data and `tiga-mcp` done; the dock panel waits              |
-| L3    | Node materials | TSL shaders driven by signals: `useUniform()`; time and compute next                 | started: `solid-tiga/tsl`                                   |
+| L3    | Node materials | TSL shaders driven by signals: `useUniform()`, `time`; compute next                  | started: `solid-tiga/tsl`                                   |
 | L4    | Ecosystem      | helpers, physics, post, `@solid-tiga/tanstack`                                       | planned                                                     |
 | L5    | Editor         | a scene editor built from the devtools panels                                        | long term                                                   |
 
@@ -204,6 +204,12 @@ returns three's own uniform node, reads `source` in an effect and writes what it
 - **Values.** They go through the same code as props (`set-value.ts`), so arrays, one number for all
   axes and colors behave the same, and a bad one is `TIGA_E008`. The type can't change after the
   shader is compiled for it: another type or array length is `TIGA_E023`. A vector is copied, never kept.
+- **Time.** three's `time` reads `performance.now()` and asks for nothing, so in demand mode it stands
+  still. Tiga's `time` and `deltaTime` read the loop whose `tick()` is running, and ask it for one
+  more frame when three updates them. three updates only what it draws, so a culled or unmounted
+  material lets the canvas rest. One node serves every canvas, each on its own clock.
+- **Compile loops.** In development, a material that gets another node in five frames within two
+  seconds is reported once per place, with `useUniform()` as the fix.
 - **Its own entry.** Only `solid-tiga/tsl` imports `three/tsl`. An app without shaders loads none of
   it.
 
@@ -259,12 +265,13 @@ coalesces too, with its reason: a prop, an insert or a removal from the renderer
 whether it was made during a frame or between frames (an event, a timer). The renderer reports
 changes before it coalesces them, and only does the work while a listener is attached.
 
-`watchWastedFrames()` builds on it. A demand loop that never rests is fine while it draws
-something new, so the watcher waits until the loop has kept itself awake for two seconds, with
-no ask from outside a frame, and then compares two samples of the scene's world matrices,
-visibility, materials and lights. Equal samples mean wasted frames, and it reports the callbacks
-that asked for them. It can't see a change it doesn't sample, such as a TSL uniform or a
-texture drawn into, so the report names callbacks and leaves the verdict to you.
+`watchWastedFrames()` builds on it. A demand loop that never rests is fine while it draws something
+new, so the watcher waits until the loop has kept itself awake for two seconds, with no ask from
+outside a frame, and then compares two samples of the scene's world matrices, visibility, materials
+and lights. Equal samples mean wasted frames, and it reports the callbacks that asked for them. A
+frame that a shader's `time` asked for counts as moving. It can't see other changes it doesn't
+sample, such as a TSL uniform or a texture drawn into, so the report names callbacks and leaves the
+verdict to you.
 
 **Leaks.** Tiga disposes what it builds, so an unmounted `<boxGeometry>` is freed. What it doesn't
 build stays on the GPU until someone calls `dispose()`: `<mesh geometry={new BoxGeometry()}>`, a

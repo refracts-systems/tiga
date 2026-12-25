@@ -189,6 +189,9 @@ return (
 - Don't read a signal inside the graph (`colorNode={color(tint())}`): each change makes a new node,
   and the material is compiled again. That is right for picking another graph, not for a value that
   moves.
+- For a shader that moves on its own, import `time` or `deltaTime` from `solid-tiga/tsl`, not from
+  `three/tsl`: three's ask for no frames, so a demand canvas stands still. Tiga's keep it drawing
+  only while the material is on screen.
 - A plain `uniform()` you write yourself needs `useThree().invalidate()`: Tiga doesn't see it.
 
 ## Frames

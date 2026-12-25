@@ -73,3 +73,32 @@ with plain `TextureLoader().load()`, a TSL `time` animation, or an object moved 
 can stay frozen; a `useFrame` that calls `controls.update()` keeps the canvas drawing. The list
 of cases and fixes is in [Demand mode: what Tiga can't see](r3f-port.md#demand-mode-what-tiga-cant-see).
 `frame_trace` in tiga-mcp names what asked for each frame.
+
+## A shader compiles again and again
+
+**Symptom.** Dragging a control or animating a value makes the scene stutter, and in development the
+console says `[tiga] <...> colorNode in <Lava> got a new TSL node in 5 frames within 2 seconds`.
+
+**Cause.** A signal is read inside the TSL graph: `colorNode={mix(cold, hot, heat())}`. Each change
+builds a new node. three can't tell what changed in it, so it builds the shader again.
+
+**Fix.** Build the graph once, in the component body, and give it the changing value as a uniform:
+
+```tsx
+import { useUniform } from "solid-tiga/tsl"
+
+const heat = useUniform(() => props.heat)
+return <T is={MeshStandardNodeMaterial} colorNode={mix(cold, hot, heat)} />
+```
+
+Setting another node is right when the graph itself changes, such as a switch between two looks.
+
+## A shader with `time` stands still
+
+**Symptom.** Under `frameloop="demand"` a shader that uses `time` moves only while something else
+changes.
+
+**Cause.** `time` comes from `three/tsl`. It asks for no frames.
+
+**Fix.** Import `time` and `deltaTime` from `solid-tiga/tsl`. They keep the canvas drawing while the
+material is on screen.

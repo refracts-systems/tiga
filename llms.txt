@@ -91,6 +91,7 @@ export default function App() {
 - `useGraph(() => gltf().scene)` indexes the named `{ nodes, materials }`.
 - A three object has one parent: show a shared model once, or `clone()` it.
 - Shaders: build a TSL graph once in the component body and drive it with `useUniform(() => props.heat)` from `solid-tiga/tsl`. It returns a uniform node that follows the signal and asks for a frame; the material is not compiled again. Types: number is float, string is color, `[x, y, z]` is vec3, else pass one (`useUniform(source, "color")` or `{ type, name }`). `colorNode={color(tint())}` works but compiles on every change.
+- Shader time: import `time` / `deltaTime` from `solid-tiga/tsl`, not `three/tsl`. They follow the frame loop and keep a demand canvas drawing while the material is on screen; three's ask for no frames.
 - Other shared resources (one texture on many meshes) go through `solid-tiga/resource`: `createResourceCache` and `useResource`.
 - `createPortal(() => <mesh />, container)` mounts into another Object3D or Scene (it injects a Scene under a non-Scene). Call it in a component body.
 

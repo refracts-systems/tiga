@@ -23,6 +23,7 @@ import {
 } from "./plugins.ts"
 import { runDetached } from "./detached.ts"
 import { TigaError } from "./errors.ts"
+import { noteNodeSwap } from "./compile-loops.ts"
 import { markDefaults } from "./retained.ts"
 import { checkPropValues, printValue, setInPlace, type Settable } from "./set-value.ts"
 import { isEventName, type EventHandler, type EventName } from "./event-names.ts"
@@ -536,6 +537,9 @@ function writeProp(
     // same: it would go on drawing the replaced TSL node.
     if (root.isMaterial && value !== current && (value as ThreeObject)?.isNode) {
       root.needsUpdate = true
+      if (checkPropValues && (current as ThreeObject)?.isNode) {
+        noteNodeSwap(root, () => describeInstance(instance, name))
+      }
     }
   }
 }
