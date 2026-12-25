@@ -6,8 +6,8 @@ where a loading scene waits. Most scenes need nothing; check the three points be
 Upgrade every Tiga package together, since they release at one version:
 
 ```sh
-npm install solid-tiga@^0.2.0 @solid-tiga/web@^0.2.0
-npm install -D @solid-tiga/vite@^0.2.0 @solid-tiga/test@^0.2.0
+# In one command, with the ones you have: apart, npm stops with ERESOLVE.
+npm install solid-tiga@^0.2.0 @solid-tiga/web@^0.2.0 @solid-tiga/vite@^0.2.0 @solid-tiga/test@^0.2.0
 ```
 
 `solid-js` (^2.0.4) and `three` (0.187.x) stay as they were.

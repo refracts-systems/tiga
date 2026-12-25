@@ -1,5 +1,15 @@
 # From 0.2 to 0.3
 
+0.3 is in beta, on npm's `next` tag. Upgrade every Tiga package you
+have in one command. Each asks for `solid-tiga` at its own version, so npm stops with `ERESOLVE` when
+you upgrade them one by one:
+
+```sh
+npm install solid-tiga@next @solid-tiga/web@next @solid-tiga/vite@next @solid-tiga/test@next
+```
+
+A package that was a dev dependency stays one.
+
 One thing you may have to change: how often `onPointerMove` runs. Scenes without that handler need
 nothing. If you write TSL shaders, 0.3 also replaces some code you wrote by hand: see
 [the end of this page](#shaders-optional).

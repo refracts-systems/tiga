@@ -8,7 +8,8 @@ typed functions.
 
 Tested with `typegpu` 0.12.12, `@typegpu/three` 0.12.2 and three 0.187, by
 [`typegpu.test.tsx`](../packages/test/test/typegpu.test.tsx). TypeGPU is before 1.0, so pin its
-versions.
+versions. `solid-tiga/tsl` needs Tiga 0.3, for now on npm's `next` tag:
+[how to upgrade](migrating-0.3.md).
 
 ## Set up
 
