@@ -3,6 +3,7 @@
 // canvas also show disposal between demos.
 import { createSignal, For, Show } from "solid-js"
 import { render } from "@solidjs/web"
+import * as compute from "./demos/compute.jsx"
 import * as demand from "./demos/demand.jsx"
 import * as drag from "./demos/drag.jsx"
 import * as editor from "./demos/editor.jsx"
@@ -32,6 +33,7 @@ const demos = [
   list,
   texture,
   shader,
+  compute,
   mixed,
   extend,
   events,

@@ -181,7 +181,15 @@ return (
 
 - `<Canvas>` is WebGPU only and throws `TIGA_E009` without it. `<Canvas fallback="webgl2">`
   draws with three's WebGL 2 backend instead.
-- Code that needs compute or storage buffers checks `useThree().backend === "webgpu"` first.
+- Compute: `const positions = useStorage(count, "vec3")` and
+  `useCompute(() => Fn(() => { ... })().compute(count), { phase: "fixed", running: playing })`, both
+  from `solid-tiga/tsl`. `{ once: true }` seeds at mount. Don't call `instancedArray()` and
+  `renderer.compute()` in a component yourself: nothing frees them. In a `fixed` pass the step is
+  the constant 1/60, not `deltaTime`.
+- Don't read a signal inside `Fn()`: three runs it later, so changes are ignored. Use `useUniform`.
+- Compute needs WebGPU: on `fallback="webgl2"` both throw `TIGA_E024`. `useThree().backend` is not a
+  signal and is `undefined` at first mount, so gate the component:
+  `<Canvas onCreated={(state) => setGpu(state.backend === "webgpu")}>` and `<Show when={gpu()}>`.
 - Drive a TSL shader with `useUniform` from `solid-tiga/tsl`: `const heat = useUniform(() =>
   props.heat)` in the component body, then use `heat` in the graph. It writes one value and asks
   for a frame. A string is a color, a number a float; pass the type otherwise

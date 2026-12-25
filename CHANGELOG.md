@@ -12,10 +12,14 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `time` and `deltaTime` from `solid-tiga/tsl`: a shader that moves on its own keeps a
   `frameloop="demand"` canvas drawing while it is on screen, and lets it rest after. They follow the
   frame loop, so `renderTest()` gives the same pixels every run.
+- `useStorage(count, type)` and `useCompute(build, options)` from `solid-tiga/tsl`: compute shaders
+  that run once or in a frame phase, pause with `running`, and free their buffers and pipelines when
+  the component goes. WebGPU only: `TIGA_E024` on `<Canvas fallback="webgl2">`, and `TIGA_E025` for a
+  function that returns no compute node.
 - In development, a material that gets a new TSL node frame after frame is reported once in the
   console, with its element, its component and the fix.
-- `FrameRequestReason` has a new kind, `"shader"`. `watchWastedFrames()` counts those frames as
-  moving.
+- `FrameRequestReason` has two new kinds, `"shader"` and `"compute"`. `watchWastedFrames()` counts
+  those frames as moving.
 
 ## 0.2.2 (2026-12-25)
 

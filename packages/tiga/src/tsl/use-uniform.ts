@@ -1,4 +1,4 @@
-import { createEffect, getOwner, untrack } from "solid-js"
+import { createRenderEffect, getOwner, untrack } from "solid-js"
 import { Color, Matrix3, Matrix4, Vector2, Vector3, Vector4 } from "three"
 import { uniform } from "three/tsl"
 import type { UniformNode } from "three/webgpu"
@@ -218,7 +218,8 @@ export function useUniform(
   }
 
   write(first)
-  createEffect(source, (value) => {
+  // A render effect, as a prop: its errors reach <Errored>. createEffect() only logs them.
+  createRenderEffect(source, (value) => {
     if (write(value)) three.invalidate({ source: label })
   })
   return node as unknown as UniformNode<UniformType>

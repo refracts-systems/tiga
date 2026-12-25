@@ -10,6 +10,7 @@ pattern it teaches; shared shell is `src/viewport.jsx` + `src/main.jsx`.
 | `#list`      | `list.jsx`      | keyed `<For>`, disposal on remove                                                    |
 | `#texture`   | `texture.jsx`   | `useResource`, `<Loading>`, `isPending` / `latest`                                   |
 | `#shader`    | `shader.jsx`    | TSL material: `useUniform()`, `time`, on the demand loop                             |
+| `#compute`   | `compute.jsx`   | `useStorage()`, `useCompute()`: seed once, step in `fixed`, pause                    |
 | `#mixed`     | `mixed.jsx`     | DOM + SVG + Tiga tags in one file                                                    |
 | `#extend`    | `extend.jsx`    | `extend()`, `<primitive>`, attach paths                                              |
 | `#events`    | `events.jsx`    | hover / click / `onPointerMissed`                                                    |

@@ -80,8 +80,9 @@ parent itself (`height: 60vh`, `aspect-ratio: 16 / 10`) or keep it out of the st
 
 `<Canvas fallback="webgl2">` draws with three's WebGL 2 backend when the browser has no WebGPU,
 instead of throwing. Your scene, TSL materials included, works on both. Compute shaders and
-storage buffers need WebGPU, so check `useThree().backend` (`"webgpu"` or `"webgl2"`) before you
-use them. It's opt-in: without it, `<Canvas>` stays WebGPU only.
+storage buffers need WebGPU, and `useStorage()` and `useCompute()` throw `TIGA_E024` without it. To
+mount them only on WebGPU, set a signal in `onCreated` from `state.backend` (`"webgpu"` or
+`"webgl2"`) and wrap them in `<Show>`. It's opt-in: without it, `<Canvas>` stays WebGPU only.
 
 `<Canvas>` throws to the nearest `<Errored>`:
 

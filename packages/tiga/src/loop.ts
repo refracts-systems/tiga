@@ -41,6 +41,8 @@ export type FrameRequestReason =
   | { kind: "subscribe"; callback: string }
   /** A shader drawn this frame uses `time` or `deltaTime` from solid-tiga/tsl. */
   | { kind: "shader"; node: string }
+  /** A `useCompute()` pass ran this frame: its `name`, or where it is. */
+  | { kind: "compute"; pass: string }
   /** A paused `useFrame` was turned back on. */
   | { kind: "resume"; callback: string }
 
