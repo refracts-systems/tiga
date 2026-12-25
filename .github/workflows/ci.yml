@@ -41,6 +41,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
-      - run: sed -i -E 's/^  ("@types\/three"|three): .*/  \1: 0.188.0/' pnpm-workspace.yaml
+      # A block, because the command has ": " in it.
+      - run: |
+          sed -i -E 's/^  ("@types\/three"|three): .*/  \1: 0.188.0/' pnpm-workspace.yaml
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm test
