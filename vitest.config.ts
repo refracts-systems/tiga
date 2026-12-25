@@ -6,8 +6,11 @@ import { solidUniversal } from "./scripts/solid-universal.ts"
 const src = (path: string): string => fileURLToPath(new URL(path, import.meta.url))
 
 const config: ViteUserConfig = defineConfig({
-  // TypeGPU compiles "use gpu" functions, for the one test that has them.
-  plugins: [solidUniversal(), typegpu({ include: [/typegpu\.test\.tsx$/] })],
+  // TypeGPU compiles "use gpu" functions, for the tests that have them.
+  plugins: [
+    solidUniversal(),
+    typegpu({ include: [/typegpu\.test\.tsx$/, /examples[\\/]flock[\\/]src[\\/]flock\.ts$/] }),
+  ],
   ssr: { resolve: { conditions: ["browser", "development"] } },
   resolve: {
     conditions: ["browser", "development"],
@@ -26,7 +29,11 @@ const config: ViteUserConfig = defineConfig({
     ],
   },
   test: {
-    include: ["packages/*/test/**/*.test.{ts,tsx}", "site/test/**/*.test.{ts,tsx}"],
+    include: [
+      "packages/*/test/**/*.test.{ts,tsx}",
+      "examples/*/test/**/*.test.{ts,tsx}",
+      "site/test/**/*.test.{ts,tsx}",
+    ],
     environment: "node",
     // Under the "node" condition solid-js resolves to its server (SSR) build,
     // where signals never update the renderer. Tiga always needs the client

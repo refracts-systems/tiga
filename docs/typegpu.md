@@ -96,3 +96,26 @@ useCompute(
 ```
 
 In a `fixed` pass the step is always 1/60 of a second.
+
+## TypeGPU Kit
+
+[TypeGPU Kit](https://docs.swmansion.com/typegpu-kit/) (`@typegpu/kit`) has ready GPU modules: a
+neighbour grid, sorting, particles. They run beside Tiga on three's device, and write into the
+buffers `useStorage()` makes:
+
+```ts
+const backend = useThree().renderer.backend as unknown as {
+  device: GPUDevice
+  get(object: object): { buffer?: GPUBuffer }
+}
+const root = tgpu.initFromDevice({ device: backend.device })
+const birds = root.createMutable(d.arrayOf(d.vec4f, count), backend.get(positions.value).buffer!)
+```
+
+- Run this in `useFrame`: the renderer is there by then, and the buffer once three has drawn with it.
+- Store `vec4`, not `vec3`: three pads a `vec3` buffer to four numbers.
+- Submit the kit's work in `useFrame`, before Tiga draws. Free what the kit made in `onCleanup`.
+- `backend.device` and `backend.get()` are three internals, and can change.
+
+[`examples/flock`](../examples/flock) is a whole app built this way: thousands of birds that avoid the
+pointer.

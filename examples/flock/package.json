@@ -1,0 +1,34 @@
+{
+  "name": "@solid-tiga/flock",
+  "private": true,
+  "description": "Paper birds: a TypeGPU Kit simulation drawn by Tiga.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "pnpm run typecheck && vite build",
+    "typecheck": "pnpm -w exec tsc -p examples/flock",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@solid-tiga/web": "workspace:*",
+    "@solidjs/universal": "catalog:",
+    "@solidjs/web": "catalog:",
+    "@typegpu/color": "catalog:",
+    "@typegpu/kit": "catalog:",
+    "@typegpu/noise": "catalog:",
+    "solid-js": "catalog:",
+    "solid-tiga": "workspace:*",
+    "three": "catalog:",
+    "typegpu": "catalog:"
+  },
+  "devDependencies": {
+    "@solid-tiga/test": "workspace:*",
+    "@solid-tiga/vite": "workspace:*",
+    "@solidjs/vite-plugin": "catalog:",
+    "@types/three": "catalog:",
+    "@webgpu/types": "catalog:",
+    "unplugin-typegpu": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

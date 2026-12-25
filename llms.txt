@@ -128,6 +128,7 @@ export default function App() {
 ## Examples
 
 - [Demos](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/README.md): hash-routed scenes in one Vite app (`#props` … `#error`); a table maps each hash to its file and the pattern it teaches
+- [Paper birds](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/flock/README.md): a TypeGPU Kit simulation in the buffers Tiga draws; signals drive its uniforms
 - [Viewport](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/viewport.jsx): `<Canvas>` inside `<Errored>` with a retry button, and GPU counters from `onCreated`
 - [Shared texture demo](https://raw.githubusercontent.com/refracts-systems/tiga/main/examples/demos/src/demos/texture.jsx): `useResource` with `<Loading>`, `isPending` and `latest`
 
