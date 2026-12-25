@@ -9,7 +9,7 @@ pnpm install --ignore-workspace
 pnpm start
 ```
 
-Click **Start** and keep the tab in front, about four minutes. This folder is not part of the pnpm
+Click **Start** and keep the tab in front, about six minutes. This folder is not part of the pnpm
 workspace: it has its own lockfile, and tests the published packages.
 
 ## What is the same
@@ -20,6 +20,9 @@ workspace: it has its own lockfile, and tests the published packages.
 - **Local:** each mesh's component holds its value (`useState`, signal, `$state`, `ref`).
 - **Lifted:** the parent holds the list: an immutable array with a `memo` item in React, a store in
   Solid, a `$state` array in Svelte, a `reactive` array in Vue.
+- **Uniform:** each mesh's component holds a value, and a TSL uniform in its node material follows it:
+  `useUniform()` in Tiga, an effect or a watcher that writes `.value` and asks for a frame in the
+  others, which have no hook for it. What changes is the uniform's value, not `position.x`.
 - Each library's own flush ends an update: `flushSync` of `@react-three/fiber`, `flush()`,
   Svelte's `flushSync()`, `await nextTick()`.
 - Before and after timing, the page checks that every update reached the right mesh, that no other

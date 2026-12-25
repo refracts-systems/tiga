@@ -1,7 +1,11 @@
-import { memo, useState } from "react"
+import { memo, useLayoutEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { Canvas, flushSync } from "@react-three/fiber"
+import { Canvas, extend, flushSync, useThree } from "@react-three/fiber"
+import { uniform } from "three/tsl"
+import { MeshBasicNodeMaterial } from "three/webgpu"
 import { bench, emptyRenderer, start } from "./harness.js"
+
+extend({ MeshBasicNodeMaterial })
 
 const setters = []
 let setList
@@ -17,6 +21,23 @@ function LocalBox({ i, x: first, y }) {
   )
 }
 
+function UniformBox({ i, x, y }) {
+  const [level, setLevel] = useState(0)
+  setters[i] = setLevel
+  const [node] = useState(() => uniform(0))
+  const invalidate = useThree((state) => state.invalidate)
+  useLayoutEffect(() => {
+    node.value = level
+    invalidate()
+  }, [node, level, invalidate])
+  return (
+    <mesh position-x={x} position-y={y}>
+      <boxGeometry />
+      <meshBasicNodeMaterial colorNode={node} />
+    </mesh>
+  )
+}
+
 function Box({ x, y }) {
   return (
     <mesh position-x={x} position-y={y}>
@@ -27,8 +48,8 @@ function Box({ x, y }) {
 }
 const MemoBox = memo(Box)
 
-function LocalList({ items }) {
-  return items.map(({ x, y }, i) => <LocalBox key={i} i={i} x={x} y={y} />)
+function LocalList({ items, Item }) {
+  return items.map(({ x, y }, i) => <Item key={i} i={i} x={x} y={y} />)
 }
 
 function List({ first, Item }) {
@@ -38,12 +59,12 @@ function List({ first, Item }) {
 }
 
 void bench(({ n, shape, id, app }) => {
-  const local = shape === "local"
+  const local = shape !== "lifted"
   const items = start(n)
   createRoot(app).render(
     <Canvas gl={({ canvas }) => emptyRenderer(canvas)} frameloop="demand">
       {local ? (
-        <LocalList items={items} />
+        <LocalList items={items} Item={shape === "uniform" ? UniformBox : LocalBox} />
       ) : (
         <List first={items} Item={id === "r3f" ? MemoBox : Box} />
       )}

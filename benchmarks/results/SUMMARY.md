@@ -174,38 +174,59 @@ submit, p50, run 1 / run 2:
 ## State updates: Tiga, R3F, Threlte and TresJS (browser)
 
 From a state write until the three.js object holds the new value, in µs, without drawing. Chrome 159,
-Ryzen 5 5600H, 2026-12-22, median of three passes ([`updates.csv`](updates.csv)). Tiga 0.2.0, React
-Three Fiber 9.8.2 on React 19.3.1, Threlte 8.7.0 on Svelte 5.63.0, TresJS 5.13.0 on Vue 3.5.48.
-[`../updates`](../updates/README.md) says what is held equal. "Local" keeps the value in each mesh's
-component, "lifted" in one list in the parent.
+Ryzen 5 5600H, 2026-12-25, median of three passes ([`updates.csv`](updates.csv)). Tiga 0.3.0-beta.1,
+React Three Fiber 9.8.2 on React 19.3.1, Threlte 8.7.0 on Svelte 5.63.0, TresJS 5.13.0 on Vue 3.5.48.
+[`../updates`](../updates/README.md) says what is held equal.
+
+The page ran three times. The tables show the third run, with most other programs closed; the ranges
+below hold in all three. The fastest library was the same in every case and pass. The second and
+third runs agree closely. In the first, one mesh changing took Tiga up to twice as long, and a prop
+took TresJS about half as long at 3 000 meshes. Why is not known.
+
+**Props.** `position.x` follows the value. "Local" keeps it in each mesh's component, "lifted" in one
+list in the parent.
 
 | 1 000 meshes      | one, local | one, lifted | all, local | all, lifted |
 | ----------------- | ---------- | ----------- | ---------- | ----------- |
-| three.js, by hand | 0.07       | 0.06        | 3.4        | 3.4         |
-| Tiga              | 3.0        | 3.3         | 462        | 851         |
-| TresJS            | 5.4        | 7.4         | 3 865      | 4 740       |
-| Threlte           | 13         | 16          | 906        | 1 660       |
-| R3F, `memo`       | 115        | 250         | 1 753      | 1 753       |
-| R3F, no `memo`    | –          | 1 500       | –          | 1 733       |
+| three.js, by hand | 0.06       | 0.06        | 4.8        | 4.9         |
+| Tiga              | 1.7        | 2.1         | 497        | 847         |
+| TresJS            | 7.0        | 9.6         | 5 815      | 6 730       |
+| Threlte           | 11         | 14          | 835        | 1 890       |
+| R3F, `memo`       | 117        | 244         | 1 825      | 1 842       |
+| R3F, no `memo`    | –          | 1 413       | –          | 1 840       |
 
 | 3 000 meshes      | one, local | one, lifted | all, local | all, lifted |
 | ----------------- | ---------- | ----------- | ---------- | ----------- |
-| three.js, by hand | 0.09       | 0.09        | 14         | 22          |
-| Tiga              | 3.3        | 4.0         | 1 573      | 2 880       |
-| TresJS            | 8.1        | 11          | 16 710     | 20 405      |
-| Threlte           | 79         | 85          | 5 935      | 10 545      |
-| R3F, `memo`       | 377        | 770         | 6 610      | 5 775       |
-| R3F, no `memo`    | –          | 4 335       | –          | 5 695       |
+| three.js, by hand | 0.09       | 0.09        | 17         | 18          |
+| Tiga              | 1.9        | 2.7         | 1 678      | 2 775       |
+| TresJS            | 16         | 21          | 39 885     | 46 650      |
+| Threlte           | 64         | 75          | 5 860      | 10 720      |
+| R3F, `memo`       | 334        | 716         | 6 330      | 6 245       |
+| R3F, no `memo`    | –          | 4 340       | –          | 5 905       |
 
-- Tiga was the fastest library in every case and pass.
-- **One mesh changes:** Tiga's cost hardly grows with the number of meshes, 3.0 to 3.3 µs local and
-  3.3 to 4.0 µs lifted. TresJS takes 1.8 to 2.9 times as long, Threlte 4 to 24 times, R3F with `memo`
-  38 to 193 times.
-- **All change at once:** R3F takes 2 to 4 times as long as Tiga, Threlte 2 to 4, TresJS 6 to 11.
+**Shader uniforms.** Each mesh's component holds the value and a TSL uniform follows it: `useUniform()`
+in Tiga, an effect or a watcher in the others.
+
+|                   | 1 000, one | 1 000, all | 3 000, one | 3 000, all |
+| ----------------- | ---------- | ---------- | ---------- | ---------- |
+| three.js, by hand | 0.05       | 1.9        | 0.05       | 7.3        |
+| Tiga              | 1.1        | 196        | 1.2        | 569        |
+| TresJS            | 0.6        | 249        | 0.68       | 831        |
+| Threlte           | 9.4        | 354        | 65         | 1 430      |
+| R3F               | 167        | 2 155      | 424        | 9 015      |
+
+- **Props:** Tiga was the fastest library in every case and pass.
+- **Uniforms, all change:** Tiga was the fastest. TresJS takes 1.3 to 2.2 times as long, Threlte 1.8
+  to 3, R3F 11 to 19.
+- **Uniforms, one changes:** TresJS was the fastest in every pass: 0.6 to 0.8 µs, Tiga 1.1 to 2.5. A
+  Vue watcher writes the uniform without rendering its component; a prop in the template renders it.
+- **One prop changes:** Tiga's cost hardly grows with the number of meshes, 1.7 to 1.9 µs local and
+  2.1 to 2.7 µs lifted. TresJS takes 1.8 to 8 times as long, Threlte 4 to 41, R3F with `memo` 41 to 329.
+- **All props change at once:** R3F takes 2 to 4 times as long as Tiga, Threlte 2 to 4, TresJS 6 to 26.
 - Changing all meshes by hand costs about a hundredth of any library's update, or less. For thousands
   of objects every frame, use a ref and `useFrame`, or one `InstancedMesh`.
 - This is not frame time. A 60 Hz frame has 16 700 µs, so one mesh changing fits in every library here.
-- Threlte took 12 to 23 s to mount 3 000 meshes in this page, the others well under one. Why is not
+- Threlte took 10 to 38 s to mount 3 000 meshes in this page, the others well under one. Why is not
   known, and the page may be at fault, so it is not a result.
 
 ## Profile breakdown (Dawn)

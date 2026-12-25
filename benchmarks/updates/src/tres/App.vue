@@ -4,8 +4,9 @@ import { reactive } from "vue"
 import { emptyRenderer } from "../harness.js"
 import Box from "./Box.vue"
 import LocalBox from "./LocalBox.vue"
+import UniformBox from "./UniformBox.vue"
 
-const { first, local, setters } = defineProps(["first", "local", "setters"])
+const { first, shape, setters } = defineProps(["first", "shape", "setters"])
 const items = reactive(first.map((item) => ({ ...item })))
 const renderer = ({ canvas }) => emptyRenderer(canvas.value)
 defineExpose({ items })
@@ -14,8 +15,18 @@ defineExpose({ items })
 <template>
   <TresCanvas :renderer="renderer" render-mode="on-demand">
     <TresPerspectiveCamera />
-    <template v-if="local">
+    <template v-if="shape === 'local'">
       <LocalBox
+        v-for="(item, i) in first"
+        :key="i"
+        :i="i"
+        :x="item.x"
+        :y="item.y"
+        :setters="setters"
+      />
+    </template>
+    <template v-else-if="shape === 'uniform'">
+      <UniformBox
         v-for="(item, i) in first"
         :key="i"
         :i="i"

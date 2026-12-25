@@ -6,9 +6,9 @@ void bench(({ n, shape, app }) => {
   const setters = []
   const { one, all } = mount(App, {
     target: app,
-    props: { first: start(n), local: shape === "local", setters },
+    props: { first: start(n), shape, setters },
   })
-  if (shape === "local") {
+  if (shape !== "lifted") {
     return {
       one: (i, x) => {
         setters[i](x)
