@@ -1,5 +1,13 @@
 import { createRenderEffect, createRoot, createSignal } from "solid-js"
-import { OrthographicCamera, PerspectiveCamera, Scene } from "three"
+import {
+  BufferGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  OrthographicCamera,
+  PerspectiveCamera,
+  Scene,
+  Texture,
+} from "three"
 import type { WebGPURenderer } from "three/webgpu"
 import { describe, expect, it } from "vitest"
 import { createTestAdapter } from "@solid-tiga/test"
@@ -723,5 +731,152 @@ describe('fallback="webgl2"', () => {
     await settle()
     expect(second.errors.map(codeOf)).toEqual(["TIGA_E015"])
     expect(second.asked).toEqual([])
+  })
+})
+
+/** A renderer whose compileAsync() ends when the test says so. */
+function compiling(overrides: Parameters<typeof setup>[0] = {}) {
+  const compile = deferred()
+  const renderer = Object.assign(fakeRenderer(), {
+    compileAsync: async () => {
+      renderer.log.push("compile")
+      await compile.promise
+    },
+  })
+  return { t: setup({ renderer, ...overrides }), compile, renderer }
+}
+
+describe("compiling before the first frame", () => {
+  it("runs no frame until the shaders are ready, then starts the clock", async () => {
+    const loop = createFrameLoop({ mode: "demand" })
+    const frames: { time: number; delta: number }[] = []
+    loop.subscribe(({ time, delta }) => void frames.push({ time, delta }))
+    const { t, compile, renderer } = compiling({ loop })
+    await settle()
+    t.adapter.advance(30)
+    expect(renderer.log.filter((entry) => entry === "compile")).toHaveLength(1)
+    expect(renders(renderer)).toBe(0)
+    expect(frames).toEqual([])
+    // Asked for meanwhile: still drawn, and still one compile.
+    loop.invalidate(2)
+    compile.resolve()
+    await settle()
+    t.adapter.advance(1)
+    expect(renders(renderer)).toBe(1)
+    expect(frames).toEqual([{ time: 0, delta: 0 }])
+    t.adapter.advance(5)
+    expect(frames).toHaveLength(2)
+    expect(renderer.log.filter((entry) => entry === "compile")).toHaveLength(1)
+    t.stop()
+  })
+
+  it("compiles what onCreated wrote", async () => {
+    const [x, setX] = createSignal(0)
+    let applied = 0
+    const unmount = createRoot((dispose) => {
+      createRenderEffect(x, (value) => {
+        applied = value
+      })
+      return dispose
+    })
+    let seen: number | undefined
+    const renderer = Object.assign(fakeRenderer(), {
+      compileAsync: async () => void (seen = applied),
+    })
+    const t = setup({ renderer, onCreated: () => void setX(5) })
+    await settle()
+    t.adapter.advance()
+    expect(seen).toBe(5)
+    t.stop()
+    unmount()
+  })
+
+  it("draws when the compile fails", async () => {
+    const renderer = Object.assign(fakeRenderer(), {
+      compileAsync: async () => {
+        throw new Error("no compile")
+      },
+    })
+    const t = setup({ renderer })
+    await settle()
+    t.adapter.advance()
+    await settle()
+    t.adapter.advance()
+    expect(renders(renderer)).toBe(1)
+    expect(t.errors).toEqual([])
+    t.stop()
+  })
+
+  it("disposes the renderer once the compile ends when stopped during it", async () => {
+    const { t, compile, renderer } = compiling()
+    await settle()
+    t.adapter.advance()
+    t.stop()
+    expect(renderer.log).not.toContain("dispose")
+    compile.resolve()
+    await settle()
+    t.adapter.advance(3)
+    expect(renderer.log.filter((entry) => entry === "dispose")).toHaveLength(1)
+    expect(renders(renderer)).toBe(0)
+  })
+
+  it("leaves no reset behind when the page reloads during the compile", async () => {
+    const resetLog = memoryGpuResetLog()
+    const { onPageHide, hide } = pageHide()
+    const { t } = compiling({ gpu: gpuWith(amd), resetLog, onPageHide })
+    await settle()
+    t.adapter.advance()
+    expect(resetLog.load().starting).toBeDefined()
+    hide()
+    expect(resetLog.load().starting).toBeUndefined()
+  })
+
+  it("disposes again what was removed during the compile, which three uploads late", async () => {
+    const scene = new Scene()
+    const kept = new Mesh(new BufferGeometry(), new MeshBasicMaterial())
+    const map = new Texture()
+    const gone = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ map }))
+    scene.add(kept, gone)
+    const { t, compile } = compiling({ scene })
+    await settle()
+    t.adapter.advance()
+    scene.remove(gone)
+    const freed: unknown[] = []
+    for (const each of [gone.geometry, gone.material, map]) each.dispose()
+    for (const each of [gone.geometry, gone.material, map, kept.geometry, kept.material])
+      (each as BufferGeometry).addEventListener("dispose", ({ target }) => void freed.push(target))
+    compile.resolve()
+    await settle()
+    expect(new Set(freed)).toEqual(new Set([gone.geometry, gone.material, map]))
+    expect(freed).toHaveLength(3)
+    t.stop()
+  })
+
+  it("does not draw early when the tab is hidden and shown during the compile", async () => {
+    const page = visibility(false)
+    const { t, compile, renderer } = compiling({ visibility: page })
+    await settle()
+    t.adapter.advance()
+    page.hide()
+    page.show()
+    t.adapter.advance(3)
+    expect(renders(renderer)).toBe(0)
+    compile.resolve()
+    await settle()
+    t.adapter.advance()
+    expect(renders(renderer)).toBe(1)
+    t.stop()
+  })
+
+  it("does not compile for a render subscriber, which draws into its own targets", async () => {
+    const loop = createFrameLoop()
+    let drawn = 0
+    loop.subscribe(() => void drawn++, { phase: "render" })
+    const { t, renderer } = compiling({ loop })
+    await settle()
+    t.adapter.advance()
+    expect(drawn).toBe(1)
+    expect(renderer.log).not.toContain("compile")
+    t.stop()
   })
 })

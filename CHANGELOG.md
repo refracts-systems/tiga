@@ -2,6 +2,18 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### Faster
+
+- `<Canvas>` compiles the shaders of the first frame with three's `compileAsync()`, side by side and
+  off the main thread, instead of one by one while the page is frozen. Measured in plain three.js on
+  an NVIDIA Ampere laptop GPU with eight heavy materials: the longest freeze falls from 4.7 s to 18 ms, and the
+  scene shows after 1.1 s instead of 4.8 s. A scene with one light material shows about 10 ms later.
+  `useFrame` first runs with the frame that shows, so its clock no longer counts the compile. Shadow maps
+  and objects added later still compile when they are drawn. There is nothing to turn on.
+- `FrameLoop.takenOver`: whether a `render` subscriber draws instead of the platform.
+
 ## 0.3.0-beta.2 (2026-12-25)
 
 Two fixes from building an app on beta.1. Published under the `next` tag; `latest` stays on 0.2.

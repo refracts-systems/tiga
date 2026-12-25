@@ -221,6 +221,9 @@ return (
 
 - `<Canvas>` runs `useFrame` callbacks in phases, with a `flush()` after each. A signal written in
   `update` reaches three before `late` runs; there is no frame of lag.
+- `<Canvas>` compiles the first frame's shaders before it draws; `useFrame` first runs after that, and
+  `onCreated` before. Don't call `compileAsync()` for the whole scene yourself. Shadow maps and objects
+  added later compile when drawn, which can freeze the page.
 - `frameloop="demand"` (default) runs a frame when a prop changed, a node came or went, the
   canvas resized, a pointer handler ran, the device pixel ratio changed, or a mounted `useFrame`
   is running. It can't see `new TextureLoader().load()` landing (use `useLoader`), three's own

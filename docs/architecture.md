@@ -296,6 +296,20 @@ both work, and a pending value counts as paused. A change made on a three object
 `invalidate()` yourself. On start-up Tiga draws every frame until the scene settles, as a guard
 against GPU resets.
 
+**The first frame.** Before the first tick `<Canvas>` calls `renderer.compileAsync()`, so the browser
+compiles the scene's shaders side by side while the page stays responsive. No frame runs until
+that ends: `useFrame` starts, at time 0, with the frame that shows. If the compile fails, Tiga draws
+anyway and three reports the shader. Three things still compile when they are drawn:
+
+- Shadow maps. three skips the shadow pass in `compileAsync()`, and has no other way to prepare it.
+- Objects added later, a model behind `<Loading>` included. Waiting for their shaders would make
+  every `<Show>` appear late. To prepare one yourself, call
+  `renderer.compileAsync(object, camera, scene)` before you add it.
+- Scenes with a `render` subscriber. It draws into targets of its own, which need other pipelines.
+
+three compiles from a list it made at the start, so an object removed meanwhile is uploaded after
+its `dispose()`. `<Canvas>` notes those and disposes them again.
+
 **Why a frame ran.** `loop.trace()` records every ask for a frame, the ones `invalidate()`
 coalesces too, with its reason: a prop, an insert or a removal from the renderer, an
 `invalidate()` and its source, or the `useFrame` that kept the loop awake. Each ask also says

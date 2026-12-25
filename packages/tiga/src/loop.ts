@@ -132,6 +132,8 @@ export interface FrameLoop {
    * requestAnimationFrame's; `draw` is the default render.
    */
   tick(now: number, draw: () => void): void
+  /** True while a `render` subscriber draws, so tick() skips the default draw. */
+  readonly takenOver: boolean
   /** The state passed to the last frame's callbacks. */
   readonly state: Readonly<FrameState>
   /**
@@ -315,6 +317,10 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
       invalidate(1, { kind: "mode" })
     },
 
+    get takenOver() {
+      return (phases.get("render")?.length ?? 0) > 0
+    },
+
     get pending() {
       return pending
     },
@@ -419,7 +425,7 @@ export function createFrameLoop(options: FrameLoopOptions = {}): FrameLoop {
         run("update", state)
         run("late", state)
 
-        if (phases.get("render")?.length) run("render", state)
+        if (loop.takenOver) run("render", state)
         else draw()
 
         state.frame++

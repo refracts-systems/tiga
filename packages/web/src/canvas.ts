@@ -2,6 +2,7 @@ import {
   createComponent,
   createRenderEffect,
   createSignal,
+  flush,
   Loading,
   onSettled,
   type Element as SolidElement,
@@ -22,7 +23,16 @@ import {
   type TigaPointerInput,
   type TigaStateController,
 } from "solid-tiga"
-import { OrthographicCamera, PerspectiveCamera, type Camera, type Scene } from "three"
+import {
+  OrthographicCamera,
+  PerspectiveCamera,
+  type BufferGeometry,
+  type Camera,
+  type Material,
+  type Mesh,
+  type Scene,
+  type Texture,
+} from "three"
 import { WebGPURenderer } from "three/webgpu"
 import { createWebAdapter } from "./adapter.ts"
 import {
@@ -213,6 +223,34 @@ function onWindowHide(listener: () => void): () => void {
 }
 
 /**
+ * Watch what `scene` uses for a dispose(). A compile holds a list of the
+ * objects it started with, so one removed meanwhile goes to the GPU after its
+ * dispose() and stays there. The function this returns disposes those again.
+ */
+function watchDisposals(scene: Scene): () => void {
+  const used = new Set<BufferGeometry | Material | Texture>()
+  scene.traverse((object) => {
+    const { geometry, material } = object as Partial<Mesh>
+    if (geometry) used.add(geometry)
+    for (const each of Array.isArray(material) ? material : material ? [material] : []) {
+      used.add(each)
+      for (const value of Object.values(each)) {
+        if ((value as Texture | null)?.isTexture) used.add(value as Texture)
+      }
+    }
+  })
+  const disposed = new Set<BufferGeometry | Material | Texture>()
+  const note = (event: { target: unknown }): void =>
+    void disposed.add(event.target as BufferGeometry | Material | Texture)
+  // One "dispose" event, but three types it per class.
+  for (const each of used) (each as BufferGeometry).addEventListener("dispose", note)
+  return () => {
+    for (const each of used) (each as BufferGeometry).removeEventListener("dispose", note)
+    for (const each of disposed) each.dispose()
+  }
+}
+
+/**
  * Start a renderer and a frame loop on a canvas. Returns a function that stops
  * the loop and disposes the renderer; it is safe to call before start-up ends.
  */
@@ -230,6 +268,9 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   let stopResize = noop
   // A frame is requested and has not run yet.
   let scheduled = false
+  // The scene's shaders are compiling, before the first frame: no frame runs.
+  let compiled = false
+  let compiling = false
   const resetLog = options.resetLog ?? memoryGpuResetLog()
   const clock = options.now ?? Date.now
   // Frames this start ran, and when the last one ran (wall clock).
@@ -289,14 +330,15 @@ export function startCanvas(options: StartCanvasOptions): () => void {
         1,
         loop.tracing ? { kind: "invalidate", source: "event handler" } : undefined,
       ),
-    // One raycast per frame, not per move. No frame runs before the renderer is up.
-    onMoveWaiting: () => (renderer ? schedule() : events.deliverMoves()),
+    // One raycast per frame, not per move. No frame runs before the scene is ready.
+    onMoveWaiting: () => (renderer && !compiling ? schedule() : events.deliverMoves()),
   })
   const stopDpr = options.state?.onDpr(() => resize()) ?? noop
   // A page that leaves while its frames still run did not hang: a hung GPU
   // stalls them. So a reload in the first two seconds leaves no reset behind.
   const stopPageHide = (options.onPageHide ?? onWindowHide)(() => {
-    if (framesRun >= healthyFrames && clock() - lastFrameAt < healthyGapMs) settle()
+    // While shaders compile no frame has run, and nothing was drawn that could hang.
+    if (compiling || (framesRun >= healthyFrames && clock() - lastFrameAt < healthyGapMs)) settle()
   })
   const stopPointer = adapter.onPointer((input) => {
     try {
@@ -317,7 +359,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     stopPageHide()
     stopVisibility()
     stopInvalidate()
-    renderer?.dispose()
+    // three has no way to stop a compile: precompile() disposes once it ends.
+    if (!compiling) renderer?.dispose()
     renderer = undefined
   }
 
@@ -379,9 +422,37 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   const wanted = (): boolean => ticking() || starting !== undefined || events.moveWaiting
 
   const schedule = (): void => {
-    if (scheduled || stopped || !renderer) return
+    if (scheduled || stopped || compiling || !renderer) return
     scheduled = true
     stopFrame = adapter.requestFrame(frame)
+  }
+
+  // The browser compiles a scene's shaders side by side here, off the main
+  // thread. Left to the first draw, it compiles them one by one while the page
+  // is frozen. It runs before the first tick, so the clock starts, and useFrame
+  // first runs, with the frame that shows. Later objects compile when drawn:
+  // waiting would show a <Show> late. A `render` subscriber draws into targets
+  // of its own, which this cannot know.
+  const precompile = (): boolean => {
+    if (compiled || !renderer) return false
+    compiled = true
+    const target = renderer
+    if (loop.takenOver || typeof target.compileAsync !== "function") return false
+    // What onCreated wrote is part of the first frame.
+    flush()
+    if (stopped) return true
+    if (cameraOf() !== sized) resize()
+    compiling = true
+    const freeAgain = watchDisposals(scene)
+    const done = (): void => {
+      compiling = false
+      freeAgain()
+      if (stopped) target.dispose()
+      else schedule()
+    }
+    // A scene that fails to compile fails again in the draw, which reports it.
+    target.compileAsync(scene, cameraOf()).then(done, done)
+    return true
   }
 
   const frame = (now: number): void => {
@@ -392,7 +463,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
       if (renderer) events.deliverMoves()
       scheduled = false
       // Also when a handler unmounted this canvas.
-      if (!renderer) return
+      if (!renderer || precompile()) return
       // The phases, a flush() after each, then the draw.
       if (ticking()) loop.tick(now, draw)
       else if (starting) draw()

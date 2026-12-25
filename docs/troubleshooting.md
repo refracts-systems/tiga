@@ -74,6 +74,17 @@ can stay frozen; a `useFrame` that calls `controls.update()` keeps the canvas dr
 of cases and fixes is in [Demand mode: what Tiga can't see](r3f-port.md#demand-mode-what-tiga-cant-see).
 `frame_trace` in tiga-mcp names what asked for each frame.
 
+## The page freezes when the scene or an object first shows
+
+**Cause.** The browser compiles a shader when something is first drawn with it, and the page waits.
+`<Canvas>` compiles the first frame's shaders ahead (Tiga 0.3), but not shadow maps, nor objects that
+come later.
+
+**Fix.** Use fewer different materials: meshes whose materials build the same shader share it.
+For a heavy object you add later, prepare it first with
+`await renderer.compileAsync(object, camera, scene)` and add it after. With shadows, leave
+`castShadow` off meshes whose shadow nobody sees.
+
 ## A shader compiles again and again
 
 **Symptom.** Dragging a control or animating a value makes the scene stutter, and in development the
