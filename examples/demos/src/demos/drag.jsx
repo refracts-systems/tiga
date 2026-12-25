@@ -3,6 +3,8 @@
 //   box keeps getting moves when the pointer leaves it, and the canvas keeps
 //   getting them when the pointer leaves the canvas. The box follows the ray
 //   on the z = 0 plane. Capture ends on pointer up, with onLostPointerCapture.
+//   The log then says how many moves the browser sent and how many times the
+//   handler ran: once per frame, with every move in event.coalesced.
 // - Click a box (no drag): its color goes to the next one at once. That is a
 //   guess from createOptimistic, written inside an action that "saves" it to a
 //   fake server for 800 ms. Every third save fails, and the guess reverts.
@@ -70,13 +72,18 @@ function Box(props) {
         toFront(props.index)
         event.target.setPointerCapture(event.pointerId)
         const [x, y] = position()
-        grab = { dx: event.point.x - x, dy: event.point.y - y }
+        grab = { dx: event.point.x - x, dy: event.point.y - y, moves: 0, calls: 0 }
       }}
       onPointerMove={(event) => {
         if (!grab || !event.ray.intersectPlane(floor, hit)) return
+        grab.moves += event.coalesced.length
+        grab.calls++
         setPosition([hit.x - grab.dx, hit.y - grab.dy])
       }}
       onLostPointerCapture={() => {
+        if (grab?.calls) {
+          record(`box ${props.index + 1}: ${grab.moves} moves, ${grab.calls} handler calls`)
+        }
         grab = undefined
       }}
       onClick={(event) => {

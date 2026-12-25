@@ -103,6 +103,7 @@ export default function App() {
 - As in R3F, an event reaches every object under the pointer, nearest first, and bubbles to ancestors. `event.stopPropagation()` stops both. Only objects with a handler are hit-tested, so a mesh without one does not block the ones behind it.
 - A drag of more than 6 px is not a click. `onDoubleClick` and `onContextMenu` reach only objects under the last pointer down. The `onWheel` listener is passive.
 - Pointer capture: `event.target.setPointerCapture(event.pointerId)` in `onPointerDown` keeps moves coming when the ray misses, until pointer up, then `onLostPointerCapture` fires.
+- `onPointerMove` runs once per frame with the last position; `event.coalesced` has every move since the last call, oldest first, in surface pixels. A waiting move is delivered before a down, up or leave. `preventDefault()` on a move does nothing: use CSS `touch-action: none`.
 - `<Canvas onPointerMissed>` fires when a click hits nothing.
 - A handler may call a Solid 2 `action` that writes a `createOptimistic` guess. The guess reaches three at once, and Tiga never awaits the returned promise.
 
@@ -117,6 +118,7 @@ export default function App() {
 - [Tiga skill](https://raw.githubusercontent.com/refracts-systems/tiga/main/packages/tiga/skills/solid-tiga/SKILL.md): what each prop does inside the renderer, and the React Three Fiber habits that break in Tiga; shipped in the npm package as `node_modules/solid-tiga/skills/solid-tiga/SKILL.md`
 - [Errors](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/errors.md): every `TIGA_E###` code, its cause and its fix
 - [R3F port checklist](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/r3f-port.md): every line that changes when porting a typical R3F scene
+- [From 0.2 to 0.3](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/migrating-0.3.md): `onPointerMove` once per frame, and `event.coalesced`
 - [From 0.1 to 0.2](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/migrating-0.2.md): what an upgrade changes: the demand loop default, `autoInvalidate`, the `<Loading>` inside `<Canvas>`
 - [Architecture](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/architecture.md): layers, packages, renderer rules, resources, platform adapters, frame phases, the compiler
 - [Troubleshooting](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/troubleshooting.md): WebGPU that does not start, falls back to WebGL, or loses its device

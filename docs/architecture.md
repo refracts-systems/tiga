@@ -131,6 +131,12 @@ into calls to your handlers. `<Canvas>` and `renderTest()` each create one per s
   between them. Dragging orbit controls doesn't select anything. A click that hits nothing fires
   `onPointerMissed`.
 - **Flush.** Tiga calls `flush()` before and after each input, just as it does between frame phases.
+- **One move per frame.** `<Canvas>` holds moves until its next frame and delivers the last one of
+  each pointer before the `input` phase, so 100 moves cost one raycast. Any other input delivers the
+  waiting moves first, and a move with other buttons held never replaces one before it. Moves alone
+  draw nothing: a demand canvas draws only if a handler ran. `event.coalesced` has every move since
+  the last one delivered. `createEvents()` does this when its platform passes `onMoveWaiting` and
+  calls `deliverMoves()`; `renderTest()` doesn't, so a test sees each move at once.
 
 ## Plugins (L1)
 

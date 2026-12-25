@@ -31,6 +31,9 @@ import { instanceOf, interactive, type Instance } from "./renderer.ts"
 //   nothing. Double click and context menu come from the platform, and as in
 //   R3F reach only objects that were under the pointer at its last down.
 // - Wheel, double click and context menu change no hover state.
+// - Moves can wait: a platform that passes onMoveWaiting gets one move per
+//   pointer per frame, the last one, when it calls deliverMoves(). Any other
+//   input delivers the waiting moves first, so the order holds.
 // - An object that calls event.target.setPointerCapture(event.pointerId) gets
 //   that pointer's events even when the ray misses it, and keeps its hover,
 //   until it releases or the pointer goes up or is cancelled. Then it gets
@@ -90,6 +93,13 @@ export interface ThreeEvent<T = Object3D> {
   /** Wheel distance; 0 for other events. */
   deltaX: number
   deltaY: number
+  /**
+   * On a move: every move the platform sent since the last one delivered,
+   * oldest first, this one included. In <Canvas> a handler gets one move per
+   * frame, so a drawing app reads the points between from here, in surface
+   * pixels. Empty for other events.
+   */
+  coalesced: readonly TigaPointerInput[]
   /** The platform's event: a DOM PointerEvent, MouseEvent or WheelEvent on the web. */
   nativeEvent: TigaNativeEvent
   /** Pointer capture for eventObject. */
@@ -120,11 +130,25 @@ export interface EventsOptions {
    * is drawn in frameloop="demand" too. A prop it set asks for one anyway.
    */
   onHandled?: (() => void) | undefined
+  /**
+   * Hold moves until deliverMoves(), instead of a raycast for each: a mouse can
+   * send ten in one frame. Called for every move held; the platform asks for a
+   * frame here, and calls deliverMoves() at its start, before the loop's
+   * phases. Left out, a move is delivered at once.
+   */
+  onMoveWaiting?: (() => void) | undefined
 }
 
 export interface TigaEvents {
-  /** Feed one pointer input. Handlers run synchronously, with a flush() after. */
+  /**
+   * Feed one pointer input. Handlers run synchronously, with a flush() after,
+   * except for a move under `onMoveWaiting`.
+   */
   handle(input: TigaPointerInput): void
+  /** Deliver the last waiting move of each pointer. Does nothing when none waits. */
+  deliverMoves(): void
+  /** A move waits for deliverMoves(). */
+  readonly moveWaiting: boolean
 }
 
 interface Target {
@@ -191,13 +215,21 @@ export function createEvents(options: EventsOptions): TigaEvents {
   const lastDown = new Map<number, Down>()
   // Per pointer: the objects holding it, with the hit they captured on.
   const captured = new Map<number, Map<Instance, Intersection | undefined>>()
+  // Per pointer: the moves since the last one delivered, oldest first.
+  const waiting = new Map<number, TigaPointerInput[]>()
   /** A handler ran during the current handle(). */
   let ran = false
 
-  const intersect = (input: TigaPointerInput): Intersection[] => {
+  /** Put `pointer` where the input is. False on a surface without a size. */
+  const point = (input: TigaPointerInput): boolean => {
     const { width, height } = options.size()
-    if (width === 0 || height === 0) return []
+    if (width === 0 || height === 0) return false
     pointer.set((input.x / width) * 2 - 1, -(input.y / height) * 2 + 1)
+    return true
+  }
+
+  const intersect = (input: TigaPointerInput): Intersection[] => {
+    if (!point(input)) return []
     const camera = options.camera()
     // A prop change since the last frame has not reached matrixWorld yet.
     scene.updateMatrixWorld()
@@ -265,6 +297,7 @@ export function createEvents(options: EventsOptions): TigaEvents {
     input: TigaPointerInput,
     hits: Intersection[],
     state: { stopped: boolean },
+    moves?: readonly TigaPointerInput[],
   ) => {
     const camera = options.camera()
     const ndc = pointer.clone()
@@ -273,6 +306,7 @@ export function createEvents(options: EventsOptions): TigaEvents {
     const delta =
       clickLike.has(name) && down ? Math.round(Math.hypot(input.x - down.x, input.y - down.y)) : 0
     const nativeEvent = input.native ?? syntheticEvent(domType[name])
+    const coalesced = name === "onPointerMove" ? (moves ?? [input]) : []
     // Called only for a handler that exists: `handlers.onX?.(make(...))`.
     return (instance: Instance, hit: Intersection | undefined): ThreeEvent => {
       ran = true
@@ -315,6 +349,7 @@ export function createEvents(options: EventsOptions): TigaEvents {
         delta,
         deltaX: input.deltaX ?? 0,
         deltaY: input.deltaY ?? 0,
+        coalesced,
         nativeEvent,
         target,
         currentTarget: target,
@@ -353,7 +388,12 @@ export function createEvents(options: EventsOptions): TigaEvents {
    * reached, then move. An object that stopped propagation when it was
    * entered keeps hiding the objects behind it until the pointer leaves it.
    */
-  const hover = (input: TigaPointerInput, targets: Target[], hits: Intersection[]): void => {
+  const hover = (
+    input: TigaPointerInput,
+    targets: Target[],
+    hits: Intersection[],
+    moves?: readonly TigaPointerInput[],
+  ): void => {
     const before = hovered.get(input.pointerId) ?? new Map<Instance, boolean>()
     const under = new Set(targets.map((target) => target.instance))
     leave(input, before, under, hits)
@@ -361,7 +401,7 @@ export function createEvents(options: EventsOptions): TigaEvents {
     const state = { stopped: false }
     const over = makeEvent("onPointerOver", input, hits, state)
     const enter = makeEvent("onPointerEnter", input, hits, state)
-    const move = makeEvent("onPointerMove", input, hits, state)
+    const move = makeEvent("onPointerMove", input, hits, state, moves)
     for (const { instance, hit } of targets) {
       const stoppedBefore = before.get(instance)
       if (stoppedBefore === undefined) {
@@ -427,18 +467,56 @@ export function createEvents(options: EventsOptions): TigaEvents {
     }
   }
 
+  const run = (input: TigaPointerInput, moves?: readonly TigaPointerInput[]): void => {
+    ran = false
+    try {
+      handleInput(input, moves)
+    } finally {
+      if (ran) options.onHandled?.()
+    }
+  }
+
+  const deliverMove = (pointerId: number): void => {
+    const moves = waiting.get(pointerId)
+    const last = moves?.at(-1)
+    // Taken out first: a handler that throws must not get the move again.
+    waiting.delete(pointerId)
+    if (last) run(last, moves)
+  }
+
+  const deliverMoves = (): void => {
+    for (const pointerId of Array.from(waiting.keys())) deliverMove(pointerId)
+  }
+
   return {
     handle(input) {
-      ran = false
-      try {
-        handleInput(input)
-      } finally {
-        if (ran) options.onHandled?.()
+      if (input.type !== "move" || !options.onMoveWaiting) {
+        deliverMoves()
+        run(input)
+        return
       }
+      // A second button pressed or released during a press comes as a move, as
+      // in the DOM: keep one move for each state of the buttons.
+      if (waiting.get(input.pointerId)?.at(-1)?.buttons !== input.buttons) {
+        deliverMove(input.pointerId)
+      }
+      const moves = waiting.get(input.pointerId) ?? []
+      moves.push(input)
+      // To the end: the pointer that moved last is delivered last, and
+      // useThree().pointer is where it is.
+      waiting.delete(input.pointerId)
+      waiting.set(input.pointerId, moves)
+      // useThree().pointer needs no raycast, so it does not wait.
+      point(input)
+      options.onMoveWaiting()
+    },
+    deliverMoves,
+    get moveWaiting() {
+      return waiting.size > 0
     },
   }
 
-  function handleInput(input: TigaPointerInput): void {
+  function handleInput(input: TigaPointerInput, moves?: readonly TigaPointerInput[]): void {
     clearChangeBatch()
     flush()
     if (input.type === "leave") {
@@ -476,7 +554,7 @@ export function createEvents(options: EventsOptions): TigaEvents {
         break
       }
       default: {
-        hover(input, targets, hits)
+        hover(input, targets, hits, moves)
         if (input.type === "down") {
           const reached = deliver("onPointerDown", targets, input, hits)
           // Every target under the pointer may click, not only the ones

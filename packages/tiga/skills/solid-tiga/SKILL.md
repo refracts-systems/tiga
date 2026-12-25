@@ -282,6 +282,10 @@ signal the scene reads from a trace listener: that asks for the next frame itsel
 - A click is a down and an up less than 6 px apart, so an orbit drag selects nothing.
   `onPointerMissed` on an element fires for a click that did not hit it. `<Canvas onPointerMissed>`
   fires for a click that hit nothing at all, for example to clear a selection.
+- `onPointerMove` runs once per frame with the last position, so it needs no throttle. A drawing app
+  reads the points between from `event.coalesced` (surface pixels, oldest first).
+  `nativeEvent.preventDefault()` on a move does nothing: set the CSS `touch-action: none` on the
+  canvas to stop a touch from scrolling.
 
 ## Errors
 

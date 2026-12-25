@@ -62,7 +62,7 @@ export interface PlatformAdapter {
   createSurface(host: unknown): Promise<Surface>
   /** Returns a function that stops listening. */
   onResize(callback: () => void): () => void
-  /** Returns a function that stops listening. */
+  /** Report every input; <Canvas> delivers moves once per frame. Returns a function that stops listening. */
   onPointer(callback: (event: TigaPointerInput) => void): () => void
   /**
    * Keep sending this pointer's input after it leaves the surface, until

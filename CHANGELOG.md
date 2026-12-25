@@ -4,6 +4,15 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ## Unreleased
 
+Upgrading: [From 0.2 to 0.3](https://github.com/refracts-systems/tiga/blob/main/docs/migrating-0.3.md).
+
+### Breaking
+
+- In `<Canvas>`, `onPointerMove` runs once per frame with the last position, not once per move the
+  browser sends. Order holds: a waiting move comes before a down, up, leave or wheel. The moves
+  between are in the new `event.coalesced`. With 2,000 objects that have the handler and ten moves a
+  frame, input takes 1.5 ms a frame instead of 12.5 ms (Node, no drawing).
+
 ### New
 
 - `useUniform(source)` from `solid-tiga/tsl`: a TSL uniform that follows a signal. A change writes
