@@ -52,6 +52,13 @@ const tags = new WeakMap<Constructor, string>()
 // What errors call a <T> tag: `<T is={PointLight}>` instead of its tag.
 const shown = new Map<string, string>()
 
+/** What three calls an object: its `type`, else its class. A texture's `type` is a number, its data type. */
+export function typeName(thing: object): string {
+  const { type } = thing as { type?: unknown }
+  if (typeof type === "string") return type
+  return (thing.constructor as { name?: string } | undefined)?.name ?? "Object"
+}
+
 /** How an error names a tag: `mesh`, or `T is={PointLight}` for a <T> tag. */
 export function tagName(tag: string): string {
   return shown.get(tag) ?? tag

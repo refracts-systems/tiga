@@ -15,6 +15,7 @@
 // It holds resources through WeakRefs, so watching never keeps one alive.
 
 import type { Object3D } from "three"
+import { typeName } from "./catalogue.ts"
 import { isDefault, isRetained } from "./retained.ts"
 import { describeInstance, instanceOf, observeChanges, type Instance } from "./renderer.ts"
 
@@ -22,7 +23,6 @@ type Resource = object & {
   isBufferGeometry?: boolean
   isMaterial?: boolean
   isTexture?: boolean
-  type?: string
   name?: string
   addEventListener?: (type: "dispose", listener: () => void) => void
   removeEventListener?: (type: "dispose", listener: () => void) => void
@@ -98,7 +98,7 @@ const kindOf = (value: unknown): LeakEntry["kind"] | undefined => {
 }
 
 const typeOf = (resource: Resource): string => {
-  const type = resource.type ?? resource.constructor?.name ?? "Object"
+  const type = typeName(resource)
   return resource.name ? `${type} "${resource.name}"` : type
 }
 

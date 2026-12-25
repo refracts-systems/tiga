@@ -21,6 +21,11 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `FrameRequestReason` has two new kinds, `"shader"` and `"compute"`. `watchWastedFrames()` counts
   those frames as moving.
 
+### Fixed
+
+- tiga-mcp's `find_objects` no longer fails in a scene with a texture. The inspector and
+  `watchLeaks()` name a texture by its class (`DataTexture`), not by the number of its data type.
+
 ## 0.2.2 (2026-12-25)
 
 One fix and three 0.188. Nothing to change when upgrading from 0.2.1.
