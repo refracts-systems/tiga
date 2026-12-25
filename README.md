@@ -63,7 +63,8 @@ The data behind them is plain API from `solid-tiga`, for your own panel or a tes
   keeps drawing.
 - `watchLeaks()` names each geometry, material and texture that left the scene without
   `dispose()`, and the component that held it.
-- `createInspector()` gives the scene tree, with each element's component, props and values.
+- `createInspector()` gives the scene tree, with each element's component, props and values, and each
+  shader's uniforms. Its `preview()` edits them on the page.
 
 ## Packages
 

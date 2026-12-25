@@ -14,6 +14,7 @@ import {
   type DevtoolsHook,
   type FrameRecord,
   type InspectorNode,
+  type InspectorValue,
   type LeakEntry,
   type TigaState,
 } from "solid-tiga"
@@ -73,9 +74,26 @@ const numberArg = (args: Record<string, unknown>, name: string): number | undefi
   return number
 }
 
-/** One tree row: `#12 <mesh> "box" (Mesh) in <Box> at src/box.jsx:4:5`. */
-function describeNode(node: InspectorNode): string {
+/** A value on one line, its numbers without the tail of a float. */
+const show = (value: InspectorValue | undefined): string =>
+  JSON.stringify(value, (_key, part: unknown) =>
+    typeof part === "number" ? Number(part.toPrecision(6)) : part,
+  )
+
+/**
+ * One tree row: `#12 <mesh> "box" (Mesh) in <Box> at src/box.jsx:4:5`, or for
+ * a uniform `#15 uniform "heat" (float) = 0.4 in <Lava>, follows () => props.heat`.
+ */
+function describeNode(node: InspectorNode, value?: InspectorValue): string {
   let text = `#${node.id} `
+  if (node.kind === "uniform") {
+    text += "uniform"
+    if (node.name) text += ` "${node.name}"`
+    text += ` (${node.type}) = ${show(value)}`
+    if (node.uniform?.component) text += ` in ${node.uniform.component}`
+    if (node.uniform?.follows) text += `, follows ${node.uniform.follows}`
+    return text
+  }
   if (node.attach) text += `${node.attach}: `
   text += node.element ? `<${node.element.tag}>` : node.type
   if (node.name) text += ` "${node.name}"`
@@ -122,6 +140,15 @@ export function createMcpPage(options: McpPageOptions = {}): McpPage {
     },
   }
 
+  /** A tree row for a node of `canvas`. A uniform's shows its value, which the tree doesn't hold. */
+  const row = (node: InspectorNode, canvas: Mounted): string =>
+    describeNode(
+      node,
+      node.kind === "uniform"
+        ? inspector.inspect(node.id, canvas.state.scene)?.values["value"]
+        : undefined,
+    )
+
   const ids = (): string => [...mounted.keys()].join(", ")
 
   /** The canvas a call means: the one given, or the only one. */
@@ -158,7 +185,7 @@ export function createMcpPage(options: McpPageOptions = {}): McpPage {
     const total = countNodes(tree)
     const walk = (node: InspectorNode, level: number): void => {
       if (shown >= maxNodes) return
-      lines.push(`${"  ".repeat(level)}${describeNode(node)}`)
+      lines.push(`${"  ".repeat(level)}${row(node, canvas)}`)
       shown++
       for (const child of node.children) {
         if (!parts && child.kind !== "object") continue
@@ -195,12 +222,13 @@ export function createMcpPage(options: McpPageOptions = {}): McpPage {
           node.element?.tag,
           node.element?.component,
           node.element?.source,
+          node.uniform && "uniform",
+          node.uniform?.component,
+          node.uniform?.follows,
         ]
         if (haystack.some((text) => text?.toLowerCase().includes(query))) {
           if (found.length < maxFound)
-            found.push(
-              mounted.size > 1 ? `canvas ${canvas.id} ${describeNode(node)}` : describeNode(node),
-            )
+            found.push(`${mounted.size > 1 ? `canvas ${canvas.id} ` : ""}${row(node, canvas)}`)
           else more++
         }
         for (const child of node.children) visit(child)

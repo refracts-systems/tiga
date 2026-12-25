@@ -159,12 +159,18 @@ return (
 - To read the scene as data, use `createInspector()`: put `inspector.plugin` in `<Plugins>`,
   then `inspector.tree()` and `inspector.inspect(id)` return JSON. Read values again on a timer:
   a `useFrame` that moves an object changes no prop, so `subscribe()` doesn't fire for it.
+- `inspector.preview(id, prop, value)` shows a value on the page, for a slider in a dev panel. A
+  `useUniform()` is in the tree as `kind: "uniform"` under each material that uses it (dev only), and
+  its prop is `"value"`. The next change of the signal replaces a preview, so to keep a value, change
+  the signal or the code: `uniform.follows` shows which, such as `() => props.heat`. It returns
+  `false` for `args`, event handlers and a plugin's own props, which it can't preview.
 
 ## Reading the running scene
 
 - With `tiga({ mcp: true })` in `vite.config`, the dev server serves tiga-mcp at `/__tiga/mcp`.
   Connected to it, ask `scene_tree` or `find_objects` for ids, then `inspect_object`; use
   `frame_trace` for a demand scene that keeps drawing and `leaks` after unmounting something.
+  `find_objects` with `uniform` lists every `useUniform()` with its value and the code it follows.
   It reads the page open in the browser: ask the user to open it, and call again after a reload
   (ids reset).
 

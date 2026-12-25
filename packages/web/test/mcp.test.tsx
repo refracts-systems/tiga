@@ -16,6 +16,7 @@ import {
   type TigaState,
 } from "solid-tiga"
 import { connectMcp, createMcpPage, type McpPage } from "@solid-tiga/web/mcp"
+import { useUniform } from "solid-tiga/tsl"
 
 const unmounts: (() => void)[] = []
 afterEach(() => {
@@ -49,6 +50,12 @@ function Box(props: { name: string }) {
       <meshBasicMaterial color="red" />
     </mesh>
   )
+}
+
+function Lava(props: { heat: number }) {
+  useUniform(() => props.heat, { name: "heat" })
+  useUniform(() => "red")
+  return <group name="lava" />
 }
 
 const now = () => Promise.resolve()
@@ -110,6 +117,38 @@ describe("tiga-mcp page", () => {
       /^#\d+ map: DataTexture$/,
     )
     expect(await page.answer("find_objects", { query: "nothing" })).toContain("nothing")
+  })
+
+  it("lists uniforms with their value, and finds them", async () => {
+    const page = createMcpPage({ wait: now })
+    const [heat, setHeat] = createSignal(0.1)
+    mountCanvas(page, () => <Lava heat={heat() * 3} />)
+    const rows = async (): Promise<string[]> =>
+      (await page.answer("find_objects", { query: "uniform" })).split("\n")
+    // Nothing draws here, so no material uses them yet: they are under the scene.
+    expect(await page.answer("scene_tree", {})).toMatch(
+      /\n {2}#\d+ uniform "heat" \(float\) = 0\.3 /,
+    )
+    expect(await page.answer("scene_tree", { parts: false })).not.toContain("uniform")
+    expect(await rows()).toEqual([
+      expect.stringMatching(
+        /^#\d+ uniform "heat" \(float\) = 0\.3 in <Lava>, follows \(\) => props\.heat$/,
+      ),
+      expect.stringMatching(
+        /^#\d+ uniform \(color\) = "#ff0000" in <Lava>, follows \(\) => "red"$/,
+      ),
+    ])
+    expect(await page.answer("find_objects", { query: "props.heat" })).toContain('"heat"')
+
+    setHeat(0.2)
+    flush()
+    const [first = ""] = await rows()
+    expect(first).toContain("= 0.6 in")
+    const detail = JSON.parse(
+      await page.answer("inspect_object", { id: Number(/#(\d+)/.exec(first)?.[1]) }),
+    ) as Record<string, unknown>
+    expect(detail).toMatchObject({ kind: "uniform", type: "float", name: "heat" })
+    expect(detail["props"]).toEqual(detail["values"])
   })
 
   it("says what asked for frames, and that a resting loop asks for none", async () => {

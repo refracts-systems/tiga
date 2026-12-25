@@ -107,6 +107,9 @@ const reserved = new Set<string>([
   ...eventNames,
 ])
 
+/** A prop Tiga acts on itself, such as `args` or `onClick`: three holds no value for it. */
+export const isReserved = (prop: string): boolean => reserved.has(prop)
+
 const PluginContext = createContext<PluginScope | undefined>(undefined)
 
 /**

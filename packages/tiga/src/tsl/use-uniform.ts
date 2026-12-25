@@ -1,4 +1,4 @@
-import { createRenderEffect, getOwner, untrack } from "solid-js"
+import { createRenderEffect, getOwner, onCleanup, untrack } from "solid-js"
 import { Color, Matrix3, Matrix4, Vector2, Vector3, Vector4 } from "three"
 import { uniform } from "three/tsl"
 import type { UniformNode } from "three/webgpu"
@@ -6,6 +6,7 @@ import { stateFor } from "../context.ts"
 import { TigaError } from "../errors.ts"
 import { componentNameOf } from "../renderer.ts"
 import { checkPropValues, printValue, setInPlace, type Settable } from "../set-value.ts"
+import { addUniform } from "../uniforms.ts"
 
 // A signal drives a shader through a uniform: the graph is built once, and a
 // change writes one value. A new node per change would compile the material
@@ -43,7 +44,7 @@ export type UniformSource<T extends UniformType> = () => Sources[T] | undefined
 
 export interface UniformOptions<T extends UniformType = UniformType> {
   type?: T
-  /** Names the uniform in frame traces and errors. */
+  /** Names the uniform in frame traces, errors and createInspector(). */
   name?: string
 }
 
@@ -213,14 +214,36 @@ export function useUniform(
     last?.copy(target)
     // Copied, not kept: the source's own vector must not change with the uniform.
     if (typeof value === "object" && !Array.isArray(value)) target.copy(value)
-    else if (!setInPlace(target, value)) refuse("TIGA_E008", label, value)
+    else if (!setInPlace(target, value)) {
+      // Keep drawing what it held: a refused preview leaves the scene up.
+      target.copy(last)
+      refuse("TIGA_E008", label, value)
+    }
     return !target.equals(last)
   }
 
   write(first)
   // A render effect, as a prop: its errors reach <Errored>. createEffect() only logs them.
+  let latest: unknown = first
   createRenderEffect(source, (value) => {
+    if (value !== undefined) latest = value
     if (write(value)) three.invalidate({ source: label })
   })
+  if (checkPropValues) {
+    onCleanup(
+      addUniform({
+        node,
+        type,
+        name: options.name,
+        component,
+        scene: three.scene,
+        source,
+        given: () => latest,
+        preview(value) {
+          if (write(value)) three.invalidate({ source: "inspector" })
+        },
+      }),
+    )
+  }
   return node as unknown as UniformNode<UniformType>
 }

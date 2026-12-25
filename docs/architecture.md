@@ -190,6 +190,18 @@ read when asked: `useFrame` moves objects without a prop, so `subscribe()` (buil
 `change` hook) only says the shape or the props changed, and a panel reads a selected object
 again on its own clock. Reading never asks for a frame.
 
+- **Uniforms.** In development, `useUniform()` registers each uniform it makes, and the tree lists it
+  under every material that uses it. Only a compile shows which ones do: a uniform inside `Fn()` is not
+  in the material's graph, and one component often makes a uniform that another's material uses. So the
+  registry wraps the node's `generate()`, which three calls for each shader the node goes into, and
+  notes the ids of the nodes that material holds. three keys its shaders by the same ids, so a second
+  material with the same graph, which three does not compile again, is found too. A uniform that no
+  drawn material uses is under the scene: one for compute, for the fog, or on a hidden mesh.
+- **Preview.** `inspector.preview(id, prop, value)` sets a prop as JSX sets it, or a uniform's
+  `"value"` as its signal does, with the same errors, and asks for a frame. The signal still owns the
+  value: its next change replaces the preview, and no file is written. `inspect()` gives both sides,
+  what the code gave last in `props` and what three holds now in `values`.
+
 Pointer events don't use this API yet. They may move onto it once it has settled.
 
 ## Shaders (L3)

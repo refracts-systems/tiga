@@ -60,7 +60,7 @@ export const mcpTools: readonly Tool[] = [
   {
     name: "scene_tree",
     description:
-      'The three.js scene as an indented tree. Each line is `#id <tag> "name" (ThreeClass) in <Component> at file:line:column`; a bare class name is an object no Tiga element built. Geometry, materials and textures hang under their mesh. Pass an id to inspect_object.',
+      'The three.js scene as an indented tree. Each line is `#id <tag> "name" (ThreeClass) in <Component> at file:line:column`; a bare class name is an object no Tiga element built. Geometry, materials and textures hang under their mesh. A uniform from useUniform() hangs under each material that uses it, as `#id uniform "name" (type) = value in <Component>, follows <the code its value comes from>`, or under the scene when no drawn material uses it (compute, a hidden mesh). Pass an id to inspect_object.',
     inputSchema: {
       type: "object",
       properties: {
@@ -70,7 +70,7 @@ export const mcpTools: readonly Tool[] = [
         maxNodes: { type: "number", description: "Most lines shown. Default 300." },
         parts: {
           type: "boolean",
-          description: "List geometry, materials and textures. Default true.",
+          description: "List geometry, materials, textures and uniforms. Default true.",
         },
       },
     },
@@ -78,7 +78,7 @@ export const mcpTools: readonly Tool[] = [
   {
     name: "find_objects",
     description:
-      "Objects whose name, three class, JSX tag, component or source file contains the query, one line each, as in scene_tree.",
+      'Objects whose name, three class, JSX tag, component or source file contains the query, one line each, as in scene_tree. "uniform" lists every uniform.',
     inputSchema: {
       type: "object",
       properties: {
@@ -92,7 +92,7 @@ export const mcpTools: readonly Tool[] = [
   {
     name: "inspect_object",
     description:
-      "One object as JSON: its props as written in JSX, and the values three holds now (transform, world position, material colour, geometry counts). Three objects in props are { ref: id }.",
+      "One object as JSON: its props as written in JSX, and the values three holds now (transform, world position, material colour, geometry counts). Three objects in props are { ref: id }. For a uniform, props.value is what its signal gave last and values.value is what the shader gets.",
     inputSchema: {
       type: "object",
       properties: {
