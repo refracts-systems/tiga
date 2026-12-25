@@ -4,8 +4,8 @@ import App from "./tres/App.vue"
 
 void bench(({ n, shape, app }) => {
   const setters = []
-  const local = shape === "local"
-  const root = createApp(App, { first: start(n), local, setters }).mount(app)
+  const local = shape !== "lifted"
+  const root = createApp(App, { first: start(n), shape, setters }).mount(app)
   if (local) {
     return {
       one: (i, x) => {

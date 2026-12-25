@@ -12,8 +12,8 @@ importers:
         specifier: 9.8.2
         version: 9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
       '@solid-tiga/web':
-        specifier: 0.2.0
-        version: 0.2.0(solid-js@2.0.4)(solid-tiga@0.2.0(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0))(three@0.187.0)
+        specifier: 0.3.0-beta.1
+        version: 0.3.0-beta.1(solid-js@2.0.4)(solid-tiga@0.3.0-beta.1(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0))(three@0.187.0)
       '@solidjs/universal':
         specifier: 2.0.4
         version: 2.0.4(solid-js@2.0.4)
@@ -36,8 +36,8 @@ importers:
         specifier: 2.0.4
         version: 2.0.4
       solid-tiga:
-        specifier: 0.2.0
-        version: 0.2.0(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0)
+        specifier: 0.3.0-beta.1
+        version: 0.3.0-beta.1(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0)
       svelte:
         specifier: 5.63.0
         version: 5.63.0
@@ -49,8 +49,8 @@ importers:
         version: 3.5.48
     devDependencies:
       '@solid-tiga/vite':
-        specifier: 0.2.0
-        version: 0.2.0(@solidjs/vite-plugin@3.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(vite@8.4.0))(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-tiga@0.2.0(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0))(vite@8.4.0)
+        specifier: 0.3.0-beta.1
+        version: 0.3.0-beta.1(@solidjs/vite-plugin@3.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(vite@8.4.0))(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-tiga@0.3.0-beta.1(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0))(vite@8.4.0)
       '@sveltejs/vite-plugin-svelte':
         specifier: 7.4.0
         version: 7.4.0(svelte@5.63.0)(vite@8.4.0)
@@ -258,20 +258,20 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@solid-tiga/vite@0.2.0':
-    resolution: {integrity: sha512-AYLBszbGfX6uPPMxp5p+MxsfPohEvBMDQq3GjtV4kjWvxES3PsgNIu1iKhw3vrLX8Fg3lVUzy/3hNCse+jhB+Q==}
+  '@solid-tiga/vite@0.3.0-beta.1':
+    resolution: {integrity: sha512-3N+wnoaXM4qM+qPFC674qqk14XNXJNDXgskK5Yk4FV1VCbPDOlHICzfzc8YaACDDK+0D7I7VOZjhT3AZ0b7Edw==}
     peerDependencies:
       '@solidjs/vite-plugin': ^3.0.1
       '@solidjs/web': ^2.0.4
-      solid-tiga: 0.2.0
+      solid-tiga: 0.3.0-beta.1
       vite: ^8.0.0 || ^9.0.0
 
-  '@solid-tiga/web@0.2.0':
-    resolution: {integrity: sha512-7VqWxE2AQ8/HFaNHTFyK4NBkVgKJTNeLnqNntaEl9rfGBpzyycxaEuWlPCuQPPDRMADlQA1DfMEk+v2sL0MX3A==}
+  '@solid-tiga/web@0.3.0-beta.1':
+    resolution: {integrity: sha512-UTT/q7c6xB7HN6lwEIyo+B/1cciuG0TbHyX3CpLkQfpdZfhlqimc1Zuj7V8YgR57k9Ds60g7GQTRY7njvc9CyA==}
     peerDependencies:
       solid-js: ^2.0.4
-      solid-tiga: 0.2.0
-      three: '>=0.187.0 <0.188.0'
+      solid-tiga: 0.3.0-beta.1
+      three: '>=0.187.0 <0.189.0'
 
   '@solidjs/compiler-darwin-arm64@2.0.5':
     resolution: {integrity: sha512-tLgxHCOfuNcRqbxKyEKIlzKz5hHQajt3zhmQwgV+i4tMSYS/ZrYvToqn3lXC1NUy6jiXZnZeNvwr1b3MJ7Bokw==}
@@ -703,12 +703,12 @@ packages:
     resolution: {integrity: sha512-RaBVDtzYGgQEAcMa9QgyT8UdzOayFgXJ1w1/f8vz7aoeF5tQDZwrHLfM1PDTIuprb8RdMWFGZwwyKCXtXEUX0w==}
     engines: {node: '>=22.12.0'}
 
-  solid-tiga@0.2.0:
-    resolution: {integrity: sha512-jxaHRU6Uo9ux0am7XUtKPAiy7i9wCW2v9KrRvcTnXXTxsUS6SSVISGahEq/IJGqXSR9PrSG0Pxfxy5KdKIDHYg==}
+  solid-tiga@0.3.0-beta.1:
+    resolution: {integrity: sha512-KW5l3YjVB8NhoIxDXHbZpCYApLX2egimo5dZm1T8kwn9Q04O/CtTuoukOREav9ZW5M9Illn0HZOF93tS2JJCdA==}
     peerDependencies:
       '@solidjs/universal': ^2.0.4
       solid-js: ^2.0.4
-      three: '>=0.187.0 <0.188.0'
+      three: '>=0.187.0 <0.189.0'
 
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
@@ -958,18 +958,18 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@solid-tiga/vite@0.2.0(@solidjs/vite-plugin@3.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(vite@8.4.0))(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-tiga@0.2.0(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0))(vite@8.4.0)':
+  '@solid-tiga/vite@0.3.0-beta.1(@solidjs/vite-plugin@3.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(vite@8.4.0))(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-tiga@0.3.0-beta.1(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0))(vite@8.4.0)':
     dependencies:
       '@solidjs/vite-plugin': 3.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(vite@8.4.0)
       '@solidjs/web': 2.0.4(solid-js@2.0.4)
       magic-string: 0.30.21
-      solid-tiga: 0.2.0(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0)
+      solid-tiga: 0.3.0-beta.1(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0)
       vite: 8.4.0
 
-  '@solid-tiga/web@0.2.0(solid-js@2.0.4)(solid-tiga@0.2.0(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0))(three@0.187.0)':
+  '@solid-tiga/web@0.3.0-beta.1(solid-js@2.0.4)(solid-tiga@0.3.0-beta.1(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0))(three@0.187.0)':
     dependencies:
       solid-js: 2.0.4
-      solid-tiga: 0.2.0(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0)
+      solid-tiga: 0.3.0-beta.1(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0)
       three: 0.187.0
 
   '@solidjs/compiler-darwin-arm64@2.0.5':
@@ -1346,7 +1346,7 @@ snapshots:
       seroval: 1.9.4
       seroval-plugins: 1.9.1(seroval@1.9.4)
 
-  solid-tiga@0.2.0(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0):
+  solid-tiga@0.3.0-beta.1(@solidjs/universal@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(three@0.187.0):
     dependencies:
       '@solidjs/universal': 2.0.4(solid-js@2.0.4)
       solid-js: 2.0.4

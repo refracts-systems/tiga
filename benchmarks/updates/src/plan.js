@@ -1,7 +1,7 @@
 // The order of the run: every library on a fresh page, starting with another one each pass.
 export const PASSES = 3
 export const COUNTS = [1000, 3000]
-export const SHAPES = ["local", "lifted"]
+export const SHAPES = ["local", "lifted", "uniform"]
 export const LIBS = [
   { id: "plain", page: "plain", label: "three.js, by hand" },
   { id: "tiga", page: "tiga", label: "Tiga" },

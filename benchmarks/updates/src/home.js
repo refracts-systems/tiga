@@ -7,6 +7,7 @@ const us = (value) => (value < 100 ? value.toFixed(2) : Math.round(value).toLoca
 const shapes = {
   local: "State in each mesh's component",
   lifted: "State in one list in the parent",
+  uniform: "State in each mesh's component, written to a shader uniform",
 }
 
 function table(n, shape, rows) {

@@ -57,7 +57,7 @@ export function emptyRenderer(canvas = document.createElement("canvas")) {
   }
 }
 
-/** Where each mesh starts. Only x changes. */
+/** Where each mesh starts. Only x changes, or its uniform. */
 export const start = (n) =>
   Array.from({ length: n }, (_, i) => ({ x: i % 100, y: Math.floor(i / 100) }))
 
@@ -115,6 +115,14 @@ export async function bench(mount) {
       "a mesh has no box or material",
     )
 
+    // What an update changes: the mesh's own uniform, or its x.
+    const read =
+      shape === "uniform" ? (mesh) => mesh.material.colorNode.value : (mesh) => mesh.position.x
+    if (shape === "uniform") {
+      const nodes = new Set(before.map((mesh) => mesh.material.colorNode))
+      check(nodes.size === n, "meshes share a uniform")
+    }
+
     let value = 1000
     let index = 0
     const nextIndex = () => (index = (index + 7919) % n)
@@ -123,16 +131,16 @@ export async function bench(mount) {
     // Every kind of update must land, on the same objects, and nowhere else.
     const verify = async () => {
       for (let i = 0; i < 20; i++) {
-        const old = target.map((mesh) => mesh.position.x)
+        const old = target.map(read)
         await updateOne()
-        check(target[index].position.x === value, `one: mesh ${index} did not get ${value}`)
+        check(read(target[index]) === value, `one: mesh ${index} did not get ${value}`)
         check(
-          target.every((mesh, j) => j === index || mesh.position.x === old[j]),
-          "one: another mesh moved",
+          target.every((mesh, j) => j === index || read(mesh) === old[j]),
+          "one: another mesh changed",
         )
         await updateAll()
         check(
-          target.every((mesh) => mesh.position.x === value),
+          target.every((mesh) => read(mesh) === value),
           `all: not every mesh got ${value}`,
         )
       }
