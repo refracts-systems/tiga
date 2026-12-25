@@ -23,6 +23,11 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### Fixed
 
+- A material's texture or TSL node that comes late is drawn: `map={loaded()}` that starts as `null`
+  stayed undrawn until something else compiled the material. Setting one back to `null` works too;
+  removing a texture made three throw `Cannot read properties of null (reading 'matrixAutoUpdate')`,
+  and a removed node went on being drawn. Each of these compiles the material once. Swapping one
+  texture for another still compiles nothing.
 - tiga-mcp's `find_objects` no longer fails in a scene with a texture. The inspector and
   `watchLeaks()` name a texture by its class (`DataTexture`), not by the number of its data type.
 
