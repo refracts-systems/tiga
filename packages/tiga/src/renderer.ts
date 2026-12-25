@@ -9,7 +9,7 @@ import {
   untrack,
   type Owner,
 } from "solid-js"
-import { Color, Object3D } from "three"
+import { Object3D } from "three"
 import { catalogue, classOf, tagName } from "./catalogue.ts"
 import {
   LIST_PROP,
@@ -24,6 +24,7 @@ import {
 import { runDetached } from "./detached.ts"
 import { TigaError } from "./errors.ts"
 import { markDefaults } from "./retained.ts"
+import { checkPropValues, printValue, setInPlace, type Settable } from "./set-value.ts"
 import { isEventName, type EventHandler, type EventName } from "./event-names.ts"
 import type { TigaElement } from "./jsx.ts"
 
@@ -514,9 +515,6 @@ function resolvePierce(
   return { root, key, current }
 }
 
-/** Finite-axis checks for TIGA_E008: development and test only (allocates toArray). */
-const checkPropValues: boolean = process.env.NODE_ENV !== "production"
-
 /** Write one prop onto a resolved root/key, with set() / assign and TIGA_E008. */
 function writeProp(
   instance: Instance,
@@ -529,26 +527,7 @@ function writeProp(
   const target = current as ThreeObject | undefined
   if (target && typeof target.set === "function" && !target.isTexture && !target.isNode) {
     // Vector3, Euler, Color and friends: mutate in place, never replace.
-    // A single number sets every axis (scale={2}), as in R3F. A Color takes a
-    // number as hex, so it keeps set().
-    if (checkPropValues && target.isColor && typeof value === "string" && !isColorString(value)) {
-      throw new TigaError("TIGA_E008", describeProp(instance, name, value))
-    }
-    if (Array.isArray(value)) target.set(...value)
-    else if (
-      typeof value === "number" &&
-      typeof target.setScalar === "function" &&
-      !target.isColor
-    ) {
-      target.setScalar(value)
-    } else target.set(value)
-    // A short array or a string leaves an axis undefined or NaN, and three
-    // draws nothing without saying why. Say why (dev/test only: toArray alloc).
-    if (
-      checkPropValues &&
-      typeof target.toArray === "function" &&
-      !isFinitePart(target.toArray(), target.isEuler === true)
-    ) {
+    if (!setInPlace(target as Settable, value)) {
       throw new TigaError("TIGA_E008", describeProp(instance, name, value))
     }
   } else {
@@ -587,33 +566,12 @@ function applyProp(instance: Instance, name: string, value: unknown): void {
   writeProp(instance, name, root, key, current, value)
 }
 
-/** Every part of a toArray() result is a finite number, except an Euler's rotation order. */
-function isFinitePart(parts: unknown[], isEuler: boolean): boolean {
-  return parts.every((part, index) =>
-    typeof part === "number" ? Number.isFinite(part) : isEuler && index === 3,
-  )
-}
-
-/** A string three's Color.set() accepts: a CSS name, #rgb or #rrggbb, rgb() or hsl(). */
-function isColorString(value: string): boolean {
-  const text = value.trim().toLowerCase()
-  if (/^#([\da-f]{3}|[\da-f]{6})$/.test(text)) return true
-  if (/^(rgba?|hsla?)\(/.test(text)) return true
-  return text in Color.NAMES
-}
-
 /**
  * A prop as an error shows it. Only for an error about to be thrown: writing a
  * geometry or a texture as JSON copies all of it.
  */
 function describeProp(instance: Instance, name: string, value: unknown): string {
-  let text: string
-  try {
-    text = JSON.stringify(value)
-  } catch {
-    // A value that points back at itself.
-    text = "…"
-  }
+  const text = printValue(value)
   return `<${tagName(instance.tag)}> ${name}=${typeof value === "string" ? text : `{${text}}`}`
 }
 
@@ -951,8 +909,13 @@ const tigaWrappers = new Set(["<Plugins>", "<Canvas>", "<Editor>", "<T>"])
 
 /** The component that created `instance`, such as "<Box>". Dev only: undefined in production. */
 export function componentOf(instance: Instance): string | undefined {
+  return componentNameOf(instance.createdIn)
+}
+
+/** The component `from` belongs to, such as "<Box>". Dev only: undefined in production. */
+export function componentNameOf(from: Owner | null | undefined): string | undefined {
   // Solid 2 names a component's owner "<Box>" in dev. Private fields: read with care.
-  let owner = instance.createdIn as Record<string, unknown> | null | undefined
+  let owner = from as Record<string, unknown> | null | undefined
   for (let depth = 0; owner && depth < 50; depth++) {
     const name = owner[OWNER_NAME]
     // Components are capitalised; Solid also names owners such as "<provider>".

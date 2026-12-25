@@ -2,6 +2,14 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### New
+
+- `useUniform(source)` from `solid-tiga/tsl`: a TSL uniform that follows a signal. A change writes
+  one value and asks for a frame, and the material is not compiled again. A value of another type than
+  the first is `TIGA_E023`.
+
 ## 0.2.2 (2026-12-25)
 
 One fix and three 0.188. Nothing to change when upgrading from 0.2.1.

@@ -9,6 +9,7 @@ pattern it teaches; shared shell is `src/viewport.jsx` + `src/main.jsx`.
 | `#props`     | `props.jsx`     | signals → single props; `useFrame` spin                                              |
 | `#list`      | `list.jsx`      | keyed `<For>`, disposal on remove                                                    |
 | `#texture`   | `texture.jsx`   | `useResource`, `<Loading>`, `isPending` / `latest`                                   |
+| `#shader`    | `shader.jsx`    | TSL material with `useUniform()`, compiled once                                      |
 | `#mixed`     | `mixed.jsx`     | DOM + SVG + Tiga tags in one file                                                    |
 | `#extend`    | `extend.jsx`    | `extend()`, `<primitive>`, attach paths                                              |
 | `#events`    | `events.jsx`    | hover / click / `onPointerMissed`                                                    |

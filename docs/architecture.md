@@ -25,7 +25,7 @@ Tiga grows in layers. 0.1.0 ships the first two.
 | L0    | Renderer       | `@solidjs/universal` renderer over real three objects: props, args, attach, disposal | `solid-tiga`                                                |
 | L1    | Runtime        | `<Canvas>`, frame loop, events, resources, platform adapters                         | `solid-tiga`, `@solid-tiga/web`, `@solid-tiga/nativescript` |
 | L2    | Devtools       | scene tree, inspector, profiler, why-it-rendered, leak check, `tiga-mcp`             | data and `tiga-mcp` done; the dock panel waits              |
-| L3    | Node materials | TSL and TypeGPU functions as reactive JSX                                            | planned                                                     |
+| L3    | Node materials | TSL shaders driven by signals: `useUniform()`; time and compute next                 | started: `solid-tiga/tsl`                                   |
 | L4    | Ecosystem      | helpers, physics, post, `@solid-tiga/tanstack`                                       | planned                                                     |
 | L5    | Editor         | a scene editor built from the devtools panels                                        | long term                                                   |
 
@@ -188,6 +188,24 @@ read when asked: `useFrame` moves objects without a prop, so `subscribe()` (buil
 again on its own clock. Reading never asks for a frame.
 
 Pointer events don't use this API yet. They may move onto it once it has settled.
+
+## Shaders (L3)
+
+A TSL graph is a value, so it could be written straight from signals: `colorNode={color(tint())}`.
+That works, and compiles the material again on every change, because three can't tell which part of
+a new graph is new. `useUniform(source)` (`solid-tiga/tsl`) keeps the graph and changes a value: it
+returns three's own uniform node, reads `source` in an effect and writes what it gives.
+
+- **Why a hook.** A component body runs once in Solid, so a graph built there is built once, with no
+  dependency list. A plain node also works inside `Fn()`, in compute and in several materials, where
+  a prop or a JSX tag could not reach.
+- **Frames.** three never says that a uniform changed, so in demand mode the hook asks for the frame,
+  and only when the value differs. `loop.trace()` shows it as `uniform heat in <Lava>`.
+- **Values.** They go through the same code as props (`set-value.ts`), so arrays, one number for all
+  axes and colors behave the same, and a bad one is `TIGA_E008`. The type can't change after the
+  shader is compiled for it: another type or array length is `TIGA_E023`. A vector is copied, never kept.
+- **Its own entry.** Only `solid-tiga/tsl` imports `three/tsl`. An app without shaders loads none of
+  it.
 
 ## Frame loop (L1)
 
