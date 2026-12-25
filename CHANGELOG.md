@@ -21,6 +21,12 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `FrameRequestReason` has two new kinds, `"shader"` and `"compute"`. `watchWastedFrames()` counts
   those frames as moving.
 
+### Fixed
+
+- Errors, warnings, leak reports, the inspector and `tiga-mcp` name your component for an element
+  inside `<For>`, `<Repeat>`, `<Switch>`, `<Loading>`, `<Errored>` or `<Reveal>`. They said
+  `<mesh> in <For>`.
+
 ## 0.2.2 (2026-12-25)
 
 One fix and three 0.188. Nothing to change when upgrading from 0.2.1.

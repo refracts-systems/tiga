@@ -1,11 +1,19 @@
 import { createRenderer, type Renderer } from "@solidjs/universal"
 import {
   createRoot,
+  Errored,
   flush,
+  For,
   getOwner,
+  Loading,
+  Match,
   NotReadyError,
   onSettled,
+  Repeat,
+  Reveal,
   runWithOwner,
+  Show,
+  Switch,
   untrack,
   type Owner,
 } from "solid-js"
@@ -907,9 +915,26 @@ export function applyProps(object: object, props: Record<string, unknown>): void
 // Solid 2's dev-only owner fields (solid-js observedComponent).
 const OWNER_NAME = "_name"
 const OWNER_PARENT = "_parent"
+const OWNER_COMPONENT = "_component"
 
 /** Tiga components that render children written elsewhere. */
 const tigaWrappers = new Set(["<Plugins>", "<Canvas>", "<Editor>", "<T>"])
+
+/** Solid's control flow, which renders children written elsewhere too. Dev only. */
+const solidFlow: readonly { name: string }[] =
+  process.env.NODE_ENV !== "production"
+    ? [For, Repeat, Show, Switch, Match, Errored, Loading, Reveal]
+    : []
+
+/**
+ * Whether `owner` is one of Solid's flow components. Told by the function, so
+ * your own <Switch> keeps its name. Solid also names the memo inside <For>
+ * "<For>": that one, and its "observe" build, have only the name to go by.
+ */
+function isSolidFlow(owner: Record<string, unknown>, name: string): boolean {
+  const made = (owner[OWNER_COMPONENT] as { fn?: unknown } | undefined)?.fn
+  return solidFlow.some((flow) => (made ? flow === made : `<${flow.name}>` === name))
+}
 
 /** The component that created `instance`, such as "<Box>". Dev only: undefined in production. */
 export function componentOf(instance: Instance): string | undefined {
@@ -923,8 +948,15 @@ export function componentNameOf(from: Owner | null | undefined): string | undefi
   for (let depth = 0; owner && depth < 50; depth++) {
     const name = owner[OWNER_NAME]
     // Components are capitalised; Solid also names owners such as "<provider>".
-    // Tiga's own wrappers render your children, so the author is further up.
-    if (typeof name === "string" && /^<[A-Z]/.test(name) && !tigaWrappers.has(name)) return name
+    // <For> and Tiga's own wrappers render your children, so the author is further up.
+    if (
+      typeof name === "string" &&
+      /^<[A-Z]/.test(name) &&
+      !tigaWrappers.has(name) &&
+      !isSolidFlow(owner, name)
+    ) {
+      return name
+    }
     owner = owner[OWNER_PARENT] as typeof owner
   }
   return undefined
