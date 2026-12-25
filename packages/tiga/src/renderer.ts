@@ -525,14 +525,35 @@ function resolvePierce(
 }
 
 /**
- * Whether a material prop going from `before` to `after` needs another shader.
- * three compiles a material for the textures and nodes it has, and checks them
- * again only when `needsUpdate` is set: until then a late map is not drawn, and
- * a removed one throws. A TSL node is part of the shader, so any other node
+ * Material props three builds into the shader without watching them. The rest
+ * are uniforms, pipeline state three compares for every draw (wireframe,
+ * depthTest), or have a setter that asks for a new shader (alphaTest, clearcoat).
+ */
+const shaderFlags = new Set([
+  "alphaHash",
+  "alphaToCoverage",
+  "blending",
+  "combine",
+  "flatShading",
+  "fog",
+  "lights",
+  "normalMapType",
+  "premultipliedAlpha",
+  "side",
+  "sizeAttenuation",
+  "transparent",
+  "vertexColors",
+])
+
+/**
+ * Whether a material's `key` going from `before` to `after` needs another shader.
+ * three compiles a material for the flags, textures and nodes it has, and checks
+ * them again only when `needsUpdate` is set: until then a late map is not drawn,
+ * and a removed one throws. A TSL node is part of the shader, so any other node
  * counts. A texture is only bound to it, so one replacing another does not.
  */
-function changesShader(before: ThreeObject, after: ThreeObject): boolean {
-  if (before?.isNode || after?.isNode) return true
+function changesShader(key: string, before: ThreeObject, after: ThreeObject): boolean {
+  if (shaderFlags.has(key) || before?.isNode || after?.isNode) return true
   return Boolean(before?.isTexture) !== Boolean(after?.isTexture)
 }
 
@@ -553,7 +574,7 @@ function writeProp(
     }
   } else {
     root[key] = value
-    if (root.isMaterial && value !== current && changesShader(current, value)) {
+    if (root.isMaterial && value !== current && changesShader(key, current, value)) {
       root.needsUpdate = true
       if (checkPropValues && target?.isNode && (value as ThreeObject)?.isNode) {
         noteNodeSwap(root, () => describeInstance(instance, name))
