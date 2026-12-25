@@ -527,7 +527,7 @@ function writeProp(
   value: unknown,
 ): void {
   const target = current as ThreeObject | undefined
-  if (target && typeof target.set === "function" && !target.isTexture) {
+  if (target && typeof target.set === "function" && !target.isTexture && !target.isNode) {
     // Vector3, Euler, Color and friends: mutate in place, never replace.
     // A single number sets every axis (scale={2}), as in R3F. A Color takes a
     // number as hex, so it keeps set().
@@ -553,6 +553,11 @@ function writeProp(
     }
   } else {
     root[key] = value
+    // three keys a compiled material by its props, and every object counts the
+    // same: it would go on drawing the replaced TSL node.
+    if (root.isMaterial && value !== current && (value as ThreeObject)?.isNode) {
+      root.needsUpdate = true
+    }
   }
 }
 
