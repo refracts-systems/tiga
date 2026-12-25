@@ -202,6 +202,36 @@ Fix: name a path that exists (`position-x`, `material-color`). Mount a child mat
 
 Fix: if you see this error, report a bug — nothing in the 0.1 API should throw it.
 
+## TIGA_E025
+
+**`useCompute()` got no compute node.** The function you give it returns something else, often the
+`Fn(...)()` call without `.compute(count)`, or nothing. The message names the component and what
+came back.
+
+Fix: return `Fn(() => { ... })().compute(count)`.
+
+## TIGA_E024
+
+**`useStorage()` or `useCompute()` on WebGL 2.** The canvas draws with three's WebGL 2 backend, from
+`<Canvas fallback="webgl2">`. three runs compute there too, but a shader that reads or writes another
+element's slot gets wrong numbers without an error, so Tiga stops first. On the first mount the
+renderer has not started yet, and the error comes with the first frame, through `<Canvas>`.
+
+Fix: mount the component only on WebGPU. `useThree().backend` is `undefined` while the scene first
+mounts and is not a signal, so take it from `onCreated`, which runs before the first frame:
+
+```jsx
+const [gpu, setGpu] = createSignal(false)
+
+<Canvas fallback="webgl2" onCreated={(state) => setGpu(state.backend === "webgpu")}>
+  <Show when={gpu()} fallback={<StillParticles />}>
+    <Particles />
+  </Show>
+</Canvas>
+```
+
+Or drop `fallback="webgl2"`: `<Canvas>` then throws `TIGA_E009` where there is no WebGPU.
+
 ## TIGA_E023
 
 **A `useUniform()` value is not of the uniform's type.** The type is fixed when the uniform is made,

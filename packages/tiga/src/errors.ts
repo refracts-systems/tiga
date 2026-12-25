@@ -33,6 +33,8 @@ export type ErrorCode =
   | "TIGA_E021"
   | "TIGA_E022"
   | "TIGA_E023"
+  | "TIGA_E024"
+  | "TIGA_E025"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -127,6 +129,14 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E023: (uniform) => ({
     message: `${uniform} is not a value of the uniform's type`,
     fix: 'A uniform keeps the type of its first value. Give values of that type, with one number per axis, or name the type: useUniform(source, "vec3"). undefined has no type, so a source that starts with it needs one.',
+  }),
+  TIGA_E024: (where) => ({
+    message: `${where} needs WebGPU, and this canvas draws with WebGL 2`,
+    fix: 'Mount it only on WebGPU: set a signal in <Canvas onCreated={(state) => setGpu(state.backend === "webgpu")}> and wrap it in <Show when={gpu()}>. Or drop fallback="webgl2", and <Canvas> throws TIGA_E009 instead.',
+  }),
+  TIGA_E025: (got) => ({
+    message: `${got}, not a compute node`,
+    fix: "Return Fn(() => { ... })().compute(count) from the function you give useCompute().",
   }),
 }
 

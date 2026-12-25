@@ -289,6 +289,29 @@ describe("useUniform", () => {
     await t.dispose()
   })
 
+  it("sends an error from the source later on to <Errored>, as a prop does", async () => {
+    const [ok, setOk] = createSignal(true)
+    let message = "nothing"
+    const source = (): number => {
+      if (ok()) return 1
+      throw new Error("source failed")
+    }
+    const t = await renderTest(() => (
+      <Errored
+        fallback={(error) => {
+          message = String(error())
+          return null as unknown as TigaElement
+        }}
+      >
+        <Bad use={() => useUniform(source)} />
+      </Errored>
+    ))
+    setOk(false)
+    flush()
+    expect(message).toContain("source failed")
+    await t.dispose()
+  })
+
   it("throws TIGA_E011 outside a canvas", () => {
     expect(() => useUniform(() => 1)).toThrow("TIGA_E011")
   })

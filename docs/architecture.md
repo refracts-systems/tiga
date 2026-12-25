@@ -25,7 +25,7 @@ Tiga grows in layers. 0.1.0 ships the first two.
 | L0    | Renderer       | `@solidjs/universal` renderer over real three objects: props, args, attach, disposal | `solid-tiga`                                                |
 | L1    | Runtime        | `<Canvas>`, frame loop, events, resources, platform adapters                         | `solid-tiga`, `@solid-tiga/web`, `@solid-tiga/nativescript` |
 | L2    | Devtools       | scene tree, inspector, profiler, why-it-rendered, leak check, `tiga-mcp`             | data and `tiga-mcp` done; the dock panel waits              |
-| L3    | Node materials | TSL shaders driven by signals: `useUniform()`, `time`; compute next                  | started: `solid-tiga/tsl`                                   |
+| L3    | Node materials | TSL shaders driven by signals: `useUniform()`, `time`, `useCompute()`                | started: `solid-tiga/tsl`                                   |
 | L4    | Ecosystem      | helpers, physics, post, `@solid-tiga/tanstack`                                       | planned                                                     |
 | L5    | Editor         | a scene editor built from the devtools panels                                        | long term                                                   |
 
@@ -208,6 +208,17 @@ returns three's own uniform node, reads `source` in an effect and writes what it
   still. Tiga's `time` and `deltaTime` read the loop whose `tick()` is running, and ask it for one
   more frame when three updates them. three updates only what it draws, so a culled or unmounted
   material lets the canvas rest. One node serves every canvas, each on its own clock.
+- **Compute.** `useStorage()` makes a buffer and `useCompute()` a compute pass, each freed one
+  microtask after its component goes: three frees neither by itself. `once` runs at mount, before
+  that frame draws. Otherwise the pass is a `useFrame()` that dispatches, with the same phases and
+  options, so it keeps a demand canvas awake only while it runs. `build` is tracked, so a signal read in
+  it compiles again. One read inside `Fn()` is not followed, because three runs that part later. A
+  value that moves goes through `useUniform()`.
+- **Compute is WebGPU only.** three's WebGL 2 backend runs it as transform feedback. Tested on r187,
+  each element can read and write its own slot of an `instancedArray()`; reading a neighbour, writing
+  another slot or writing an `attributeArray()` gives wrong numbers with no error. Tiga can't tell
+  from outside which one a shader does, so both hooks throw `TIGA_E024` there. For a pass that keeps
+  to its own slot, call `renderer.compute()` yourself.
 - **Compile loops.** In development, a material that gets another node in five frames within two
   seconds is reported once per place, with `useUniform()` as the fix.
 - **Its own entry.** Only `solid-tiga/tsl` imports `three/tsl`. An app without shaders loads none of
@@ -269,9 +280,9 @@ changes before it coalesces them, and only does the work while a listener is att
 new, so the watcher waits until the loop has kept itself awake for two seconds, with no ask from
 outside a frame, and then compares two samples of the scene's world matrices, visibility, materials
 and lights. Equal samples mean wasted frames, and it reports the callbacks that asked for them. A
-frame that a shader's `time` asked for counts as moving. It can't see other changes it doesn't
-sample, such as a TSL uniform or a texture drawn into, so the report names callbacks and leaves the
-verdict to you.
+frame that a shader's `time` or a compute pass asked for counts as moving. It can't see other
+changes it doesn't sample, such as a TSL uniform or a texture drawn into, so the report names
+callbacks and leaves the verdict to you.
 
 **Leaks.** Tiga disposes what it builds, so an unmounted `<boxGeometry>` is freed. What it doesn't
 build stays on the GPU until someone calls `dispose()`: `<mesh geometry={new BoxGeometry()}>`, a
@@ -285,7 +296,8 @@ the geometry and material three's constructors make by themselves. It holds reso
 `WeakRef`s, and a resource collected without `dispose()` is reported too, since the renderer's
 counts never drop for it. While it watches, it also records
 what Tiga inserts or sets as a prop, so something mounted and unmounted between two checks is
-still seen, and a dispose in `onCleanup` (which runs before Tiga removes the node) is heard. It is a dev tool: component names come from Solid's dev
+still seen, and a dispose in `onCleanup` (which runs before Tiga removes the node) is heard. It doesn't see storage buffers: `useStorage()` frees its own, and an
+`instancedArray()` you make is yours to dispose (`node.value.dispose()`). It is a dev tool: component names come from Solid's dev
 owners, and three's constructor defaults are only recorded in dev builds. Checks run on a timer, not per frame, because a resting demand loop draws no frames.
 
 **Ordering.** Within a phase, a callback can name itself and list `after` and `before` names.
