@@ -38,6 +38,10 @@
       "types": "./dist/resource/index.d.ts",
       "default": "./dist/resource/index.js"
     },
+    "./tsl": {
+      "types": "./dist/tsl/index.d.ts",
+      "default": "./dist/tsl/index.js"
+    },
     "./jsx-runtime": {
       "types": "./dist/jsx-runtime.d.ts",
       "default": "./dist/jsx-runtime.js"

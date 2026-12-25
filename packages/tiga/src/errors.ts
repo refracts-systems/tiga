@@ -32,6 +32,7 @@ export type ErrorCode =
   | "TIGA_E020"
   | "TIGA_E021"
   | "TIGA_E022"
+  | "TIGA_E023"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -122,6 +123,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E022: (root) => ({
     message: `tiga({ devtools: true }) needs @solidjs/start-devtools, and the package.json above ${root} doesn't list it`,
     fix: "Install it as a dev dependency (pnpm add -D @solidjs/start-devtools), or drop devtools: true to mount the dock only when package.json lists it.",
+  }),
+  TIGA_E023: (uniform) => ({
+    message: `${uniform} is not a value of the uniform's type`,
+    fix: 'A uniform keeps the type of its first value. Give values of that type, with one number per axis, or name the type: useUniform(source, "vec3"). undefined has no type, so a source that starts with it needs one.',
   }),
 }
 

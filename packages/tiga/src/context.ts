@@ -163,7 +163,8 @@ export function useFrame(
 // Solid 2's useContext() throws its own error when no provider is above the
 // caller, and returns the default (undefined) in some owner-less calls. Both
 // mean the same thing here.
-function stateFor(hook: string): TigaState {
+/** The enclosing scene's state, or TIGA_E011 naming `hook`. For Tiga's own hooks. */
+export function stateFor(hook: string): TigaState {
   let state: TigaState | undefined
   try {
     state = useContext(TigaContext)

@@ -73,6 +73,9 @@ In production (`NODE_ENV === "production"`) the post-`set()` `toArray` / finite-
 unknown color-name check are skipped so hot prop paths do not allocate; invalid values then behave
 as three does (silent NaN / ignored color). Development and test builds still throw.
 
+A `useUniform()` source follows the same rules, and its message names the uniform and component. A
+value of another type than the uniform's is `TIGA_E023`.
+
 Fix: pass one number per `set()` argument (`position={[x, y, z]}`), one number for every axis
 (`scale={2}`), or a color three knows: a CSS name (`"orange"`), a hex string (`"#f2994a"`) or
 number (`0xf2994a`), or `rgb()` / `hsl()`.
@@ -198,6 +201,22 @@ Fix: name a path that exists (`position-x`, `material-color`). Mount a child mat
 `<Instances>` helper; codes are never reused. Phase 7 may claim a new code if helpers need one.
 
 Fix: if you see this error, report a bug — nothing in the 0.1 API should throw it.
+
+## TIGA_E023
+
+**A `useUniform()` value is not of the uniform's type.** The type is fixed when the uniform is made,
+because the shader is compiled for it: from the first value, or from the type you pass. The message
+names the uniform, its component, its type and the value. It throws for:
+
+- a source whose first value gives no type: `undefined`, or an object that isn't a three vector,
+  color, `Matrix3` or `Matrix4`;
+- a later value of another type, such as a string for a float;
+- an array with another number of axes: `[1, 2]` for a `vec3` would keep the old z, and three
+  doesn't say so.
+
+Fix: return values of one type, or name it: `useUniform(source, "vec3")`. After that, `undefined`
+keeps the last value. A value of the right type that three can't use, such as `NaN` or an unknown
+color name, is `TIGA_E008`.
 
 ## TIGA_E022
 

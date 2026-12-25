@@ -16,6 +16,7 @@ import * as parity from "./demos/parity.jsx"
 import * as portal from "./demos/portal.jsx"
 import * as mixed from "./demos/mixed.jsx"
 import * as props from "./demos/props.jsx"
+import * as shader from "./demos/shader.jsx"
 import * as texture from "./demos/texture.jsx"
 import * as viewer from "./demos/viewer.jsx"
 import { Viewport } from "./viewport.jsx"
@@ -30,6 +31,7 @@ const demos = [
   props,
   list,
   texture,
+  shader,
   mixed,
   extend,
   events,

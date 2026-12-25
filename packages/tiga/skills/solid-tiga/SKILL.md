@@ -182,9 +182,14 @@ return (
 - `<Canvas>` is WebGPU only and throws `TIGA_E009` without it. `<Canvas fallback="webgl2">`
   draws with three's WebGL 2 backend instead.
 - Code that needs compute or storage buffers checks `useThree().backend === "webgpu"` first.
-- A TSL node prop (`colorNode={node()}`) set to another node compiles the material again. For a
-  value that changes often, make one `uniform()`, write its `value`, then call
-  `useThree().invalidate()`: Tiga doesn't see the write.
+- Drive a TSL shader with `useUniform` from `solid-tiga/tsl`: `const heat = useUniform(() =>
+  props.heat)` in the component body, then use `heat` in the graph. It writes one value and asks
+  for a frame. A string is a color, a number a float; pass the type otherwise
+  (`useUniform(hex, "color")`).
+- Don't read a signal inside the graph (`colorNode={color(tint())}`): each change makes a new node,
+  and the material is compiled again. That is right for picking another graph, not for a value that
+  moves.
+- A plain `uniform()` you write yourself needs `useThree().invalidate()`: Tiga doesn't see it.
 
 ## Frames
 
