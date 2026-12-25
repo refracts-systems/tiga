@@ -2,7 +2,9 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.2.2 (2026-12-25)
+
+One fix and three 0.188. Nothing to change when upgrading from 0.2.1.
 
 ### Fixed
 
