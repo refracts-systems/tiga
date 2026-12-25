@@ -40,6 +40,10 @@ Upgrading: [From 0.2 to 0.3](https://github.com/refracts-systems/tiga/blob/main/
 - Errors, warnings, leak reports, the inspector and `tiga-mcp` name your component for an element
   inside `<For>`, `<Repeat>`, `<Switch>`, `<Loading>`, `<Errored>` or `<Reveal>`. They said
   `<mesh> in <For>`.
+- A material flag changed after the first draw is drawn: `transparent={opacity() < 1}` for a fade,
+  `vertexColors`, `flatShading`, `fog`, `side`, `blending`, `alphaHash`, `alphaToCoverage`,
+  `premultipliedAlpha`, `combine`, `normalMapType`, `lights` and `sizeAttenuation`. three builds
+  these into the shader, so each change compiles the material once.
 - A material's texture or TSL node that comes late is drawn: `map={loaded()}` that starts as `null`
   stayed undrawn until something else compiled the material. Setting one back to `null` works too;
   removing a texture made three throw `Cannot read properties of null (reading 'matrixAutoUpdate')`,

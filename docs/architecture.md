@@ -61,9 +61,11 @@ JSX.
   compiler gives each JSX template one effect for all its reactive props. When a write re-runs
   it, Tiga skips every prop whose value is unchanged (`setProperty`), so changing `position-x`
   touches only that number in three.
-- **Material textures and nodes.** three compiles a material for the textures and TSL nodes it has,
-  and looks again only after `needsUpdate`. Tiga sets it when a texture comes or goes, and when a
-  node is replaced, comes or goes. Swapping one texture for another compiles nothing.
+- **Material textures, nodes and flags.** three compiles a material for the textures, TSL nodes and
+  flags it has, and looks again only after `needsUpdate`. Tiga sets it when a texture comes or goes,
+  when a node is replaced, comes or goes, and when a flag that is part of the shader changes
+  (`transparent`, `side`, `vertexColors` and others: `shaderFlags` in `renderer.ts`). Swapping one
+  texture for another compiles nothing. A material you change yourself still needs `needsUpdate`.
 - **Args.** `args` are constructor arguments. Change them and Tiga builds a new object in place,
   then moves the props and children over.
 - **Attach.** `attach` names the parent property to set, or a path into it (`material.map`,
