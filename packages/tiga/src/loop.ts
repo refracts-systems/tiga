@@ -132,7 +132,10 @@ export interface FrameLoop {
    * requestAnimationFrame's; `draw` is the default render.
    */
   tick(now: number, draw: () => void): void
-  /** True while a `render` subscriber draws, so tick() skips the default draw. */
+  /**
+   * True while a `render` subscriber draws, so tick() skips the default draw.
+   * @internal For platform packages.
+   */
   readonly takenOver: boolean
   /** The state passed to the last frame's callbacks. */
   readonly state: Readonly<FrameState>

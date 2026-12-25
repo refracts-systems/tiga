@@ -12,7 +12,6 @@ All packages release together at one version. Versions before 0.1 may break anyt
   scene shows after 1.1 s instead of 4.8 s. A scene with one light material shows about 10 ms later.
   `useFrame` first runs with the frame that shows, so its clock no longer counts the compile. Shadow maps
   and objects added later still compile when they are drawn. There is nothing to turn on.
-- `FrameLoop.takenOver`: whether a `render` subscriber draws instead of the platform.
 
 ## 0.3.0-beta.2 (2026-12-25)
 
