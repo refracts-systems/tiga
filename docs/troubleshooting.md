@@ -69,7 +69,7 @@ stays blank.
 ## A demand canvas shows an old frame, or never rests
 
 With the default `frameloop="demand"`, Tiga draws only for changes it can see. A texture loaded
-with plain `TextureLoader().load()`, a TSL `time` animation, or an object moved from a timer
+with plain `TextureLoader().load()`, three's own TSL `time`, or an object moved from a timer
 can stay frozen; a `useFrame` that calls `controls.update()` keeps the canvas drawing. The list
 of cases and fixes is in [Demand mode: what Tiga can't see](r3f-port.md#demand-mode-what-tiga-cant-see).
 `frame_trace` in tiga-mcp names what asked for each frame.

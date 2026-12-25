@@ -34,10 +34,13 @@
     "build": "tsdown"
   },
   "devDependencies": {
+    "@typegpu/gl": "catalog:",
+    "@typegpu/three": "catalog:",
     "@types/three": "catalog:",
     "solid-js": "catalog:",
     "solid-tiga": "workspace:*",
     "three": "catalog:",
+    "typegpu": "catalog:",
     "webgpu": "catalog:"
   },
   "peerDependencies": {

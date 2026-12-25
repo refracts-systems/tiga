@@ -25,6 +25,10 @@ catalog:
   oxlint: 1.96.0
   publint: 0.3.25
   tsdown: 0.23.8
+  typegpu: 0.12.12
+  "@typegpu/three": 0.12.2
+  "@typegpu/gl": 0.12.11
+  unplugin-typegpu: 0.12.9
   typescript: 7.0.2
   vite: 8.4.0
   webgpu: 0.6.2

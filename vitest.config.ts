@@ -1,11 +1,13 @@
 import { fileURLToPath } from "node:url"
 import { defineConfig, type ViteUserConfig } from "vitest/config"
+import typegpu from "unplugin-typegpu/vite"
 import { solidUniversal } from "./scripts/solid-universal.ts"
 
 const src = (path: string): string => fileURLToPath(new URL(path, import.meta.url))
 
 const config: ViteUserConfig = defineConfig({
-  plugins: [solidUniversal()],
+  // TypeGPU compiles "use gpu" functions, for the one test that has them.
+  plugins: [solidUniversal(), typegpu({ include: [/typegpu\.test\.tsx$/] })],
   ssr: { resolve: { conditions: ["browser", "development"] } },
   resolve: {
     conditions: ["browser", "development"],

@@ -1,6 +1,8 @@
 # From 0.2 to 0.3
 
-One thing changes: how often `onPointerMove` runs. Scenes without that handler need nothing.
+One thing you may have to change: how often `onPointerMove` runs. Scenes without that handler need
+nothing. If you write TSL shaders, 0.3 also replaces some code you wrote by hand: see
+[the end of this page](#shaders-optional).
 
 ## `onPointerMove` runs once per frame
 
@@ -44,3 +46,18 @@ still runs the handlers before it returns.
 
 A platform built on `createEvents()` keeps one call per move until it passes `onMoveWaiting` and
 calls `deliverMoves()` at the start of its frame.
+
+## Shaders (optional)
+
+Nothing here is required: TSL code from 0.2 runs as before. `solid-tiga/tsl` is new and does these
+for you.
+
+| In 0.2 you wrote                                                      | In 0.3                                                                             |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `uniform(0)`, an effect that writes `.value`, and `invalidate()`      | `useUniform(() => props.heat)`                                                     |
+| `frameloop="always"` for a shader with three's `time`                 | `time` from `solid-tiga/tsl`, and the demand loop                                  |
+| `instancedArray()`, `renderer.compute()` in a `useFrame`, `dispose()` | `useStorage()` and `useCompute()`                                                  |
+| `needsUpdate = true` after changing `transparent`, `side` or `map`    | nothing, when the change is a prop. Still needed on a material you change yourself |
+
+In development, a material that gets a new TSL node frame after frame is now reported in the console,
+with the fix.

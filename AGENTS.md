@@ -20,7 +20,9 @@ Run from the repo root. Node 24+, pnpm 12 (`corepack enable`).
 
 ## Toolchain
 
-Everything compiles through Oxc. No Babel, no esbuild.
+Everything compiles through Oxc. No Babel, no esbuild. One exception, for one test:
+`unplugin-typegpu` (which parses with Babel) compiles `packages/test/test/typegpu.test.tsx`, because
+apps that follow `docs/typegpu.md` use it.
 
 - **Bundling:** tsdown on Rolldown. Each package has a `tsdown.config.ts`.
 - **Declarations:** `isolatedDeclarations` is on, so every export needs an explicit type. Oxc

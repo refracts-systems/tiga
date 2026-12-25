@@ -28,6 +28,7 @@
     "three": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
+    "unplugin-typegpu": "catalog:",
     "vitest": "catalog:"
   },
   "engines": {

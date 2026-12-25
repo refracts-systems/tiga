@@ -85,6 +85,7 @@ The data behind them is plain API from `solid-tiga`, for your own panel or a tes
 | [R3F → Tiga](docs/r3f-port.md)                    | porting a Fiber scene        |
 | [0.2 → 0.3](docs/migrating-0.3.md)                | upgrading an app             |
 | [0.1 → 0.2](docs/migrating-0.2.md)                | upgrading an app             |
+| [TypeGPU](docs/typegpu.md)                        | shaders in TypeScript        |
 | [Errors](docs/errors.md)                          | any `TIGA_E###`              |
 | [Troubleshooting](docs/troubleshooting.md)        | blank canvas / device lost   |
 | [Benchmarks](benchmarks/results/SUMMARY.md)       | measured frame costs         |
