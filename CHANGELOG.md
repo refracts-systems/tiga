@@ -2,6 +2,17 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### Faster
+
+- On WebGPU, `<Canvas>` compiles the shaders of the first frame with three's `compileAsync()`, side by
+  side and off the main thread, instead of one by one while the page is frozen. On an NVIDIA Ampere
+  laptop GPU, with eight heavy materials, the longest freeze falls from 4.7 s to 17 ms, and the scene
+  shows after 1.2 s instead of 4.7 s. A scene with one light material shows about one frame later.
+  `useFrame` first runs with the frame that shows, so its clock no longer counts the compile. Shadow
+  maps, objects added later and WebGL 2 still compile when they are drawn. There is nothing to turn on.
+
 ## 0.3.0-beta.2 (2026-12-25)
 
 Two fixes from building an app on beta.1. Published under the `next` tag; `latest` stays on 0.2.
