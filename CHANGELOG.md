@@ -2,6 +2,14 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### Fixed
+
+- A TSL node prop set to another node (`colorNode={color(tint())}`) draws the new node. Until now
+  the material went on drawing the first one, without an error. Each new node compiles the material
+  again; for a value that changes often, keep one `uniform()` and write its `value`.
+
 ## 0.2.1 (2026-12-22)
 
 One performance fix. Nothing to change when upgrading from 0.2.0.

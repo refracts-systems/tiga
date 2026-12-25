@@ -182,6 +182,9 @@ return (
 - `<Canvas>` is WebGPU only and throws `TIGA_E009` without it. `<Canvas fallback="webgl2">`
   draws with three's WebGL 2 backend instead.
 - Code that needs compute or storage buffers checks `useThree().backend === "webgpu"` first.
+- A TSL node prop (`colorNode={node()}`) set to another node compiles the material again. For a
+  value that changes often, make one `uniform()`, write its `value`, then call
+  `useThree().invalidate()`: Tiga doesn't see the write.
 
 ## Frames
 
