@@ -1,5 +1,6 @@
 import { createRenderer, type Renderer } from "@solidjs/universal"
 import {
+  createRenderEffect,
   createRoot,
   Errored,
   flush,
@@ -703,7 +704,39 @@ function swapPrimitive(instance: Instance, object: unknown): void {
   if (parent) link(parent, instance)
 }
 
-const sameArgs = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+const sameArgs = (a: unknown, b: unknown): boolean =>
+  sameValue(a, b) || JSON.stringify(a) === JSON.stringify(b)
+
+/** The element's `args` have a value: rebuild its object if they differ. */
+function setArgs(node: Instance, value: unknown): void {
+  const before = node.props["args"]
+  node.props["args"] = value
+  if (before !== undefined && sameArgs(before, value)) return
+  if (before === undefined && !(Array.isArray(value) && value.length > 0)) return
+  recreate(node, value)
+}
+
+/**
+ * `args` that read something arrive as a function (@solid-tiga/vite wraps
+ * them), so the first object already gets them. Follows them from then on.
+ * While they still load, the object is built without them, then rebuilt.
+ */
+function constructLive(tag: string, read: () => unknown): Instance {
+  let node: Instance | undefined
+  let args: unknown
+  createRenderEffect(
+    () => (args = read()),
+    (value) => {
+      if (!node || node.props["args"] === value) return
+      changed(node, "prop", "args")
+      setArgs(node, value)
+    },
+    { name: `${tag}.args` },
+  )
+  node = new Instance(tag, construct(tag, args))
+  node.props["args"] = args
+  return node
+}
 
 /** Equal, or arrays of equal items: [1, 0, 0] and a new [1, 0, 0]. */
 function sameValue(a: unknown, b: unknown): boolean {
@@ -727,17 +760,23 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
       }
       return instance
     }
-    // Only literal props arrive here. `args={[size(), 1, 1]}` arrives later
-    // through setProperty, after the object was built without args.
-    const instance = track(new Instance(tag, construct(tag, staticProps?.["args"])))
+    // Only literal props arrive here, and `args` as a function when they read
+    // something. Compiled without @solid-tiga/vite, `args={[size(), 1, 1]}`
+    // arrives later through setProperty, after the object was built without.
+    const args = staticProps?.["args"]
+    const instance = track(
+      typeof args === "function"
+        ? constructLive(tag, args as () => unknown)
+        : new Instance(tag, construct(tag, args)),
+    )
     if (checkPropValues) {
       instance.createdIn = getOwner()
       markDefaults(instance.object)
     }
     if (pluginScopes > 0) joinPlugins(instance)
     for (const [name, value] of Object.entries(staticProps ?? {})) {
-      if (name === "args") instance.props["args"] = value
-      else applyProp(instance, name, value)
+      if (name !== "args") applyProp(instance, name, value)
+      else if (typeof value !== "function") instance.props["args"] = value
     }
     return instance
   },
@@ -751,7 +790,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
   replaceText(node, text) {
     node.props["text"] = text
   },
-  setProperty(node, name, value, prev) {
+  setProperty(node, name, value) {
     // An effect that reads several signals sets all of its props again when
     // one changes, and `position={[x(), 0, 0]}` is a new array every time.
     // A value equal to the one applied is skipped, so it costs no work and,
@@ -764,12 +803,7 @@ const renderer: Renderer<Instance> = createRenderer<Instance>({
       return
     }
     if (name === "args") {
-      const before = node.props["args"]
-      node.props["args"] = value
-      if (before !== undefined && sameArgs(before, value)) return
-      if (prev === undefined && before === undefined && !(Array.isArray(value) && value.length > 0))
-        return
-      recreate(node, value)
+      setArgs(node, value)
       return
     }
     if (name === "attach" && node.parent && value !== node.props["attach"]) {

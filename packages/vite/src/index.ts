@@ -12,6 +12,7 @@ import { TigaError } from "solid-tiga/errors"
 import { readFileSync } from "node:fs"
 import { dirname, isAbsolute, join, relative } from "node:path"
 import type { Plugin } from "vite"
+import { wrapLiveArgs } from "./live-args.ts"
 import { lowerT } from "./lower-t.ts"
 import { mcpPlugin } from "./mcp.ts"
 import { nameBindings } from "./names.ts"
@@ -24,6 +25,7 @@ import {
 } from "./source.ts"
 
 export { lowerT, type LoweredT } from "./lower-t.ts"
+export { wrapLiveArgs, type WrappedArgs } from "./live-args.ts"
 export {
   allowedOrigin,
   McpRelay,
@@ -142,6 +144,7 @@ export function tiga(options: TigaPluginOptions = {}): Plugin[] {
   const plugins = [
     ...(editor ? [editorPlugin(options)] : []),
     lowerTPlugin(),
+    liveArgsPlugin(options),
     ...solid({ ...rest, solid: solidOptions }),
     bindingNamesPlugin(solidOptions.moduleName ?? "solid-tiga"),
     ...(devtools === false ? [] : [devtoolsPlugin(devtools === true)]),
@@ -324,6 +327,20 @@ function lowerTPlugin(): Plugin {
       if (!/\.[jt]sx$/.test(id.split("?")[0] ?? "") || id.includes("/node_modules/"))
         return undefined
       return lowerT(code, id.split("?")[0] ?? id)
+    },
+  }
+}
+
+/** Hands `args` that read something to the constructor, not to a later rebuild. */
+function liveArgsPlugin(options: TigaPluginOptions): Plugin {
+  const domTags = new Set(options.dom === false ? [] : domTagsFor(options))
+  return {
+    name: "solid-tiga:live-args",
+    enforce: "pre",
+    transform(code, id) {
+      const path = id.split("?")[0] ?? id
+      if (!/\.[jt]sx$/.test(path) || path.includes("/node_modules/")) return undefined
+      return wrapLiveArgs(code, path, domTags)
     },
   }
 }

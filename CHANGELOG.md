@@ -2,6 +2,17 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### Fixed
+
+- `args` that read something reach the constructor: `args={[three.camera]}` on `<orbitControls>`
+  threw `Cannot read properties of undefined`, because the class was built once without arguments
+  first. Such an element is now built once, and its `ref` gets that object, not one already replaced.
+  Needs `@solid-tiga/vite`; next to a `{...spread}` nothing changes.
+- With `tiga({ mcp: true })`, the first page load on an empty Vite cache no longer reloads and warns
+  `Multiple instances of Three.js being imported`.
+
 ## 0.3.0-beta.1 (2026-12-25)
 
 Shaders driven by signals (`solid-tiga/tsl`), uniforms in the inspector, and one pointer move per

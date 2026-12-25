@@ -91,6 +91,10 @@ Checks R3F does not make, each throws `TIGA_E008`:
 
 ### `args`
 
+- Anything reactive or read late works: `args={[three.camera]}`, `args={[size(), 1, 1]}`. Next to a
+  `{...spread}`, or without `@solid-tiga/vite`, the class is first built with no arguments: put the
+  value in a `const` before the JSX if the class can't take that. The same goes for `args` that
+  still load: `<Show when={font()}>{(font) => <T is={Label} args={[font()]} />}</Show>`.
 - Compared by value (`JSON.stringify`), so `args={[1, 1, 1]}` written again does not rebuild.
 - A change builds a new object, copies position, rotation and scale, re-applies every prop, moves
   the children, and disposes the old object.

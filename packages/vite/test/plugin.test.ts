@@ -228,7 +228,7 @@ describe("tiga() binding names", () => {
     })
     try {
       const code = (await server.transformRequest("/main.jsx"))?.code ?? ""
-      expect(code).toContain('{ name: "mesh.position, boxGeometry.args, meshBasicMaterial.color" }')
+      expect(code).toContain('{ name: "mesh.position, meshBasicMaterial.color" }')
     } finally {
       await server.close()
     }

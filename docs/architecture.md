@@ -67,7 +67,10 @@ JSX.
   (`transparent`, `side`, `vertexColors` and others: `shaderFlags` in `renderer.ts`). Swapping one
   texture for another compiles nothing. A material you change yourself still needs `needsUpdate`.
 - **Args.** `args` are constructor arguments. Change them and Tiga builds a new object in place,
-  then moves the props and children over.
+  then moves the props and children over. Solid gives `createElement` only literal props, so
+  `@solid-tiga/vite` wraps `args` that read something (`args={[three.camera]}`) in a function, and
+  the renderer reads it before it builds the object (`live-args.ts`, `constructLive`). Other
+  compiler setups, and elements with a `{...spread}`, build the class without arguments first.
 - **Attach.** `attach` names the parent property to set, or a path into it (`material.map`,
   `material-0`). It can also be a function that attaches by hand and returns a cleanup. Materials,
   geometries and textures attach to `material`, `geometry` and `map` by default. Other non-Object3D
