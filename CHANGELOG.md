@@ -23,6 +23,9 @@ All packages release together at one version. Versions before 0.1 may break anyt
 
 ### Fixed
 
+- Errors, warnings, leak reports, the inspector and `tiga-mcp` name your component for an element
+  inside `<For>`, `<Repeat>`, `<Switch>`, `<Loading>`, `<Errored>` or `<Reveal>`. They said
+  `<mesh> in <For>`.
 - A material's texture or TSL node that comes late is drawn: `map={loaded()}` that starts as `null`
   stayed undrawn until something else compiled the material. Setting one back to `null` works too;
   removing a texture made three throw `Cannot read properties of null (reading 'matrixAutoUpdate')`,
