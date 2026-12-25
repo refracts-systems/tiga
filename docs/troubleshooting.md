@@ -85,7 +85,7 @@ builds a new node. three can't tell what changed in it, so it builds the shader 
 **Fix.** Build the graph once, in the component body, and give it the changing value as a uniform:
 
 ```tsx
-import { useUniform } from "solid-tiga/tsl"
+import { useUniform } from "solid-tiga/tsl" // Tiga 0.3 or later
 
 const heat = useUniform(() => props.heat)
 return <T is={MeshStandardNodeMaterial} colorNode={mix(cold, hot, heat)} />
@@ -100,5 +100,5 @@ changes.
 
 **Cause.** `time` comes from `three/tsl`. It asks for no frames.
 
-**Fix.** Import `time` and `deltaTime` from `solid-tiga/tsl`. They keep the canvas drawing while the
+**Fix.** Import `time` and `deltaTime` from `solid-tiga/tsl` (Tiga 0.3 or later). They keep the canvas drawing while the
 material is on screen.

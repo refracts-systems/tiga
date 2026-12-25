@@ -2,7 +2,11 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.3.0-beta.1 (2026-12-25)
+
+Shaders driven by signals (`solid-tiga/tsl`), uniforms in the inspector, and one pointer move per
+frame. The 0.3 API freezes here: bug and performance fixes only until 0.3.0. Published under the
+`next` tag; `latest` stays on 0.2.
 
 Upgrading: [From 0.2 to 0.3](https://github.com/refracts-systems/tiga/blob/main/docs/migrating-0.3.md).
 
