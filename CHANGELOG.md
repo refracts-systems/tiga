@@ -25,6 +25,8 @@ Upgrading: [From 0.2 to 0.3](https://github.com/refracts-systems/tiga/blob/main/
   that run once or in a frame phase, pause with `running`, and free their buffers and pipelines when
   the component goes. WebGPU only: `TIGA_E024` on `<Canvas fallback="webgl2">`, and `TIGA_E025` for a
   function that returns no compute node.
+- [Shaders in TypeScript with TypeGPU](https://github.com/refracts-systems/tiga/blob/main/docs/typegpu.md):
+  a recipe for `@typegpu/three` in a material and in compute. It needs no adapter.
 - `createInspector()` and tiga-mcp list each `useUniform()` under the materials that use it, inside
   `Fn()` too, with its value and the code it follows (development only).
 - `inspector.preview(id, prop, value)` edits the page live: a prop of an object, material, geometry

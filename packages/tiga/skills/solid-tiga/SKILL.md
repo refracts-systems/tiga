@@ -206,6 +206,11 @@ return (
 - For a shader that moves on its own, import `time` or `deltaTime` from `solid-tiga/tsl`, not from
   `three/tsl`: three's ask for no frames, so a demand canvas stands still. Tiga's keep it drawing
   only while the material is on screen.
+- TypeGPU needs no adapter: `toTSL(() => { "use gpu"; ... })` from `@typegpu/three` is a node like any
+  other. Pass values in with `fromTSL(useUniform(() => props.heat), d.f32)`, never by reading a signal
+  in the function, and pass Tiga's `time` the same way. Vite needs `typegpu()` from
+  `unplugin-typegpu/vite`. Recipe:
+  https://github.com/refracts-systems/tiga/blob/main/docs/typegpu.md
 - A plain `uniform()` you write yourself needs `useThree().invalidate()`: Tiga doesn't see it.
 
 ## Frames
@@ -214,8 +219,8 @@ return (
   `update` reaches three before `late` runs; there is no frame of lag.
 - `frameloop="demand"` (default) runs a frame when a prop changed, a node came or went, the
   canvas resized, a pointer handler ran, the device pixel ratio changed, or a mounted `useFrame`
-  is running. It can't see `new TextureLoader().load()` landing (use `useLoader`), a TSL `time`
-  node (use `"always"` or a `useFrame`), or a timer moving objects (call `invalidate()`). For the first two seconds after the canvas
+  is running. It can't see `new TextureLoader().load()` landing (use `useLoader`), three's own
+  TSL `time` (import it from `solid-tiga/tsl`), or a timer moving objects (call `invalidate()`). For the first two seconds after the canvas
   starts it also redraws every frame, without running `useFrame`. `frameloop="always"` runs every
   display frame.
 - The Solid way: write signals in `useFrame` and pass `autoInvalidate: false`. A signal that
