@@ -20,7 +20,8 @@ const inspector = createInspector()
 const [extra, setExtra] = createSignal(false)
 const [warm, setWarm] = createSignal(false)
 const [rows, setRows] = createSignal([])
-const [selected, setSelected] = createSignal()
+// ownedWrite: also reset in onCleanup, when the demo closes.
+const [selected, setSelected] = createSignal(undefined, { ownedWrite: true })
 const [detail, setDetail] = createSignal()
 
 export const id = "inspector"

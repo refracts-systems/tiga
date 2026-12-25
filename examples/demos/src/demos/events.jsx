@@ -12,7 +12,8 @@ const cells = [-1, 0, 1].flatMap((row) => [-1, 0, 1].map((column) => ({ row, col
 const nameOf = (cell) => `box ${cell.row + 2}-${cell.column + 2}`
 
 const [selected, setSelected] = createSignal()
-const [hovered, setHovered] = createSignal()
+// ownedWrite: also reset in onCleanup, when the demo closes.
+const [hovered, setHovered] = createSignal(undefined, { ownedWrite: true })
 const [log, setLog] = createSignal([])
 
 const record = (line) => setLog((lines) => [line, ...lines].slice(0, 6))

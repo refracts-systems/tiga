@@ -20,7 +20,8 @@ import { Plane, Vector3 } from "three"
 const palette = ["#8fb3ff", "#5fd38d", "#f2994a", "#eb5757"]
 const homes = [-2, 0, 2]
 
-const [log, setLog] = createSignal([])
+// ownedWrite: also reset in onCleanup, when the demo closes.
+const [log, setLog] = createSignal([], { ownedWrite: true })
 const record = (line) => setLog((lines) => [line, ...lines].slice(0, 8))
 const [saving, setSaving] = createSignal(0)
 // Back to front: the last box grabbed is drawn nearest.

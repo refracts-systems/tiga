@@ -13,7 +13,7 @@ npm install -D @solid-tiga/vite        # DOM and Tiga JSX in one file
 npm install -D @solid-tiga/test webgpu # renderTest() on Dawn
 ```
 
-Needs `solid-js` ^2.0.4 and `three` 0.187.x.
+Needs `solid-js` ^2.0.4 and `three` 0.187 or 0.188.
 
 ```ts
 // vite.config.ts

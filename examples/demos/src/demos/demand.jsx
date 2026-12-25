@@ -26,12 +26,13 @@ const [frames, setFrames] = createSignal(0)
 const [spin, setSpin] = createSignal(false)
 const [angle, setAngle] = createSignal(0)
 const [selected, setSelected] = createSignal()
-const [hovered, setHovered] = createSignal()
-const [why, setWhy] = createSignal([])
+// ownedWrite: also reset in onCleanup, when the demo closes.
+const [hovered, setHovered] = createSignal(undefined, { ownedWrite: true })
+const [why, setWhy] = createSignal([], { ownedWrite: true })
 const [planted, setPlanted] = createSignal(false)
-const [wasted, setWasted] = createSignal()
+const [wasted, setWasted] = createSignal(undefined, { ownedWrite: true })
 const [leaky, setLeaky] = createSignal(false)
-const [leaks, setLeaks] = createSignal([])
+const [leaks, setLeaks] = createSignal([], { ownedWrite: true })
 
 export const id = "demand"
 export const title = "Demand mode"

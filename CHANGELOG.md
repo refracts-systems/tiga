@@ -10,6 +10,10 @@ All packages release together at one version. Versions before 0.1 may break anyt
   the material went on drawing the first one, without an error. Each new node compiles the material
   again; for a value that changes often, keep one `uniform()` and write its `value`.
 
+### Changed
+
+- `three` 0.188 is supported, next to 0.187.
+
 ## 0.2.1 (2026-12-22)
 
 One performance fix. Nothing to change when upgrading from 0.2.0.
