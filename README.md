@@ -94,6 +94,7 @@ The data behind them is plain API from `solid-tiga`, for your own panel or a tes
 | [Benchmarks](benchmarks/results/SUMMARY.md)       | measured frame costs                   |
 | [Architecture](docs/architecture.md)              | how the renderer is wired              |
 | [Roadmap](docs/roadmap.md)                        | what ships next                        |
+| [Upcoming](docs/upcoming.md)                      | native targets and WASM, not built     |
 | [AGENTS.md](AGENTS.md)                            | repo commands and hard rules           |
 | [Changelog](CHANGELOG.md)                         | what changed, and migrations           |
 | [Demos](examples/demos)                           | runnable examples                      |
