@@ -143,4 +143,5 @@ export default function App() {
 
 - [Benchmarks](https://raw.githubusercontent.com/refracts-systems/tiga/main/benchmarks/results/SUMMARY.md): frame times at scale, raycast cost, instancing, Tiga next to R3F
 - [Roadmap](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/roadmap.md): phases, exit checks, progress
+- [Upcoming](https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/upcoming.md): ideas checked but not built: NativeScript, ThreeRT, WASM kernels
 - [README](https://raw.githubusercontent.com/refracts-systems/tiga/main/README.md): the project in one page
