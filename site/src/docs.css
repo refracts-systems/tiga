@@ -33,18 +33,25 @@
 .picker[open] > summary {
   background: #e8f1f6;
 }
+/* The stroke stays on the line of the name before it. Only the title may wrap. */
+.picker > summary > span {
+  flex: none;
+}
+.picker > summary > span:not(.icon) {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
 .picker > summary > span:not(.icon):after {
   content: "";
-  display: inline-block;
   width: 1px;
   height: 15px;
   margin-left: 16px;
   margin-right: 4px;
-  vertical-align: -3px;
   background: #6d8ba0;
   transform: skew(-30deg);
 }
-.picker > summary > span:last-of-type:after {
+.picker > summary > span:has(+ .icon):after {
   content: none;
 }
 .picker b {
@@ -860,13 +867,15 @@ aside a[aria-current]:before {
     flex-wrap: wrap;
     position: static;
     border: none;
+    margin-left: -8px;
   }
   aside a {
     padding: 7px 8px;
   }
   aside a[aria-current]:before {
-    left: 0;
-    top: 100%;
+    inset: auto 8px 2px;
+    width: auto;
+    height: 3px;
   }
 }
 @media (max-width: 900px) {
@@ -985,6 +994,24 @@ aside a[aria-current]:before {
   }
   .crumbs > a {
     font-size: 12px;
+  }
+  /* A title that does not fit goes to the next line whole. */
+  .picker > summary {
+    position: relative;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    padding: 10px 40px 10px 12px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .picker > summary > .icon {
+    position: absolute;
+    right: 12px;
+    top: calc(50% - 8px);
+  }
+  .picker > summary > span:not(.icon):after {
+    margin-left: 10px;
+    margin-right: 2px;
   }
   .modes {
     flex-direction: column;

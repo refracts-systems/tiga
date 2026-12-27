@@ -81,7 +81,7 @@ export function snowVisibility(x, y, boxes, feather) {
 }
 
 // The worker and the main-thread fallback use identical particles and optics.
-export function snowPainter(overlay) {
+export function snowPainter(overlay, options = { willReadFrequently: true }) {
   const flurry =
     typeof OffscreenCanvas === "function"
       ? new OffscreenCanvas(36, 36)
@@ -95,7 +95,7 @@ export function snowPainter(overlay) {
   disc.addColorStop(1, "#e2f2ff00")
   lens.fillStyle = disc
   lens.fillRect(0, 0, 36, 36)
-  const ctx = overlay.getContext("2d", { willReadFrequently: true })
+  const ctx = overlay.getContext("2d", options)
   const flakes = Array.from({ length: maxFlakes }, () => ({
     u: Math.random(),
     v: Math.random(),

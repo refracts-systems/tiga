@@ -354,6 +354,7 @@ export async function mountWinter(scene) {
     })
     for (const m of materials) m.dispose()
     scene.setLevel = setLight
+    scene.refresh = () => three.invalidate()
     let x = 0,
       y = 0,
       push = 0
@@ -410,6 +411,7 @@ export async function mountWinter(scene) {
       clearTimeout(swap)
       scene.update = null
       scene.setLevel = null
+      scene.refresh = null
       scene.snowLights = []
       atlas.dispose()
       alpine.dispose()

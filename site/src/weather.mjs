@@ -211,7 +211,7 @@ function skyPainter(canvas) {
 
 // Send only a changed view to the snow worker. It owns the canvas and
 // schedules frames independently of the three.js and aurora passes.
-function snowLayer(canvas) {
+function snowLayer(canvas, touch) {
   let worker, paint, last, lastClock
   function fallback() {
     worker?.terminate()
@@ -222,7 +222,11 @@ function snowLayer(canvas) {
     paint = snowPainter(local)
     if (last) paint(last, lastClock)
   }
-  if (typeof Worker === "function" && canvas.transferControlToOffscreen) {
+  if (touch) {
+    // Chrome on an Android phone showed the worker's canvas as solid white, over
+    // the whole scene. A phone has few flakes, so a plain canvas will do.
+    paint = snowPainter(canvas, {})
+  } else if (typeof Worker === "function" && canvas.transferControlToOffscreen) {
     try {
       worker = new Worker(new URL("./snow.worker.mjs", import.meta.url), { type: "module" })
       worker.addEventListener("error", fallback, { once: true })
@@ -254,7 +258,8 @@ export function weather() {
   const paintSky = skyPainter(sky)
   const hero = document.querySelector(".hero")
   const actions = hero.querySelector(".intro .actions")
-  const drawSnow = snowLayer(document.querySelector("#weather"))
+  const touch = matchMedia("(hover: none)").matches
+  const drawSnow = snowLayer(document.querySelector("#weather"), touch)
   const view = { layout: 0, active: true }
   let dirty = true
   const lights = document.querySelector("#lamps")
@@ -277,16 +282,20 @@ export function weather() {
     portrait: mobile.matches,
     update: null,
     setLevel: null,
+    refresh: null,
     fallback(error) {
       model.classList.remove("drawn", "live")
       model.dataset.error = String(error)
       slider.disabled = true
       lights.disabled = true
       readout.value = "Still preview"
+      const code = /TIGA_E\d+/.exec(String(error))?.[0]
       document.querySelector(".experiment p").textContent =
-        "The live renderer is unavailable. The still shows the cabin at full brightness. Snow and aurora controls remain active."
+        `The live renderer is unavailable${code ? ` (${code})` : ""}. ` +
+        "The still shows the cabin at full brightness. Snow and aurora controls remain active."
       scene.update = null
       scene.setLevel = null
+      scene.refresh = null
       scene.snowLights = []
     },
   }
@@ -299,7 +308,11 @@ export function weather() {
     skyTime = -1
   let slowFrames = 0
   let insetY = 0
-  let lightweight = false
+  let slow = false
+  // Without a pointer the camera only moves with the scroll. The compositor can
+  // do that, so a phone draws the cabin once and keeps the still behind it.
+  let lightweight = touch
+  model.classList.toggle("held", lightweight)
   const pan = { value: 0, velocity: 0 }
   const tilt = { value: 0, velocity: 0 }
   const dolly = { value: 0, velocity: 0 }
@@ -323,12 +336,13 @@ export function weather() {
     const dt = previous ? Math.min(0.25, (now - previous) / 1000) : 0
     previous = now
     const live = scene.update && model.classList.contains("live")
-    if (live && !paused && !lightweight) {
+    if (live && !paused && !slow) {
       // Idle frames are cheap even on very slow GPUs. Switching back on
       // idle would stall the next pointer move all over again.
       slowFrames = dt > 0.055 ? slowFrames + 1 : Math.max(0, slowFrames - 1)
       if (scene.software || slowFrames >= 3) {
-        lightweight = true
+        slow = lightweight = true
+        model.classList.add("held")
         scene.update(0, 0, 0)
         dirty = true
       }
@@ -346,7 +360,7 @@ export function weather() {
       dy = tilt.value,
       scroll = dolly.value
     if (live && !lightweight) scene.update(dx, dy, scroll)
-    if (skyTime < 0 || (enabled(aurora) && clock - skyTime > (lightweight ? 0.2 : 0.1))) {
+    if (skyTime < 0 || (enabled(aurora) && clock - skyTime > (slow ? 0.2 : 0.1))) {
       drawSky()
     }
     const changed =
@@ -431,6 +445,10 @@ export function weather() {
       redraw()
     })
   pause.addEventListener("click", () => motion(!paused))
+  // A phone can drop the picture of a tab in the background.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) scene.refresh?.()
+  })
   reduced.addEventListener("change", () => motion(reduced.matches))
   host.parentElement.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || e.buttons) return
