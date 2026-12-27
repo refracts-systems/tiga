@@ -49,6 +49,7 @@ import {
   memoryGpuResetLog,
   storageGpuResetLog,
   type GpuResetLog,
+  type GpuStartHold,
 } from "./gpu-resets.ts"
 
 // <Canvas>: a <canvas> element, three's WebGPURenderer, a scene, a camera and
@@ -299,6 +300,13 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   let starting: { adapter: string; firstFrame: number | undefined } | undefined
   const page = options.page ?? thisPage
   const id = ++starts
+  // Tells other windows that this start's page lives. Kept while the page is
+  // hidden, because guard() runs again when it is shown.
+  let hold: GpuStartHold | undefined
+  const release = (): void => {
+    hold?.release()
+    hold = undefined
+  }
   const settle = (): void => {
     if (!starting) return
     starting = undefined
@@ -327,16 +335,32 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     resetLog.save(state)
     starting = { adapter: name, firstFrame: undefined }
   }
-  // An adapter that reset recently, or a start another page never finished (it
-  // died while the GPU was busy), waits for the user. A start on this page is a
-  // second <Canvas>, not a crash: this code is still running.
-  const admit = (name: string): void => {
+  // A start another page never finished, because it died while the GPU was busy.
+  // A start on this page is a second <Canvas>, not a crash: this code is still
+  // running. So is the code of a page that holds its start.
+  const deadStart = async (): Promise<string | undefined> => {
+    const other = resetLog.load().starting
+    if (!other || other.page === page) return undefined
+    const key = `${other.page}:${other.id}`
+    return (await resetLog.alive?.(key)) ? undefined : key
+  }
+  // An adapter that reset recently, or whose start died, waits for the user.
+  // The caller checks `stopped` after it.
+  const admit = async (name: string): Promise<void> => {
+    // Held before the record is written: a record without its hold is a crash.
+    hold ??= resetLog.hold?.(`${page}:${id}`)
+    if (hold) await hold.ready
+    const dead = await deadStart()
+    if (stopped) return
+    // Loaded again, and no await from here on: other windows write to it too.
     const state = resetLog.load()
-    if (state.starting && state.starting.page !== page) {
-      state.resets[state.starting.adapter] = state.starting.time
+    const other = state.starting
+    // It may have settled meanwhile, or another start may have taken its place.
+    if (other && dead === `${other.page}:${other.id}`) {
+      state.resets[other.adapter] = other.time
       delete state.starting
+      resetLog.save(state)
     }
-    resetLog.save(state)
     const last = state.resets[name]
     const time = clock()
     if (last !== undefined && time - last < gpuResetBlockMs) {
@@ -379,6 +403,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   const stopPageHide = (options.onPageHide ?? onWindowHide)(() => {
     // Before the first frame, nothing was drawn that could hang.
     if (framesRun === 0 || clock() - lastFrameAt < healthyGapMs) settle()
+    // Also when the record stays: the next page must find it without its hold.
+    release()
   })
   const stopPointer = adapter.onPointer((input) => {
     try {
@@ -399,6 +425,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   const stop = (): void => {
     // A clean stop, or a failure that was not a reset: not a hang.
     settle()
+    release()
     stopped = true
     stopFrame()
     stopResize()
@@ -530,6 +557,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
       if (now - starting.firstFrame >= gpuSettleMs) {
         healthy = true
         settle()
+        release()
       }
     }
     if (wanted()) schedule()
@@ -559,7 +587,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     // A WebGL 2 start uses the same GPU, so it goes through the same reset
     // guard, under one name: WebGL gives no adapter to tell GPUs apart.
     let name = gpuAdapter ? adapterName(gpuAdapter) : webglAdapterName
-    admit(name)
+    await admit(name)
+    if (stopped) return
     const defaults: RendererDefaults = {
       canvas,
       antialias: true,
@@ -621,11 +650,12 @@ export function startCanvas(options: StartCanvasOptions): () => void {
       settle()
       name = webglAdapterName
       try {
-        admit(name)
+        await admit(name)
       } catch (error) {
         discard(next)
         throw error
       }
+      if (stopped) return discard(next)
     }
     renderer = next
     // A new renderer has no size yet, whatever the last one was fitted to.

@@ -10,7 +10,11 @@
 // - a start that never got through its first two seconds of frames: the page
 //   or the browser died while the GPU was busy, so nothing reported the loss.
 //   A page that left while its frames ran did not die, and neither did another
-//   canvas that is starting on this page.
+//   canvas that is starting on this page, or in another window of the site.
+//
+// A page cannot say that it died, so it says that it lives: a start holds a Web
+// Lock, which the browser frees when the page dies. A start record whose lock
+// nobody holds is a crash.
 
 /** Adapter name → when it last reset, in ms since the epoch. */
 export interface GpuResetState {
@@ -30,6 +34,20 @@ export interface GpuResetState {
 export interface GpuResetLog {
   load(): GpuResetState
   save(state: GpuResetState): void
+  /**
+   * Say that the start `key` is on a page that lives, until release() or the
+   * page's death. A start writes its record once `ready` resolves; it never
+   * rejects. Without hold() and alive(), another page's start counts as dead.
+   */
+  hold?(key: string): GpuStartHold
+  /** Whether a living page holds the start `key`. */
+  alive?(key: string): Promise<boolean>
+}
+
+/** What GpuResetLog.hold() gives. */
+export interface GpuStartHold {
+  ready: Promise<void>
+  release(): void
 }
 
 /** How long a reset blocks the next start of the same adapter. */
@@ -53,11 +71,16 @@ export function memoryGpuResetLog(): GpuResetLog {
   }
 }
 
-/** The log <Canvas> uses: localStorage, or memory where storage is blocked. */
+/**
+ * The log <Canvas> uses: localStorage, or memory where storage is blocked. Web
+ * Locks tell a living page's start from a dead one's; a page on plain http has none.
+ */
 export function storageGpuResetLog(): GpuResetLog {
   const storage = availableStorage()
   if (!storage) return memoryGpuResetLog()
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks as LockManager | undefined
   return {
+    ...(locks ? startLocks(locks) : {}),
     load() {
       try {
         const parsed = JSON.parse(storage.getItem(storageKey) ?? "null") as GpuResetState | null
@@ -71,6 +94,35 @@ export function storageGpuResetLog(): GpuResetLog {
         storage.setItem(storageKey, JSON.stringify(state))
       } catch {
         // Full or blocked storage: the guard degrades to this page's lifetime.
+      }
+    },
+  }
+}
+
+const lockName = (key: string): string => `solid-tiga:gpu-start:${key}`
+
+function startLocks(locks: LockManager): Required<Pick<GpuResetLog, "hold" | "alive">> {
+  return {
+    hold(key) {
+      let release: (() => void) | undefined
+      const released = new Promise<void>((done) => (release = done))
+      const ready = new Promise<void>((done) => {
+        const granted = (): Promise<void> => {
+          done()
+          return released
+        }
+        // Refused: start without it, as where there are no locks.
+        locks.request(lockName(key), granted).catch(() => done())
+      })
+      return { ready, release: () => release?.() }
+    },
+    async alive(key) {
+      try {
+        // Not request({ ifAvailable }): two pages that ask at once would see each other.
+        const { held } = await locks.query()
+        return held?.some((lock) => lock.name === lockName(key)) ?? false
+      } catch {
+        return false
       }
     },
   }

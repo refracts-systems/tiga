@@ -4,6 +4,7 @@ export {
   storageGpuResetLog,
   type GpuResetLog,
   type GpuResetState,
+  type GpuStartHold,
 } from "./gpu-resets.ts"
 export { createWebAdapter } from "./adapter.ts"
 export {
