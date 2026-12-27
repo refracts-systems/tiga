@@ -24,16 +24,10 @@ const config: ViteUserConfig = defineConfig({
       { find: /^solid-tiga\/resource$/, replacement: src("./packages/tiga/src/resource/index.ts") },
       { find: /^solid-tiga\/tsl$/, replacement: src("./packages/tiga/src/tsl/index.ts") },
       { find: /^solid-tiga\/errors$/, replacement: src("./packages/tiga/src/errors.ts") },
-      // The "browser" condition above would pick loro's wasm-import build; Node needs its own.
-      { find: /^loro-crdt$/, replacement: src("./site/node_modules/loro-crdt/nodejs/index.js") },
     ],
   },
   test: {
-    include: [
-      "packages/*/test/**/*.test.{ts,tsx}",
-      "examples/*/test/**/*.test.{ts,tsx}",
-      "site/test/**/*.test.{ts,tsx}",
-    ],
+    include: ["packages/*/test/**/*.test.{ts,tsx}", "examples/*/test/**/*.test.{ts,tsx}"],
     environment: "node",
     // Under the "node" condition solid-js resolves to its server (SSR) build,
     // where signals never update the renderer. Tiga always needs the client

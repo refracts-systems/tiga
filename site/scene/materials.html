@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Winter surface maps</title>
+  <body>
+    <canvas width="256" height="256"></canvas>
+    <a download="winter-grain.png">Save the material texture</a>
+    <script type="module">
+      // Standalone Vite bake. No shader source or WebGL context is needed at runtime.
+      import { WebGLRenderer, ShaderMaterial, Mesh, PlaneGeometry, OrthographicCamera } from "three"
+      import mod289 from "../node_modules/lygia/math/mod289.glsl?raw"
+      import permute from "../node_modules/lygia/math/permute.glsl?raw"
+      import invSqrt from "../node_modules/lygia/math/taylorInvSqrt.glsl?raw"
+      import quintic from "../node_modules/lygia/math/quintic.glsl?raw"
+      import periodic from "../node_modules/lygia/generative/pnoise.glsl?raw"
+
+      // The five Lygia modules above are in dependency order.
+      const noise = [mod289, permute, invSqrt, quintic, periodic]
+        .join("\n")
+        .replace(/^#include .*$/gm, "")
+      const canvas = document.querySelector("canvas")
+      const renderer = new WebGLRenderer({ canvas })
+      renderer.setSize(canvas.width, canvas.height, false)
+      const material = new ShaderMaterial({
+        vertexShader: `void main() { gl_Position = vec4(position.xy,0.,1.); }`,
+        fragmentShader: `
+          ${noise}
+          float field(vec2 p, vec2 period) {
+            return pnoise(p*period+vec2(8.79,19.4),period);
+          }
+          void main() {
+            vec2 uv=gl_FragCoord.xy/256.;
+            float bank=field(uv,vec2(4.,6.));
+            float tuft=field(uv,vec2(13.,18.));
+            vec2 wind=uv+vec2(0.,.026*bank+.006*tuft);
+            float lip=abs(field(wind,vec2(5.,26.)));
+            float ripple=field(wind,vec2(11.,59.));
+            float powder=field(uv,vec2(97.,111.));
+            // Continuous wind relief, fine aggregate and longitudinal wood fibres.
+            float crust=.5+.35*bank+.23*tuft+.32*(.28-lip)+.10*ripple;
+            float flecks=.5+.52*powder+.21*field(uv,vec2(178.,143.));
+            // Split fibres run along the plank and peter out between hard knots.
+            // Keep the low-frequency bleaching in the same channel for distant mips.
+            float exposure=field(uv,vec2(3.,9.));
+            float bow=.035*field(uv,vec2(2.,4.))+.005*field(uv,vec2(7.,13.));
+            float core=field(uv,vec2(4.,8.));
+            float knot=smoothstep(.44,.94,core);
+            float v=uv.y+bow+.048*knot;
+            float growth=.5+.5*sin(6.2831853*18.*v+.59*tuft);
+            float fibre=field(vec2(uv.x,v),vec2(6.,83.));
+            float fault=field(vec2(uv.x,v+.002*tuft),vec2(5.,32.));
+            float split=smoothstep(.34,.66,fault)*(1.-smoothstep(.08,.44,abs(fibre)));
+            float wood=.66+.4*fibre+.19*exposure-.33*pow(growth,4.)
+                      -.48*knot-.52*split+.09*pow(1.-growth,3.);
+            gl_FragColor=vec4(crust,flecks,wood,1.);
+          }
+        `,
+      })
+      const tile = new Mesh(new PlaneGeometry(2, 2), material)
+      renderer.render(tile, new OrthographicCamera(-1, 1, 1, -1, -1, 1))
+      document.querySelector("a").href = canvas.toDataURL("image/png")
+      tile.geometry.dispose()
+      material.dispose()
+      renderer.dispose()
+    </script>
+  </body>
+</html>
