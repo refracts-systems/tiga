@@ -4,6 +4,7 @@ import { setDiagnostics } from "@codemirror/lint"
 import { EditorState, Prec } from "@codemirror/state"
 import { EditorView, keymap } from "@codemirror/view"
 import { basicSetup } from "codemirror"
+import { refused } from "../stage/refused.mjs"
 import { theme } from "./theme.js"
 
 const pause = 700
@@ -84,8 +85,8 @@ export function mountEditor(root) {
     problem.querySelector("span").textContent = line
       ? `${name}, line ${line}: ${error.message}`
       : error.message
-    const go = problem.querySelector("button")
-    go.hidden = !line
+    problem.querySelector("[data-go]").hidden = !line
+    problem.querySelector("[data-anyway]").hidden = !refused(error.message)
     jump = () => {
       if (shown !== path) open(path)
       const at = Math.min(
@@ -186,7 +187,13 @@ export function mountEditor(root) {
       run()
     })
   }
-  problem.querySelector("button").addEventListener("click", () => jump?.())
+  problem.querySelector("[data-go]").addEventListener("click", () => jump?.())
+  problem.querySelector("[data-anyway]").addEventListener("click", async () => {
+    // The frame shares this page's storage, where the record is.
+    const { clearGpuResets } = await import("@solid-tiga/web")
+    clearGpuResets()
+    void run()
+  })
   find("[data-run]").addEventListener("click", run)
   find("[data-reset]").addEventListener("click", () => {
     sessionStorage.removeItem(key())

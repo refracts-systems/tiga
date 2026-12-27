@@ -1,8 +1,17 @@
+import { clearGpuResets } from "@solid-tiga/web"
 import { hasWebGPU } from "../surface.mjs"
 import { draw } from "./draw.jsx"
+import { refused } from "./refused.mjs"
 
 const examples = import.meta.glob("../examples/*/*.jsx")
 const load = async (name) => (await examples[`../examples/${name}.jsx`]()).default
+
+// Over the picture, where you look: the readouts of a demo are below its code.
+const reason = document.createElement("p")
+reason.className = "refused"
+reason.setAttribute("role", "alert")
+reason.textContent =
+  "The graphics card seems to have reset within the last hour, so this did not start. Trying again may freeze the screen for a few seconds."
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)")
 
@@ -17,6 +26,7 @@ function player(view, on = {}) {
     turn++
     current?.stop()
     current = undefined
+    if (reason.parentNode === view) reason.remove()
     view.classList.remove("drawn")
     document.body.style.cursor = ""
   }
@@ -59,6 +69,7 @@ export function mountStage(stage) {
   let level = stage.dataset.level
   let started = false
   let frames = 0
+  let failure
   let rest
 
   const say = (text) => {
@@ -66,7 +77,7 @@ export function mountStage(stage) {
   }
   const screen = player(view, {
     backend: (kind) => (out("backend").textContent = kind === "webgpu" ? "WebGPU" : "WebGL 2"),
-    fail: (message) => say(message),
+    fail,
     frame() {
       out("frames").textContent = ++frames === 1 ? "1 frame drawn" : `${frames} frames drawn`
       say("Drawing")
@@ -75,9 +86,17 @@ export function mountStage(stage) {
     },
   })
 
+  function fail(message) {
+    failure = message
+    if (!refused(message)) return say(message)
+    view.append(reason)
+    say("Not started (TIGA_E015)")
+    again.textContent = "Try anyway"
+  }
   async function start() {
     started = true
     frames = 0
+    failure = undefined
     const able = !stage.dataset.needsGpu?.includes(level) || (await hasWebGPU())
     if (!started) return
     if (!able) {
@@ -89,7 +108,7 @@ export function mountStage(stage) {
     const playing = inApp
       ? screen.play(`${name}/App`, `${name}/${level}`)
       : screen.play(`${name}/${level}`)
-    playing.catch((error) => say(error instanceof Error ? error.message : String(error)))
+    playing.catch((error) => fail(String(error?.message ?? error)))
   }
   function show(next) {
     level = next
@@ -107,7 +126,12 @@ export function mountStage(stage) {
   for (const button of stage.querySelectorAll("[data-level-button]")) {
     button.addEventListener("click", () => show(button.dataset.levelButton))
   }
-  again.addEventListener("click", () => (started && inApp ? screen.again() : start()))
+  again.addEventListener("click", () => {
+    if (refused(failure)) clearGpuResets()
+    // After an error the canvas is gone, so there is nothing to run again in.
+    if (started && inApp && !failure) screen.again()
+    else start()
+  })
   if (calm.matches) {
     again.textContent = "Run"
     say("Paused, because your system asks for less motion")
@@ -134,20 +158,27 @@ export function mountSteps(root) {
   let wanted = calm.matches ? "stopped" : "running"
   let step
   let visible = false
+  let failure
   let wait
 
-  const screen = player(view, { fail: (message) => (status.textContent = message) })
+  function fail(message) {
+    failure = message
+    if (!refused(message)) return void (status.textContent = message)
+    view.append(reason)
+    status.textContent = "" // no room beside the button, and the reason says it
+    button.textContent = "Try anyway"
+  }
+  const screen = player(view, { fail })
   function update() {
     clearTimeout(wait)
+    failure = undefined
     button.textContent = wanted === "running" ? "Stop" : "Run"
     status.textContent = ""
     if (wanted === "stopped" || !visible || !step) return screen.stop()
     screen.stop()
     // Scrolling past a step should not start it.
     wait = setTimeout(() => {
-      screen
-        .play(`first-scene/${step}`)
-        .catch((error) => (status.textContent = String(error?.message ?? error)))
+      screen.play(`first-scene/${step}`).catch((error) => fail(String(error?.message ?? error)))
     }, 220)
   }
   function locate() {
@@ -163,7 +194,8 @@ export function mountSteps(root) {
     update()
   }
   button.addEventListener("click", () => {
-    wanted = wanted === "running" ? "stopped" : "running"
+    if (refused(failure)) clearGpuResets()
+    else wanted = wanted === "running" ? "stopped" : "running"
     update()
   })
   addEventListener("scroll", locate, { passive: true })
