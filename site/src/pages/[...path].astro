@@ -4,7 +4,7 @@ import Icon from "../Icon.astro"
 import Picker from "../Picker.astro"
 import Index from "../Index.astro"
 import Gallery from "../Gallery.astro"
-import { columns, pages, release } from "../library.mjs"
+import { columns, markdownOf, pages, release } from "../library.mjs"
 // oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the article styles.
 import "../docs.css"
 
@@ -51,6 +51,7 @@ const gallery = page.href === "/demos/"
           {previous && <a href={previous.href}>Previous: {previous.title}</a>}
           {doc.source && <a href={`${repo}/blob/v${release}/${doc.source}`}>Source <Icon name="arrow-up-right" size={14} /></a>}
           <a href={`${repo}/edit/main/${doc.edit ?? `site/src/${doc.file}`}`}>Edit this page <Icon name="arrow-up-right" size={14} /></a>
+          <a href={markdownOf(page.href)}>As Markdown</a>
         </div>
         {next && <a class="next" href={next.href}>Next · {next.title} <Icon name="arrow-right" /></a>}
       </article>

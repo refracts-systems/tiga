@@ -2,10 +2,11 @@
 // oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the layout styles.
 import "./site.css"
 import Icon from "./Icon.astro"
-import { brand, release, tabName, tabs } from "./library.mjs"
+import { brand, markdownOf, pages, release, site, tabName, tabs } from "./library.mjs"
 // `quiet`: a page that is all scene. It gets the short header, without the
 // package tabs and the search box. "/" still opens the search.
 const {title, summary="Build reactive three.js scenes with Solid 2. Explore Tiga's WebGPU renderer, shader uniforms, pointer events and frame loop.", home=false, quiet=home, tab} = Astro.props
+const here = Astro.url.pathname.replace(/\/?$/, "/")
 const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 ---
 <!doctype html>
@@ -15,6 +16,9 @@ const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title} · Tiga</title>
 <meta name="description" content={summary} />
+<link rel="canonical" href={site + here} />
+{pages.some(({ href }) => href === here) && <link rel="alternate" type="text/markdown" title="This page as Markdown" href={markdownOf(here)} />}
+<link rel="describedby" type="text/plain" href="/llms.txt" />
 <link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
