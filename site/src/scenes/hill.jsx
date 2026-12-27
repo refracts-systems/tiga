@@ -1,6 +1,6 @@
 import { Show } from "solid-js"
 import { T } from "solid-tiga"
-import { ConeGeometry, CylinderGeometry, ExtrudeGeometry, PointLight, Shape } from "three"
+import { Color, ConeGeometry, CylinderGeometry, ExtrudeGeometry, PointLight, Shape } from "three"
 
 const smooth = (t) => t * t * (3 - 2 * t)
 
@@ -98,6 +98,7 @@ const trees = [
 export function Hill(props) {
   return (
     <>
+      <T is={Color} attach="background" args={["#2a5488"]} />
       <mesh position={[0, 0, -2.5]}>
         <T is={ExtrudeGeometry} args={[outline, { depth: 4, bevelEnabled: false }]} />
         <meshStandardMaterial color="#c3d9ea" flatShading />

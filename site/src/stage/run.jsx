@@ -1,6 +1,5 @@
 import { render } from "@solidjs/web"
 import { createSignal, Errored, For } from "solid-js"
-import { Vector3 } from "three"
 import { connect } from "./canvas.jsx"
 
 const examples = import.meta.glob("../examples/*/*.jsx")
@@ -60,9 +59,9 @@ function player(view, on = {}) {
     const next = await draw(view, App, Scene, {
       backend: live(on.backend),
       fail: live(on.fail),
-      frame: live((three) => {
+      frame: live(() => {
         view.classList.add("drawn")
-        on.frame?.(three)
+        on.frame?.()
       }),
     })
     if (mine === turn) current = next
@@ -81,7 +80,6 @@ function onScreen(element, enter, leave) {
 export function mountStage(stage) {
   const name = stage.dataset.stage
   const view = stage.querySelector(".view")
-  const wire = stage.querySelector(".wire")
   const again = stage.querySelector("[data-again]")
   const out = (id) => stage.querySelector(`[data-out="${id}"]`)
   let level = "Start"
@@ -95,40 +93,17 @@ export function mountStage(stage) {
   const screen = player(view, {
     backend: (kind) => (out("backend").textContent = kind === "webgpu" ? "WebGPU" : "WebGL 2"),
     fail: (message) => say(message),
-    frame(three) {
+    frame() {
       out("frames").textContent = `${++frames} frames drawn`
       say("Drawing")
       clearTimeout(rest)
       rest = setTimeout(() => say("Resting: nothing changes, so nothing is drawn"), 250)
-      if (level === "Start") join(three)
     },
   })
-
-  // The line from the marked code to the object it moves.
-  function join(three) {
-    const mark = stage.querySelector('[data-level-files="Start"] mark')
-    const object = three.scene.getObjectByProperty("isMesh", true)
-    if (!mark || !object || !mark.offsetParent) return
-    wire.removeAttribute("hidden")
-    const box = wire.getBoundingClientRect()
-    const from = mark.getBoundingClientRect()
-    const to = view.getBoundingClientRect()
-    const point = object.localToWorld(new Vector3(-0.5, 0, 0.25)).project(three.camera)
-    const x = to.left - box.left + (to.width * (1 + point.x)) / 2
-    const y = to.top - box.top + (to.height * (1 - point.y)) / 2
-    const stacked = to.top >= from.bottom
-    const startX = stacked ? from.left - box.left + 12 : from.right - box.left
-    const startY = stacked ? from.bottom - box.top : from.top - box.top + from.height / 2
-    const turn = stacked ? startX : Math.max(startX + 12, to.left - box.left + 18)
-    wire.querySelector("path").setAttribute("d", `M${startX} ${startY}H${turn}V${y}H${x}`)
-    wire.querySelector("circle").setAttribute("cx", String(x))
-    wire.querySelector("circle").setAttribute("cy", String(y))
-  }
 
   function start() {
     started = true
     frames = 0
-    wire.setAttribute("hidden", "")
     again.textContent = "Run again"
     say("Starting")
     screen

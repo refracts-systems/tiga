@@ -5,8 +5,8 @@ export default function App(props) {
   return (
     <Canvas
       fallback="webgl2"
-      background="#0b1d3a"
-      camera={{ position: [0, 0, 6], fov: 38 }}
+      background="#e3edf4"
+      camera={{ position: [0, 0, 7], fov: 38 }}
     >
       <ambientLight color="#7fa5d8" intensity={1} />
       <directionalLight

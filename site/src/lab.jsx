@@ -5,7 +5,6 @@ import { siteCanvas } from "./surface.mjs"
 import { useUniform } from "solid-tiga/tsl"
 import { color, mix } from "three/tsl"
 import { MeshBasicNodeMaterial } from "three/webgpu"
-import { Vector3 } from "three"
 import { Particles } from "./particles.jsx"
 
 export async function start(lab) {
@@ -40,7 +39,6 @@ export async function start(lab) {
       reportDisposal()
     })
   }
-  let subject
   if (trigger) trigger.disabled = true
 
   function update(v) {
@@ -119,12 +117,7 @@ export async function start(lab) {
             </mesh>
           </Show>
         ) : (
-          <mesh
-            ref={(node) => {
-              subject = node.object
-            }}
-            position={[1.6, isUniform ? 0.55 : value(), 0]}
-          >
+          <mesh position={[1.6, isUniform ? 0.55 : value(), 0]}>
             <boxGeometry args={[1, 2, 0.6]} />
             {isUniform ? <Material /> : <meshStandardMaterial color="#2387bc" />}
           </mesh>
@@ -134,38 +127,9 @@ export async function start(lab) {
   }
   function Scene() {
     const three = useThree()
-    const wire = lab.querySelector(".wire")
-    // Project a point on the active slab, even when the columns stack.
-    function connect() {
-      if (!wire || !subject) return
-      const rect = lab.getBoundingClientRect()
-      const viewport = lab.querySelector("#viewport").getBoundingClientRect()
-      const code = lab.querySelector("mark").getBoundingClientRect()
-      const point = subject.localToWorld(new Vector3(0, 0.94, 0.3)).project(three.camera)
-      const x = viewport.left - rect.left + (viewport.width * (1 + point.x)) / 2
-      const y = viewport.top - rect.top + (viewport.height * (1 - point.y)) / 2
-      const stacked = viewport.top >= code.bottom
-      const startX = stacked ? code.left - rect.left + 12 : code.right - rect.left
-      const startY = stacked ? code.bottom - rect.top : code.top - rect.top + code.height / 2
-      const elbow = stacked
-        ? viewport.top - rect.top + 16
-        : Math.min(y - 27, viewport.top - rect.top + 42)
-      const turnX = stacked ? startX : Math.max(startX + 14, viewport.left - rect.left - 18)
-      wire
-        .querySelector("path")
-        .setAttribute("d", `M ${startX} ${startY} H ${turnX} V ${elbow} H ${x} V ${y}`)
-      wire.querySelector("circle").setAttribute("cx", String(x))
-      wire.querySelector("circle").setAttribute("cy", String(y))
-    }
-    if (wire) {
-      const observer = new ResizeObserver(connect)
-      observer.observe(lab)
-      onCleanup(() => observer.disconnect())
-    }
     onCleanup(
       three.loop.trace((record) => {
         count.textContent = "Frame " + record.frame
-        connect()
         if (isCompute && three.backend === "webgpu") {
           status.textContent =
             Math.round(three.renderer.info.memory.storageAttributesSize / 1024) + " KiB on GPU"
