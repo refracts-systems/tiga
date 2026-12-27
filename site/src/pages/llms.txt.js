@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs"
+import { index } from "../markdown.mjs"
 
-/** The page for coding agents is the repository's own llms.txt. */
+/** The page for coding agents: the repository's own llms.txt, and a list of the pages here. */
 export function GET() {
-  return new Response(readFileSync("../llms.txt", "utf8"), {
-    headers: { "content-type": "text/plain; charset=utf-8" },
-  })
+  return new Response(index(), { headers: { "content-type": "text/plain; charset=utf-8" } })
 }

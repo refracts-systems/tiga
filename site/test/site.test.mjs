@@ -13,7 +13,7 @@ import {
   skyStops,
   softwareRendering,
 } from "../src/camera.mjs"
-import { brand, install, moved, pages, release } from "../src/library.mjs"
+import { brand, install, markdownOf, moved, pages, release, site } from "../src/library.mjs"
 import { demos } from "../src/demos.mjs"
 import { find } from "../src/search.mjs"
 import { errorsPage } from "../scripts/make-errors.mjs"
@@ -724,6 +724,37 @@ test("the code on every page imports only what the release exports", () => {
     }
   }
   assert.ok(seen > 100)
+})
+
+test("every page is also Markdown, with nothing left of its components", () => {
+  const index = readFileSync("dist/llms.txt", "utf8")
+  const bundle = readFileSync("dist/llms-full.txt", "utf8")
+  for (const { href, tab } of pages) {
+    const file = "dist" + markdownOf(href)
+    const text = readFileSync(file, "utf8")
+    const html = readFileSync("dist" + href + "index.html", "utf8")
+    assert.ok(
+      html.includes(
+        `type="text/markdown" title="This page as Markdown" href="${markdownOf(href)}"`,
+      ),
+      href,
+    )
+    assert.ok(index.includes(`(${site}${markdownOf(href)}): `), `llms.txt lists ${href}`)
+    assert.equal(bundle.includes(`\nurl: ${site}${href}\n`), tab !== "demos", href)
+    const prose = text.replaceAll(/^ *```[\s\S]*?^ *```$/gm, "")
+    assert.doesNotMatch(
+      prose,
+      /^\s*(<|import |export |\/>)/m,
+      `${href}: teach src/markdown.mjs this component`,
+    )
+    assert.doesNotMatch(prose, /\]\(\/|\]\(undefined|: undefined$/m, href)
+    for (const [, target] of prose.matchAll(/\]\(https:\/\/solid-tiga\.xyz(\/[^)#]*)/g)) {
+      assert.ok(existsSync("dist" + target.replace(/\/$/, "/index.html")), `${href} to ${target}`)
+    }
+    if (html.includes("data-stage=")) assert.ok(text.includes("```jsx"), href)
+  }
+  const map = readFileSync("dist/sitemap.xml", "utf8")
+  assert.ok(pages.every(({ href }) => map.includes(`<loc>${site}${href}</loc>`)))
 })
 
 test("old reference addresses lead to their new pages", () => {

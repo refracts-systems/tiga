@@ -2,6 +2,11 @@ import { demos, groups as demoGroups } from "./demos.mjs"
 
 export const release = "0.3.1"
 
+export const site = "https://solid-tiga.xyz"
+
+/** Where a page is as Markdown, for coding agents: llmstxt.org asks for this name. */
+export const markdownOf = (href) => `${href}index.md`
+
 export const source = `https://github.com/refracts-systems/tiga/blob/v${release}`
 
 export const install = `npm install solid-tiga@${release} @solid-tiga/web@${release} solid-js@2 @solidjs/web@2 @solidjs/universal@2 three@0.187
