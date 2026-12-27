@@ -41,16 +41,17 @@ describe("skills/solid-tiga", () => {
   })
 
   it("links to docs site pages that exist", () => {
-    const pages = [...text.matchAll(/\]\(https:\/\/tiga\.rickyraz\.com(\/[^)]*)\)/g)].map(
-      (match) => match[1] ?? "",
+    // The package READMEs link there too. A published one can't change, so the
+    // site keeps each of these addresses: `moved` in site/src/library.mjs.
+    const readmes = ["tiga", "web", "vite", "test"].map((name) =>
+      readFileSync(`${root}packages/${name}/README.md`, "utf8"),
     )
-    expect(pages.length).toBeGreaterThan(2)
-    const missing = pages.filter((page) => {
-      if (page === "/llms.txt") return false
-      const slug = /^\/docs\/([\w-]+)\/$/.exec(page)?.[1]
-      if (slug === "getting-started") return false
-      return !slug || !existsSync(`${root}docs/${slug}.md`)
-    })
+    const pages = [text, ...readmes].flatMap((source) =>
+      [...source.matchAll(/https:\/\/solid-tiga\.xyz(\/[^)"\s]*)/g)].map((match) => match[1] ?? ""),
+    )
+    expect(pages.length).toBeGreaterThan(10)
+    const site = readFileSync(`${root}site/src/library.mjs`, "utf8")
+    const missing = pages.filter((page) => page !== "/llms.txt" && !site.includes(`"${page}":`))
     expect(missing).toEqual([])
   })
 

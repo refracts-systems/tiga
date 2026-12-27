@@ -1,17 +1,23 @@
-# Tiga
-
-A three.js renderer for [Solid 2](https://github.com/solidjs/solid), built on `@solidjs/universal`,
-WebGPU first. "Tiga" is Indonesian for "three".
-
 <p align="center">
-  <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 16 kB gzip with Canvas, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools in 0.2, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
+  <a href="https://solid-tiga.xyz"><img src="docs/assets/solid-tiga.svg" width="960" alt="solid-tiga: a field of ice blocks, one of them orange and lifted out. Write three.js as Solid 2 JSX. A signal moves one object. Nothing else runs." /></a>
 </p>
 
-> **`0.3.0`** is out: shaders driven by signals (`solid-tiga/tsl`), a first frame that compiles without
-> freezing the page, and one pointer move per frame. Coming from 0.2, read
-> [From 0.2 to 0.3](docs/migrating-0.3.md).
->
-> Agents: read [llms.txt](llms.txt) then the [skill](packages/tiga/skills/solid-tiga/SKILL.md).
+<p align="center">
+  <a href="https://solid-tiga.xyz">Docs</a> ·
+  <a href="examples/demos">Demos</a> ·
+  <a href="docs/r3f-port.md">Coming from React Three Fiber</a> ·
+  <a href="docs/errors.md">Errors</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+# Tiga
+
+Tiga lets you write a three.js scene as [Solid 2](https://github.com/solidjs/solid) JSX. A
+`<mesh>` is a real three.js `Mesh`, and a signal sets the one property that reads it. It draws with
+WebGPU first. "Tiga" is Indonesian for "three".
+
+Coming from 0.2? Read [From 0.2 to 0.3](docs/migrating-0.3.md). Coding agents start with
+[llms.txt](llms.txt), then the [skill](packages/tiga/skills/solid-tiga/SKILL.md).
 
 ## Install
 
@@ -35,8 +41,9 @@ export default function App() {
   const [x, setX] = createSignal(0)
   return (
     <Canvas>
+      <ambientLight />
       <mesh position={[x(), 0, 0]} onClick={() => setX((v) => v + 1)}>
-        <boxGeometry args={[1, 1, 1]} />
+        <boxGeometry />
         <meshStandardMaterial color="orange" />
       </mesh>
     </Canvas>
@@ -44,9 +51,21 @@ export default function App() {
 }
 ```
 
-Compile with `@solid-tiga/vite`. Signals update the one prop that read them: no re-render, no
-diff. The canvas draws only when something changed (`frameloop="demand"`). `ref` is a renderer node (`node.object` is the three object). Many similar meshes → one
-`InstancedMesh` + `useFrame` + `<primitive>`, not N `<mesh>` prop bindings.
+Click the box and it moves. Compile the file with `@solid-tiga/vite`.
+
+- The component runs once. A signal updates the one prop that reads it, with no re-render and no diff.
+- The canvas draws only when something changed (`frameloop="demand"`).
+- A `ref` gets Tiga's node. The three.js object is `node.object`.
+- For thousands of similar meshes, use one `InstancedMesh` and write its matrices in `useFrame`.
+
+## How it fits
+
+<p align="center">
+  <img src="docs/assets/stack.svg" width="960" alt="A cut through a block of ice. On top, your app in one .jsx file. Below it solid-js. On the left side @solidjs/web, DOM nodes and the browser. On the right side solid-tiga, a thin layer, then three.js and WebGPU." />
+</p>
+
+Solid already has a renderer for the page, `@solidjs/web`. Tiga is the same kind of renderer for
+three.js. Both follow the same signals, so a button in the page can move a box in the scene.
 
 ## Tools
 
@@ -69,13 +88,13 @@ The data behind them is plain API from `solid-tiga`, for your own panel or a tes
 
 ## Packages
 
-| Package                    | Role                            |
-| -------------------------- | ------------------------------- |
-| `solid-tiga`               | renderer (platform-free)        |
-| `@solid-tiga/web`          | browser `<Canvas>`              |
-| `@solid-tiga/test`         | headless `renderTest()` on Dawn |
-| `@solid-tiga/vite`         | DOM + Tiga JSX plugin           |
-| `@solid-tiga/nativescript` | iOS / Android (not shipped yet) |
+| Package                             | What it does                                    |
+| ----------------------------------- | ----------------------------------------------- |
+| [`solid-tiga`](packages/tiga)       | the renderer, with no code for any one platform |
+| [`@solid-tiga/web`](packages/web)   | `<Canvas>` for the browser                      |
+| [`@solid-tiga/vite`](packages/vite) | compiles DOM and three.js tags in one file      |
+| [`@solid-tiga/test`](packages/test) | draws a scene in Node and reads its pixels      |
+| `@solid-tiga/nativescript`          | iOS and Android, not released yet               |
 
 ## Docs
 

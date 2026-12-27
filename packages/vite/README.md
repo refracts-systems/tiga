@@ -1,6 +1,17 @@
+<p align="center">
+  <a href="https://solid-tiga.xyz"><img src="https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/assets/vite.svg" width="960" alt="@solid-tiga/vite: one sheet of code. The left half is flat, the right half stands up as blocks." /></a>
+</p>
+
+<p align="center">
+  <a href="https://solid-tiga.xyz/docs/vite/">Docs</a> ·
+  <a href="https://solid-tiga.xyz/docs/errors/">Errors</a> ·
+  <a href="https://www.npmjs.com/package/solid-tiga">solid-tiga</a> ·
+  <a href="https://github.com/refracts-systems/tiga/blob/main/CHANGELOG.md">Changelog</a>
+</p>
+
 # @solid-tiga/vite
 
-A Vite plugin for [Tiga](https://tiga.rickyraz.com) apps. It lets one file hold both DOM tags
+A Vite plugin for [Tiga](https://solid-tiga.xyz) apps. It lets one file hold both DOM tags
 (`<div>`, `<button>`) and three.js tags (`<mesh>`, `<boxGeometry>`), and compiles each kind for the
 right renderer.
 
@@ -37,7 +48,7 @@ MathML tags go to `@solidjs/web`. Every other tag goes to `solid-tiga`. A compon
   back into the file. Builds are unchanged.
 - `devtools`: on the dev server, mount the solid-start-devtools dock, as SolidStart does. Unset, it
   mounts when your package.json lists `@solidjs/start-devtools`. `true` throws
-  [`TIGA_E022`](../../docs/errors.md#tiga_e022) without it, and `false` turns it off.
+  [`TIGA_E022`](https://github.com/refracts-systems/tiga/blob/main/docs/errors.md#tiga_e022) without it, and `false` turns it off.
 - `mcp: true`: on the dev server, serve tiga-mcp at `/__tiga/mcp`, so a coding agent can read the
   scene an open page draws. See [tiga-mcp](#tiga-mcp). Builds are unchanged.
 

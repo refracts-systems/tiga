@@ -1,6 +1,17 @@
+<p align="center">
+  <a href="https://solid-tiga.xyz"><img src="https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/assets/test.svg" width="960" alt="@solid-tiga/test: a cube, and the same cube read back as pixels." /></a>
+</p>
+
+<p align="center">
+  <a href="https://solid-tiga.xyz/docs/test/">Docs</a> ·
+  <a href="https://solid-tiga.xyz/docs/errors/">Errors</a> ·
+  <a href="https://www.npmjs.com/package/solid-tiga">solid-tiga</a> ·
+  <a href="https://github.com/refracts-systems/tiga/blob/main/CHANGELOG.md">Changelog</a>
+</p>
+
 # @solid-tiga/test
 
-Test your [Tiga](https://tiga.rickyraz.com) scenes in plain Node, with a real GPU pipeline.
+Test your [Tiga](https://solid-tiga.xyz) scenes in plain Node, with a real GPU pipeline.
 `renderTest()` draws the scene on Dawn (the `webgpu` package) and gives you the pixels back.
 
 ## Install
