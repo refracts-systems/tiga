@@ -83,15 +83,14 @@ number (`0xf2994a`), or `rgb()` / `hsl()`.
 ## TIGA_E009
 
 **`<Canvas>` found no WebGPU.** The browser has no `navigator.gpu`, `requestAdapter()` returned
-`null`, or three's `WebGPURenderer` fell back to WebGL anyway. Tiga is WebGPU first, so `<Canvas>`
-stops here instead of drawing through WebGL or failing later with a WebGL error. The message names
-which of the three it was.
+`null` or failed, or the adapter gave no device and three's `WebGPURenderer` fell back to WebGL.
+Tiga is WebGPU first, so `<Canvas>` stops here instead of drawing through WebGL. The message names
+which of these it was.
 
-Fix: to draw anyway, set `<Canvas fallback="webgl2">`: with no `navigator.gpu` or no adapter, it
-uses three's WebGL 2 backend instead of throwing. `useThree().backend` then reads `"webgl2"`, and
-compute and storage buffers aren't available. It doesn't cover the third case: when three falls
-back on its own after an adapter answered, the canvas already has a WebGPU context, and WebGL
-can't use it.
+Fix: to draw anyway, set `<Canvas fallback="webgl2">`: in all these cases it uses three's WebGL 2
+backend instead of throwing. `useThree().backend` then reads `"webgl2"`, and compute and storage
+buffers aren't available. If the message goes on with "WebGL 2 did not start either", the browser
+has neither: hardware acceleration is off, or the GPU is blocked. Show a picture or a message there.
 
 To get WebGPU, open the page in a browser with WebGPU and check `chrome://gpu`. On a laptop with two GPUs,
 give the browser the high-performance GPU in the OS graphics settings; see
@@ -201,6 +200,15 @@ Fix: name a path that exists (`position-x`, `material-color`). Mount a child mat
 `<Instances>` helper; codes are never reused. Phase 7 may claim a new code if helpers need one.
 
 Fix: if you see this error, report a bug — nothing in the 0.1 API should throw it.
+
+## TIGA_E026
+
+**The `gl` prop made something that is not a `WebGPURenderer`.** Most often it is three's
+`WebGLRenderer`, from a React Three Fiber app. Tiga draws with `WebGPURenderer` only, also on WebGL 2.
+
+Fix: return `new WebGPURenderer(defaults)` from `three/webgpu`, and add `fallback="webgl2"` for
+browsers without WebGPU. GLSL in a `ShaderMaterial` has to become TSL:
+[troubleshooting](troubleshooting.md#a-shader-draws-on-webgpu-and-not-on-webgl-2-or-the-other-way-around).
 
 ## TIGA_E025
 

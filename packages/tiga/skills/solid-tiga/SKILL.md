@@ -191,6 +191,9 @@ return (
 
 - `<Canvas>` is WebGPU only and throws `TIGA_E009` without it. `<Canvas fallback="webgl2">`
   draws with three's WebGL 2 backend instead.
+- With the fallback, write shaders in TSL: `wgslFn` draws on WebGPU only, `glslFn` on WebGL 2 only,
+  and `ShaderMaterial` on neither. A `gl` factory returns a `WebGPURenderer`, never a `WebGLRenderer`
+  (`TIGA_E026`).
 - Compute: `const positions = useStorage(count, "vec3")` and
   `useCompute(() => Fn(() => { ... })().compute(count), { phase: "fixed", running: playing })`, both
   from `solid-tiga/tsl`. `{ once: true }` seeds at mount. Don't call `instancedArray()` and

@@ -48,8 +48,22 @@ Upgrading: [From 0.2 to 0.3](https://github.com/refracts-systems/tiga/blob/main/
 - three's `compileAsync()` works under `renderTest()`. In Node it threw `requestAnimationFrame is not
   defined` once a compile took longer than 8 ms.
 
+- `<Canvas fallback="webgl2">` draws wherever WebGL 2 works. It showed an error when
+  `requestAdapter()` failed, or when the adapter gave no device.
+- A retry after a lost GPU or WebGL context starts on a new canvas. It failed with `Cannot read
+  properties of null`, because a canvas keeps its first context for life.
+- `<Canvas>` gives its WebGL context back when it unmounts, so a page that opens many does not lose
+  the oldest.
+- A device lost while the renderer starts is `TIGA_E010`, not an empty canvas. One lost after the
+  canvas unmounted, or a WebGL context the browser takes back later on, no longer blocks the next
+  start for an hour (`TIGA_E015`).
+- With neither WebGPU nor WebGL 2, the error is `TIGA_E009` and says so. A `gl` factory that returns
+  three's `WebGLRenderer` is the new `TIGA_E026`.
+
 ### Checked
 
+- WebGL 2 against WebGPU, in headless Chrome on a software GPU: 47 random scenes with 658 changes
+  drew the same on both.
 - In Chrome on an NVIDIA GPU, and in headless Chrome on a software GPU. No other GPU, and neither
   Safari nor Firefox, was tried for this release; please report what you see.
 

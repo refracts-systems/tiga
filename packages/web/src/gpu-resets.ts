@@ -52,7 +52,7 @@ export function storageGpuResetLog(): GpuResetLog {
     load() {
       try {
         const parsed = JSON.parse(storage.getItem(storageKey) ?? "null") as GpuResetState | null
-        return parsed && typeof parsed.resets === "object" ? parsed : empty()
+        return parsed?.resets && typeof parsed.resets === "object" ? parsed : empty()
       } catch {
         return empty()
       }

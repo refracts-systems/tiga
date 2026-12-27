@@ -48,7 +48,8 @@ Seen on an AMD Radeon integrated GPU with an NVIDIA RTX 3050 beside it. Dawn in 
 renders through WebGL when WebGPU was expected.
 
 **Cause.** `WebGPURenderer` falls back to WebGL when `navigator.gpu.requestAdapter()` returns
-`null`. If the canvas already has a WebGPU context, the WebGL context is `null` too.
+`null`. It does the same when the adapter gives no device. If the canvas already has a WebGPU context, the
+WebGL context is `null` too.
 
 **Fix.** Use `<Canvas>` from `@solid-tiga/web`: it calls `requestAdapter()` before creating the
 renderer, checks `renderer.backend.isWebGPUBackend` after `init()`, and throws
@@ -57,7 +58,21 @@ renderer, checks `renderer.backend.isWebGPUBackend` after `init()`, and throws
 
 To draw through WebGL on purpose, set `<Canvas fallback="webgl2">`. It decides before the renderer
 touches the canvas: with no `navigator.gpu` or no adapter, it builds the renderer with
-`forceWebGL: true`, so no WebGPU context gets in the way.
+`forceWebGL: true`, so no WebGPU context gets in the way. A retry (`reset()` of the `<Errored>`)
+starts on a new canvas, so a GPU that was lost can come back as WebGL 2.
+
+## A shader draws on WebGPU and not on WebGL 2, or the other way around
+
+**Symptom.** One object is missing or black, the rest of the scene draws, and the console has a shader
+error: `'fn' : syntax error` on WebGL 2, or `Function is not a WGSL code` on WebGPU.
+
+**Cause.** `wgslFn()` holds WGSL, which only WebGPU reads, and `glslFn()` holds GLSL, which only WebGL 2
+reads. `ShaderMaterial` and `onBeforeCompile` work on neither: three's `WebGPURenderer` draws a
+`ShaderMaterial` black and ignores `onBeforeCompile`.
+
+**Fix.** Write the shader in TSL, which three translates for both. To keep a function you have, write it
+twice and choose by `renderer.backend.isWebGPUBackend` in `onCreated`. Atomics, `workgroupArray()`,
+`textureStore()` and compute need WebGPU whatever the syntax.
 
 ## The device is lost mid-session
 
