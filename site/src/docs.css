@@ -475,6 +475,10 @@ aside a[aria-current]:before {
 .prose li + li {
   margin-top: 8px;
 }
+.prose :is(p, li) code,
+.reading h1 {
+  overflow-wrap: anywhere;
+}
 .prose :is(p, li, td, summary) code {
   font-size: 0.89em;
   background: #e8f1f6;

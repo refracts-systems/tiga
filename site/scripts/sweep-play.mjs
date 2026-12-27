@@ -82,6 +82,18 @@ async function visit(chrome, example) {
   await chrome.go(`${base}/play/${example}/`)
   const wide = await js("document.documentElement.scrollWidth - innerWidth")
   if (wide > 0) throw new Error(`is ${wide} px wider than the window`)
+  // A status that changes the size of the canvas makes it draw without end.
+  const sizes = await js(`{
+    const said = document.querySelector(".play [data-out=status]"), kept = said.textContent
+    const view = document.querySelector(".play .view")
+    const both = ["Drawing", "Resting: nothing changes, so nothing is drawn"].map((text) => {
+      said.textContent = text
+      return view.offsetWidth + "x" + view.offsetHeight
+    })
+    said.textContent = kept
+    both
+  }`)
+  if (sizes[0] !== sizes[1]) throw new Error(`the status resizes the canvas: ${sizes}`)
   const levels = await js(
     "[...document.querySelectorAll('[data-level-button]')].map((b) => b.dataset.levelButton)",
   )
