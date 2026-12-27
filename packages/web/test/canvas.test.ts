@@ -298,13 +298,14 @@ describe("startCanvas", () => {
   })
 
   it("throws TIGA_E026 when the gl prop makes three's WebGLRenderer", async () => {
-    class WebGLRenderer {
-      render(): void {}
+    // A minifier renames the class, so the name comes from three's own flag.
+    class dg {
+      isWebGLRenderer = true
     }
-    const t = setup({ createRenderer: () => new WebGLRenderer() as unknown as WebGPURenderer })
+    const t = setup({ createRenderer: () => new dg() as unknown as WebGPURenderer })
     await settle()
     expect(t.errors.map(codeOf)).toEqual(["TIGA_E026"])
-    expect(String(t.errors[0])).toContain("made WebGLRenderer")
+    expect(String(t.errors[0])).toContain("made three's WebGLRenderer")
     const none = setup({ createRenderer: async () => undefined as unknown as WebGPURenderer })
     await settle()
     expect(none.errors.map(codeOf)).toEqual(["TIGA_E026"])

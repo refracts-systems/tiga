@@ -1,4 +1,4 @@
-import { createMemo, createRoot, createSignal, flush } from "solid-js"
+import { createMemo, createRenderEffect, createRoot, createSignal, flush } from "solid-js"
 import {
   ACESFilmicToneMapping,
   LinearSRGBColorSpace,
@@ -14,7 +14,7 @@ import {
   type Camera,
 } from "three"
 import type { WebGPURenderer } from "three/webgpu"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import {
   backgroundStyle,
   createCanvasSettings,
@@ -203,6 +203,77 @@ describe("createCanvasSettings", () => {
 })
 
 describe("device pixel ratio", () => {
+  it("reaches useThree() in the same flush as the prop, and Solid does not warn", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    onTestFinished(() => warn.mockRestore())
+    const [dpr, setDpr] = createSignal(1)
+    const seen: string[] = []
+    const settings = createRoot((done) => {
+      dispose = done
+      const made = createCanvasSettings({
+        get dpr() {
+          return dpr()
+        },
+      })
+      createRenderEffect(
+        () => `${dpr()} ${made.tiga.state.viewport().dpr}`,
+        (both) => void seen.push(both),
+      )
+      return made
+    })
+    flush()
+    seen.length = 0
+    for (const next of [2, 1, 1.5]) {
+      setDpr(next)
+      flush()
+      expect(settings.tiga.dpr()).toBe(next)
+    }
+    expect(seen).toEqual(["2 2", "1 1", "1.5 1.5"])
+    expect(warn.mock.calls).toEqual([])
+  })
+
+  it("follows setDpr() until the prop changes again", () => {
+    const [dpr, setDpr] = createSignal(1)
+    const settings = createRoot((done) => {
+      dispose = done
+      return createCanvasSettings({
+        get dpr() {
+          return dpr()
+        },
+      })
+    })
+    flush()
+    let resized = 0
+    settings.tiga.onDpr(() => resized++)
+    settings.tiga.state.setDpr(2)
+    expect(settings.tiga.dpr()).toBe(2)
+    flush()
+    expect(settings.tiga.state.viewport().dpr).toBe(2)
+    expect(resized).toBe(1)
+    setDpr(1.5)
+    flush()
+    expect(settings.tiga.dpr()).toBe(1.5)
+    expect(settings.tiga.state.viewport().dpr).toBe(1.5)
+    expect(resized).toBe(2)
+  })
+
+  it("takes the prop from an async memo, and the default until it lands", async () => {
+    const settings = createRoot((done) => {
+      dispose = done
+      const dpr = createMemo(async () => 3)
+      return createCanvasSettings({
+        get dpr() {
+          return dpr()
+        },
+      })
+    })
+    expect(settings.tiga.dpr()).toBe(1)
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+    flush()
+    expect(settings.tiga.dpr()).toBe(3)
+    expect(settings.tiga.state.viewport().dpr).toBe(3)
+  })
+
   it("works the dpr prop out again when the device ratio changes", () => {
     let device = 1
     const settings = createRoot((done) => {

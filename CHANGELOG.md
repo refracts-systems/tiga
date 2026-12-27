@@ -2,6 +2,14 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### Fixed
+
+- `useThree().viewport().dpr` changes together with the `dpr` prop of `<Canvas>`. It came one flush
+  late, and Solid warned about it in development (`EFFECT_RELAY_TEAR`).
+- `TIGA_E026` names three's `WebGLRenderer` in a production build too, where the class has another name.
+
 ## 0.3.0 (2026-12-27)
 
 Everything since 0.2.2, in short; the beta sections below have the details.

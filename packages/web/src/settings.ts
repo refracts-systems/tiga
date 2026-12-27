@@ -185,6 +185,7 @@ export function createCanvasSettings(
     camera,
     loop,
     renderer: () => renderer,
+    dpr: () => props.dpr ?? [1, 2],
     ...(options.deviceDpr ? { deviceDpr: options.deviceDpr } : {}),
   })
 
@@ -239,12 +240,12 @@ export function createCanvasSettings(
     },
   )
 
+  // The state follows the prop; this keeps it for when only the device changes.
   let wanted: Dpr = [1, 2]
   createRenderEffect(
     (): Dpr => props.dpr ?? [1, 2],
     (dpr) => {
       wanted = dpr
-      tiga.state.setDpr(dpr)
     },
   )
 

@@ -555,8 +555,11 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     }
     const next = await (options.createRenderer?.(defaults) ?? new WebGPURenderer(defaults))
     if (typeof (next as WebGPURenderer | undefined)?.init !== "function") {
-      const made = (next as object | undefined)?.constructor.name ?? String(next)
-      throw new TigaError("TIGA_E026", made)
+      const made = next as { isWebGLRenderer?: boolean } | undefined
+      throw new TigaError(
+        "TIGA_E026",
+        made?.isWebGLRenderer ? "three's WebGLRenderer" : (made?.constructor.name ?? String(made)),
+      )
     }
     const drawsWebGPU = (): boolean =>
       (next.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true

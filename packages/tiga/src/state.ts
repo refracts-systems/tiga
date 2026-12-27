@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js"
+import { createRenderEffect, createSignal } from "solid-js"
 import { Vector2, Vector3, type Camera, type Scene } from "three"
 import type { WebGPURenderer } from "three/webgpu"
 import type { TigaState } from "./context.ts"
@@ -90,8 +90,12 @@ export interface TigaStateOptions {
   loop: FrameLoop
   /** The renderer once it exists. */
   renderer: () => WebGPURenderer | undefined
-  /** Default `[1, 2]`. */
-  dpr?: Dpr
+  /**
+   * Default `[1, 2]`. An accessor is followed: useThree() has the new ratio in
+   * the flush that changed it. setDpr() holds until the accessor changes again.
+   * Needs an owner.
+   */
+  dpr?: Dpr | (() => Dpr)
   /** The device's pixel ratio, read when dpr is resolved. Default 1. */
   deviceDpr?: () => number
 }
@@ -124,9 +128,20 @@ export function createTigaState(options: TigaStateOptions): TigaStateController 
   )
   // Solid 2 holds a signal write until the next flush, and the platform
   // resizes right after setDpr(): it reads `current`, JSX reads the signal.
-  let current = calculateDpr(options.dpr ?? [1, 2], device())
-  const [dpr, setDprSignal] = createSignal(current)
+  const source = options.dpr ?? [1, 2]
+  // An accessor may wait for an async memo, so it is not read here.
+  let current = calculateDpr(typeof source === "function" ? [1, 2] : source, device())
+  const [dpr, setDprSignal] =
+    typeof source === "function"
+      ? createSignal(() => calculateDpr(source(), device()))
+      : createSignal(current)
   const listeners = new Set<() => void>()
+  const apply = (resolved: number): void => {
+    if (resolved === current) return
+    current = resolved
+    for (const listener of listeners) listener()
+  }
+  if (typeof source === "function") createRenderEffect(dpr, apply)
 
   let elapsed = 0
   let delta = 0
@@ -173,9 +188,8 @@ export function createTigaState(options: TigaStateOptions): TigaStateController 
     setDpr(next) {
       const resolved = calculateDpr(next, device())
       if (resolved === current) return
-      current = resolved
       setDprSignal(resolved)
-      for (const listener of listeners) listener()
+      apply(resolved)
     },
   }
 
