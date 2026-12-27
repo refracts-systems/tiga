@@ -12,7 +12,10 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)")
 async function draw(view, App, Scene, on) {
   await connect(on)
   const [run, setRun] = createSignal(0)
-  const stop = render(
+  // Solid empties the element it rendered into, and the still has to stay.
+  const place = document.createElement("div")
+  view.append(place)
+  const unmount = render(
     () => (
       <Errored
         fallback={(error) => {
@@ -23,8 +26,12 @@ async function draw(view, App, Scene, on) {
         <App>{Scene && <For each={[run()]}>{() => <Scene />}</For>}</App>
       </Errored>
     ),
-    view,
+    place,
   )
+  const stop = () => {
+    unmount()
+    place.remove()
+  }
   return { stop, again: () => setRun((n) => n + 1) }
 }
 

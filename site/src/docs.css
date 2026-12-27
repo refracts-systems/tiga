@@ -14,14 +14,14 @@
 .reading {
   position: relative;
 }
-:is(.picker, .steps details) > summary {
+:is(.picker, .steps details, .three) > summary {
   display: flex;
   align-items: center;
   gap: 12px;
   list-style: none;
   cursor: pointer;
 }
-:is(.picker, .steps details) > summary::-webkit-details-marker {
+:is(.picker, .steps details, .three) > summary::-webkit-details-marker {
   display: none;
 }
 .picker > summary {
@@ -551,6 +551,9 @@ aside a[aria-current]:before {
   opacity: 0;
   touch-action: pan-y !important;
 }
+.view.drawn img {
+  visibility: hidden;
+}
 .view.drawn canvas {
   opacity: 1;
 }
@@ -645,16 +648,42 @@ aside a[aria-current]:before {
 .steps details {
   margin-top: 10px;
 }
-.steps details {
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin-top: 56px;
+  font-size: 15px;
+}
+.page-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--blue);
+}
+.page-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.reading > .index {
+  position: static;
+  margin-top: 72px;
+  max-height: none;
+}
+.prose > .three {
+  margin-top: 24px;
+}
+:is(.steps details, .three) {
   background: #e8f1f6;
 }
-.steps summary {
+:is(.steps details, .three) summary {
   justify-content: space-between;
   min-height: 44px;
   padding: 8px 20px;
   font-size: 15px;
 }
-.steps details .aside-body {
+.aside-body {
   padding: 0 20px 16px;
 }
 .doc:not(.article-grid) > .prose > p:first-child {

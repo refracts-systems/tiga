@@ -1,7 +1,8 @@
-import { onCleanup, onSettled, createSignal } from "solid-js"
+import { createRenderEffect, createSignal, onCleanup, onSettled } from "solid-js"
 import { render, withTiga, observeRootFor, rootOf } from "solid-tiga"
 import {
   Canvas,
+  backgroundStyle,
   createCanvasSettings,
   createWebAdapter,
   startCanvas,
@@ -21,6 +22,12 @@ export async function siteCanvas() {
 function WebGLCanvas(props) {
   const canvas = document.createElement("canvas")
   canvas.style.cssText = "display:block;width:100%;height:100%"
+  createRenderEffect(
+    () => props.background,
+    (color) => {
+      canvas.style.background = backgroundStyle(color)
+    },
+  )
   const settings = createCanvasSettings(props, { deviceDpr: () => window.devicePixelRatio })
   const { scene, loop, tiga } = settings
   const root = rootOf(scene)

@@ -1,8 +1,10 @@
+import Icon from "../../Icon.astro"
 import Stage from "../../stage/Stage.astro"
 
 export const signature = "(callback, options?)"
 export const summary =
   "Runs your function on every frame, for as long as its component is on the page."
+export const source = "packages/tiga/src/context.ts"
 export const next = "/core/use-uniform/"
 
 ```js
@@ -22,6 +24,28 @@ same number drives a sled down a hill, and a second `useFrame` keeps the camera 
 />
 
 The sled leaves a trace every fifth of a second. Where the traces are far apart, it was fast.
+
+<details class="three">
+  <summary>In plain three.js <Icon name="caret-down" size={16} /></summary>
+  <div class="aside-body">
+
+```js
+let way = 0
+let last
+renderer.setAnimationLoop((now) => {
+  way = Math.min(1, way + (now - (last ?? now)) / 3000)
+  last = now
+  slab.position.y = 2 * way - 1
+  renderer.render(scene, camera)
+  if (way === 1) renderer.setAnimationLoop(null)
+})
+```
+
+One loop holds everything that moves, and you stop it by hand. With `useFrame`, each component brings
+its own part and takes it away when it is removed.
+
+  </div>
+</details>
 
 ## The callback
 

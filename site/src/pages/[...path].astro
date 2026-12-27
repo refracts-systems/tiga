@@ -4,6 +4,7 @@ import Icon from "../Icon.astro"
 import Code from "../Code.astro"
 import { language } from "../nord.mjs"
 import Picker from "../Picker.astro"
+import Index from "../Index.astro"
 import { pages, release, tabs } from "../library.mjs"
 import { lessons } from "../lessons.mjs"
 import { readFileSync } from "node:fs"
@@ -19,6 +20,9 @@ const written=import.meta.glob("../content/**/*.mdx",{eager:true})
 const doc=written[`../content${page.href.slice(0,-1)}.mdx`]
 const lesson=doc ?? lessons[page.href]
 const next=pages.find(p=>p.href===lesson?.next)
+const beside=pages.filter(p=>p.tab===page.tab)
+const previous=beside[beside.indexOf(page)-1]
+const repo="https://github.com/refracts-systems/tiga"
 const isPage=(p)=>p.href!==page.href && p.tab===page.tab && p.group
 const slug=(name)=>name.toLowerCase().replaceAll(" ","-")
 const demos=page.href==="/demos/"
@@ -47,6 +51,11 @@ const control={
   {doc && <div class:list={["doc",{"article-grid":!doc.wide}]}>
     <article class="prose">
       <doc.Content />
+      <div class="page-links">
+        {previous && <a href={previous.href}>Previous: {previous.title}</a>}
+        {doc.source && <a href={`${repo}/blob/v${release}/${doc.source}`}>Source <Icon name="arrow-up-right" size={14}/></a>}
+        <a href={`${repo}/edit/main/site/src/content${page.href.slice(0,-1)}.mdx`}>Edit this page <Icon name="arrow-up-right" size={14}/></a>
+      </div>
       {next && <a class="next" href={next.href}>Next · {next.title} <Icon name="arrow-right"/></a>}
     </article>
     {!doc.wide && <aside aria-label="On this page">
@@ -122,6 +131,7 @@ mix(cold, hot, level)`,
       {(demo==="compute" || page.href==="/demos/winter/") && <a href="#source">Scene source</a>}
     </aside>
   </div>}
+  {lesson && page.tab!=="demos" && <Index page={page} />}
  </div>
  <script>
     import { mountDocs } from "../docs.mjs"

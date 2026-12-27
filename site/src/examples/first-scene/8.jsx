@@ -14,7 +14,7 @@ const glow = "#ffb45c"
 const night = "#081731"
 
 export default function App() {
-  const [lit, setLit] = createSignal(true)
+  const [lit, setLit] = createSignal(false)
 
   return (
     <Canvas

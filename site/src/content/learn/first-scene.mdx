@@ -95,8 +95,7 @@ scene.add(moon)
 </Fragment>
 <Fragment slot="try">
 
-**Try it.** Remove both lights. Only the door stays visible, because its material is still a basic
-one.
+**Try it.** Move the moon to `[4, 6, 3]`. The other side of the roof lights up.
 
 </Fragment>
 </Step>
@@ -215,8 +214,8 @@ scene the way `drop[1]` does it.
 <Step n={8} title={steps[7]}>
 
 `shadows` on `<Canvas>` turns shadows on. Then each light and mesh says whether it casts them, and
-each surface whether it receives them. This scene starts lit. Click the lantern, and watch the shadows
-move with the swing.
+each surface whether it receives them. Light the lantern, and watch the shadows move with
+the swing.
 
 The three values at the top are yours: how much snow, the colour of the fire, the colour of the night.
 
