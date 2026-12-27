@@ -1,0 +1,59 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "()"
+export const summary =
+  "The scene as plain data: what is in it, which component wrote it, and what it holds."
+export const source = "packages/tiga/src/inspector.ts"
+export const next = "/core/watch-leaks/"
+
+```js
+import { createInspector } from "solid-tiga"
+```
+
+## See it run
+
+<Stage
+  example="create-inspector"
+  mark="<Plugins use={[inspector.plugin]}>"
+  alt="The cabin at night, lit"
+/>
+
+Build a panel, a test or a tool on it. [tiga-mcp](/learn/coding-agents/) is one: it lets a coding agent
+read your scene.
+
+## What it returns
+
+| Member                     | What it does                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| `plugin`                   | Put it in [`<Plugins>`](/core/plugins/) around the part to watch.                           |
+| `tree()`                   | The tree. `undefined` before the first tag exists.                                          |
+| `inspect(id)`              | One object with its props and current values.                                               |
+| `objectOf(id)`             | The three.js object itself.                                                                 |
+| `preview(id, prop, value)` | Shows a value on the page. Your code keeps what it says. `false` when it cannot.            |
+| `subscribe(listener)`      | Calls you when something was added, removed or changed. Returns the function that stops it. |
+
+`tree`, `inspect`, `objectOf` and `preview` take a root as an extra last argument, for a page with more than one scene.
+
+## A node of the tree
+
+| Field      | What it is                                                                                |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| `id`       | A number that stays while the tag lives, even when `args` build a new object.             |
+| `kind`     | `"object"`, `"geometry"`, `"material"`, `"texture"` or `"uniform"`.                       |
+| `type`     | The class: `Mesh`, `BoxGeometry`. For a uniform, its type.                                |
+| `name`     | The name, when it has one.                                                                |
+| `attach`   | Where it sits on its parent: `geometry`, `material`, `map`.                               |
+| `element`  | The `tag`, and in development the `component` and `source`. Missing for what no tag made. |
+| `visible`  | For objects.                                                                              |
+| `children` | What is under it.                                                                         |
+
+`inspect(id)` has the same fields without `children`, and adds `props` (what the code says), `values` (what
+three.js holds now) and `path` (the ids above it).
+
+## When it goes wrong
+
+| What you see            | Why                                | Fix                                                               |
+| ----------------------- | ---------------------------------- | ----------------------------------------------------------------- |
+| `tree()` is `undefined` | The plugin is not around the scene | Wrap it in `<Plugins use={[inspector.plugin]}>`.                  |
+| No `component`          | It is a production build           | Solid keeps those names in development only.                      |
+| Values look old         | You read them once                 | `useFrame` changes objects without a call. Read again on a timer. |

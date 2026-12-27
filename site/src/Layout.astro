@@ -2,9 +2,11 @@
 // oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the layout styles.
 import "./site.css"
 import Icon from "./Icon.astro"
-import { pages, release } from "./library.mjs"
-const {title, home=false} = Astro.props
-const nav = [["Learn", "/learn/"], ["Reference", "/reference/"], ["Demos", "/demos/"]]
+import { release, tabName, tabs } from "./library.mjs"
+// `quiet`: a page that is all scene. It gets the short header, without the
+// package tabs and the search box. "/" still opens the search.
+const {title, summary="Build reactive three.js scenes with Solid 2. Explore Tiga's WebGPU renderer, shader uniforms, pointer events and frame loop.", home=false, quiet=home, tab} = Astro.props
+const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 ---
 <!doctype html>
 <html lang="en">
@@ -12,23 +14,27 @@ const nav = [["Learn", "/learn/"], ["Reference", "/reference/"], ["Demos", "/dem
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title} · Tiga</title>
-<meta name="description" content="Build reactive three.js scenes with Solid 2. Explore Tiga's WebGPU renderer, shader uniforms, pointer events and frame loop." />
+<meta name="description" content={summary} />
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
 <link rel="preload" href="/brand/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 <slot name="head" />
 </head>
 <body class:list={{home}}>
 <a class="skip" href="#main">Skip to content</a>
-<header>
+<header class:list={{quiet}}>
   <div class="wrap bar">
     <a href="/" class="wordmark" aria-label="Tiga home"><img width="150" height="27" src={home?"/brand/lockup-on-dark.svg":"/brand/lockup-on-light.svg"} alt="solid-tiga"/></a>
     <nav id="site-nav" aria-label="Main">
-      {nav.map(([text,url])=><a href={url} aria-current={Astro.url.pathname.startsWith(url)?"true":undefined}>{text}</a>)}
+      {guides.map(([id,url,icon])=><a href={url} aria-current={tab===id?"true":undefined}>{!quiet && <Icon name={icon} size={19}/>}{tabName(id)}</a>)}
+      {!quiet && <div class="packages" role="group" aria-label="Packages">
+        <Icon name="cube" size={19}/>
+        {tabs.map(({id,name,href})=><a href={href} title={name} aria-current={tab===id?"true":undefined}>{id}</a>)}
+      </div>}
     </nav>
     <div class="utilities">
-      <button class="search" aria-label="Search documentation" aria-haspopup="dialog"><Icon name="magnifying-glass" size={19}/><span>Search</span><kbd>/</kbd></button>
+      {!quiet && <button class="search" aria-label="Search documentation" aria-haspopup="dialog"><Icon name="magnifying-glass" size={19}/><span>Search</span><kbd>/</kbd></button>}
       <a class="github" href="https://github.com/refracts-systems/tiga" aria-label="GitHub"><Icon name="github-logo" weight="fill" size={26}/></a>
-      <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><Icon name="list" size={25}/></button>
+      {!quiet && <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><Icon name="list" size={25}/></button>}
     </div>
   </div>
 </header>
@@ -36,36 +42,60 @@ const nav = [["Learn", "/learn/"], ["Reference", "/reference/"], ["Demos", "/dem
 <footer><div class="wrap"><a href="/">solid-tiga</a> <a href="/learn/upgrading/">v{release}</a> <a href={`https://github.com/refracts-systems/tiga/blob/v${release}/LICENSE`}>MIT License</a><a href="https://github.com/refracts-systems/tiga/issues">Report an issue <Icon name="arrow-up-right" size={15}/></a></div></footer>
 <dialog id="search-dialog" aria-label="Search documentation">
   <div class="search-row"><Icon name="magnifying-glass"/><input type="search" placeholder="Search guides, APIs and errors" aria-label="Search guides, APIs and errors" autofocus/><button data-close>Close</button></div>
-  <div class="results">
-    {pages.map(p=><a href={p.href} data-keywords={p.keywords}>{p.title}<small>{p.group}</small></a>)}
-    <p hidden>No matching pages. Try “shader” or “pointer”.</p>
+  <div class="results" aria-live="polite">
+    <p>Loading</p>
   </div>
 </dialog>
 <script>
-  const open = document.querySelector(".search")!
+  import { find } from "./search.mjs"
+  interface Entry { kind: string; title: string; place: string; href: string; text: string }
+  const open = document.querySelector(".search")
   const dialog = document.querySelector<HTMLDialogElement>("#search-dialog")!
   const input = dialog.querySelector("input")!
-  const links = [...dialog.querySelectorAll<HTMLAnchorElement>(".results a")]
-  const menu = document.querySelector(".menu")!
+  const results = dialog.querySelector(".results")!
+  let entries: Entry[] | undefined
+  function answer(){
+    if(!entries) return
+    const found = find(entries, input.value)
+    results.replaceChildren(...found.map(({href,title,place})=>{
+      const link = document.createElement("a")
+      const small = document.createElement("small")
+      link.href = href
+      link.textContent = title
+      small.textContent = place
+      link.append(small)
+      return link
+    }))
+    if(!found.length) results.innerHTML = "<p>Nothing found. Try “shader”, “black” or an error code.</p>"
+  }
+  async function show(){
+    dialog.showModal()
+    input.select()
+    if(entries) return
+    try {
+      entries = await (await fetch("/search.json")).json()
+      answer()
+    } catch {
+      results.innerHTML = "<p>The search could not load. Check your connection, and open it again.</p>"
+    }
+  }
+  const menu = document.querySelector(".menu")
   function toggle(expanded:boolean){
-    menu.setAttribute("aria-expanded", String(expanded))
+    menu?.setAttribute("aria-expanded", String(expanded))
     document.querySelector("header")!.classList.toggle("expanded",expanded)
   }
-  menu.addEventListener("click",()=>toggle(menu.getAttribute("aria-expanded")!=="true"))
-  open.addEventListener("click",()=>{ toggle(false); dialog.showModal(); input.select() })
+  menu?.addEventListener("click",()=>toggle(menu.getAttribute("aria-expanded")!=="true"))
+  open?.addEventListener("click",()=>{ toggle(false); show() })
   dialog.querySelector("[data-close]")!.addEventListener("click",()=>dialog.close())
-  input.addEventListener("input",()=>{
-    const terms=input.value.toLowerCase().trim().split(/\s+/)
-    for(const link of links)link.hidden=!terms.every(word=>(link.textContent+" "+link.dataset.keywords).toLowerCase().includes(word))
-    dialog.querySelector("p")!.hidden=links.some(link=>!link.hidden)
-  })
+  input.addEventListener("input",answer)
+  // A link to a section of this page leaves the dialog open otherwise.
+  results.addEventListener("click",()=>dialog.close())
   document.addEventListener("keydown",e=>{
     if(e.key==="Escape") toggle(false)
-    if(e.key==="Enter" && e.target===input) links.find(link=>!link.hidden)?.click()
+    if(e.key==="Enter" && e.target===input) results.querySelector("a")?.click()
     if(!document.querySelector("dialog[open]") && !(e.target instanceof HTMLInputElement && e.target.type!=="range") && (e.key==="/"||((e.metaKey||e.ctrlKey)&&e.key==="k"))){
       e.preventDefault()
-      dialog.showModal()
-      input.select()
+      show()
     }
   })
 </script>

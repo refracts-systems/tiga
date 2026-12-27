@@ -1,0 +1,87 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary = "A tag is a three.js class. Its place in the tree says where it goes."
+export const next = "/learn/pointer-events/"
+
+## See it run
+
+Two meshes in a group. In **Full scene**, a texture joins the material of one of them, and leaves
+again.
+
+<Stage
+  example="elements"
+  mark="<boxGeometry args={[1.6, 1.6, 1.6]} />"
+  alt="A blue box and a wooden ball"
+/>
+
+<Three>
+
+```js
+const group = new Group()
+group.rotation.y = 0.6
+const box = new Mesh(new BoxGeometry(1.6, 1.6, 1.6), new MeshStandardMaterial({ color: "#2387bc" }))
+box.position.x = -1.1
+group.add(box)
+scene.add(group)
+```
+
+</Three>
+
+## Name a class
+
+`<boxGeometry>` builds a `BoxGeometry`. The name is the same, with a small first letter. These tags
+are ready to use:
+
+| Kind       | Tags                                             |
+| ---------- | ------------------------------------------------ |
+| Objects    | `scene`, `group`, `mesh`, `perspectiveCamera`    |
+| Lights     | `ambientLight`, `directionalLight`               |
+| Geometries | `boxGeometry`, `sphereGeometry`, `planeGeometry` |
+| Materials  | `meshBasicMaterial`, `meshStandardMaterial`      |
+
+For every other class, hand it to [`<T>`](/core/t/):
+
+```jsx
+<T is={TorusGeometry} args={[1, 0.3]} />
+```
+
+The list is short on purpose. A class you never use does not reach your readers.
+
+## Give it values
+
+`args` go to the constructor, in three's order. Everything else is set on the object afterwards.
+
+```jsx
+<sphereGeometry args={[0.9, 32, 16]} />
+<meshStandardMaterial color="#c98d5a" roughness={0.4} />
+```
+
+A new `args` builds a new object and frees the old one. So move and scale a mesh with `position` and
+`scale`, and keep `args` for its shape.
+
+## Know where it goes
+
+- An **object** inside an object becomes its child, and moves with it.
+- A **geometry**, a **material** or a **texture** goes to the property with that name.
+- Anything else goes where `attach` says. In the full scene that is `attach="material.map"`.
+
+When the tag goes, the property gets back what it held before.
+
+## Take the three.js object
+
+A ref gives you Tiga's node. The object is one step in:
+
+```jsx
+let mesh
+return <mesh ref={(node) => (mesh = node.object)} />
+```
+
+## When it goes wrong
+
+| What you see                           | Why                                     | Fix                                      |
+| -------------------------------------- | --------------------------------------- | ---------------------------------------- |
+| [`TIGA_E001`](/core/errors/#tiga_e001) | The tag is not in the list above        | Use `<T is={Class}>`.                    |
+| [`TIGA_E002`](/core/errors/#tiga_e002) | A child that has no place in its parent | Say where with `attach`.                 |
+| Compile error about a `<div>`          | A page tag inside a scene tag           | Put it beside `<Canvas>`, not in it.     |
+| The mesh is black                      | `meshStandardMaterial` needs light      | Add a light, or use `meshBasicMaterial`. |

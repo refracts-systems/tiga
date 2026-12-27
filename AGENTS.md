@@ -20,9 +20,11 @@ Run from the repo root. Node 24+, pnpm 12 (`corepack enable`).
 
 ## Toolchain
 
-Everything compiles through Oxc. No Babel, no esbuild. One exception, for one test:
+Everything compiles through Oxc. No Babel, no esbuild. One exception in the packages, for one test:
 `unplugin-typegpu` (which parses with Babel) compiles `packages/test/test/typegpu.test.tsx`, because
-apps that follow `docs/typegpu.md` use it.
+apps that follow `docs/typegpu.md` use it. The docs site is outside this rule: its code editor at
+`/play/` compiles in the reader's browser with `@solidjs/babel-plugin`, because the browser build of
+Solid's Oxc compiler needs threads, and so special response headers.
 
 - **Bundling:** tsdown on Rolldown. Each package has a `tsdown.config.ts`.
 - **Declarations:** `isolatedDeclarations` is on, so every export needs an explicit type. Oxc

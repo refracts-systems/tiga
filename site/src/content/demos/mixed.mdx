@@ -1,0 +1,19 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/winter/"
+
+Point at a tree or at its name. Click either to cut it.
+
+<Stage example="mixed" alt="Four firs in the snow, each with a name above it" demo />
+
+## How it works
+
+1. **One list, two worlds.** The trees are three.js objects, and the names are buttons of the page. Both come from the same signal, in the same file.
+2. **Labels that follow.** A `useFrame` turns the top of each tree into a place on the screen, and moves the button with CSS.
+3. **Real buttons.** You can reach the names with the Tab key, and a screen reader reads them. A label drawn in the scene could do neither.
+
+## What it uses
+
+<Uses id="mixed" />

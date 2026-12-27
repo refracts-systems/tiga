@@ -1,0 +1,103 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary = "Clicks, hovers, drags and the wheel, on any mesh or group."
+export const source = "packages/tiga/src/events.ts"
+export const next = "/core/use-frame/"
+
+## See it run
+
+Point at the shapes, click them, or scroll over them. The handlers are on the group. `object` is what
+the pointer hit, `eventObject` is the group.
+
+<Stage example="events" alt="A blue block next to a wooden ball" />
+
+## The props
+
+| Prop                               | Called when                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| `onClick`                          | Down and up on the same object, less than 6 pixels apart.              |
+| `onDoubleClick`, `onContextMenu`   | Two clicks. A click with the second button.                            |
+| `onPointerDown`, `onPointerUp`     | A button or a finger goes down, or up.                                 |
+| `onPointerMove`                    | The pointer moved over it. Once per frame.                             |
+| `onPointerOver`, `onPointerOut`    | It came onto an object, or left it. A group hears this for each child. |
+| `onPointerEnter`, `onPointerLeave` | The same, but once for the whole group.                                |
+| `onPointerCancel`                  | The browser took the pointer away: a touch became a scroll.            |
+| `onLostPointerCapture`             | A captured pointer was let go.                                         |
+| `onPointerMissed`                  | A click landed somewhere else.                                         |
+| `onWheel`                          | The wheel turned over it.                                              |
+
+## The event
+
+**What was hit**
+
+| Field           | What it is                                                                   |
+| --------------- | ---------------------------------------------------------------------------- |
+| `object`        | The object under the pointer.                                                |
+| `eventObject`   | The object whose handler runs.                                               |
+| `point`         | Where, in the scene. `undefined` when nothing is hit: out, leave and missed. |
+| `distance`      | How far from the camera.                                                     |
+| `uv`, `face`    | Where on the surface.                                                        |
+| `intersections` | Every hit, the nearest first.                                                |
+
+**The pointer**
+
+| Field                                      | What it is                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| `x`, `y`                                   | Pixels from the top left of the canvas.                                        |
+| `pointer`                                  | The same from -1 to 1, with 0 in the middle.                                   |
+| `pointerId`, `pointerType`                 | Which one, and `"mouse"`, `"pen"` or `"touch"`.                                |
+| `buttons`, `button`                        | The buttons held, and the one that changed.                                    |
+| `shiftKey`, `ctrlKey`, `altKey`, `metaKey` | The keys held.                                                                 |
+| `coalesced`                                | On a move: every move since the last call, oldest first. Each has `x` and `y`. |
+| `delta`                                    | On a click: how many pixels the pointer travelled since it went down.          |
+| `deltaX`, `deltaY`                         | How far the wheel turned.                                                      |
+
+**The rest**
+
+| Field                               | What it is                                                    |
+| ----------------------------------- | ------------------------------------------------------------- |
+| `stopPropagation()`                 | No parents and no objects behind it hear this event.          |
+| `target.setPointerCapture(id)`      | This object gets every move of that pointer until it goes up. |
+| `target.releasePointerCapture(id)`  | Lets it go earlier.                                           |
+| `ray`, `camera`, `unprojectedPoint` | What the hit was worked out with.                             |
+| `nativeEvent`                       | The browser's own event.                                      |
+
+## Who hears it
+
+The nearest object first, then its parents, then the objects behind it. Give the front one
+`event.stopPropagation()` to keep the event for itself. Only objects with a handler, or with one on a
+parent, are tested.
+
+## Recipes
+
+Drag an object over the ground, also when the pointer leaves it:
+
+```jsx
+const ground = new Plane(new Vector3(0, 1, 0)) // y = 0
+const hit = new Vector3()
+
+<mesh
+  position={position()}
+  onPointerDown={(e) => e.target.setPointerCapture(e.pointerId)}
+  onPointerMove={(e) => {
+    if (!e.target.hasPointerCapture(e.pointerId)) return
+    e.ray.intersectPlane(ground, hit)
+    setPosition(hit.toArray())
+  }}
+/>
+```
+
+Make an object invisible to the pointer:
+
+```jsx
+<mesh raycast={() => {}} />
+```
+
+## When it goes wrong
+
+| What you see                                                | Why                                 | Fix                                              |
+| ----------------------------------------------------------- | ----------------------------------- | ------------------------------------------------ |
+| A drawn line has gaps                                       | One move per frame arrives          | Read `event.coalesced`.                          |
+| Two objects answer one click                                | The one behind hears it too         | Call `event.stopPropagation()` in the front one. |
+| A drag on a phone scrolls the page                          | The browser takes the touch         | Set the CSS `touch-action: none` on the canvas.  |
+| `event.nativeEvent.preventDefault()` does nothing on a move | The browser's event is already over | Listen on the canvas element yourself.           |

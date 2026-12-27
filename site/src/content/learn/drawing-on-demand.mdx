@@ -1,0 +1,80 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary =
+  "The canvas draws when something changed. The rest of the time it costs nothing."
+export const next = "/learn/camera-and-size/"
+
+## See it run
+
+**Start** draws one frame for each click. (In its first two seconds a canvas draws a little more, to be
+sure.) In **Full scene**, stop the snow: the number stands still until you click the lantern.
+
+<Stage
+  example="drawing-on-demand"
+  mark="autoInvalidate: false"
+  alt="A dark blue block and a frame counter"
+/>
+
+A picture that does not change does not need drawing again. That saves battery, and it keeps a laptop
+quiet with your page open in a tab.
+
+<Three>
+
+```js
+let asked = false
+function draw() {
+  if (asked) return
+  asked = true
+  requestAnimationFrame(() => {
+    asked = false
+    renderer.render(scene, camera)
+  })
+}
+```
+
+Then you call `draw()` after every change, everywhere.
+
+</Three>
+
+## What asks for a frame
+
+- A prop that got a new value, or a tag that came or went.
+- A pointer handler that ran.
+- A canvas that changed size, or moved to a sharper screen.
+- A mounted `useFrame`, until its `running` says no.
+- A shader that uses [`time`](/core/time/), while it is on screen.
+
+Writing the same value again asks for nothing.
+
+## Ask for one yourself
+
+Some changes happen where Tiga cannot see them: a timer, a socket, a control that moves the camera.
+
+```jsx
+const three = useThree()
+socket.onmessage = ({ data }) => {
+  mesh.position.x = Number(data)
+  three.invalidate({ source: "socket" })
+}
+```
+
+The name in `source` shows up when you look for the reason of a frame. For camera controls, use
+[`invalidateOn`](/core/invalidate-on/).
+
+## Draw all the time
+
+A game moves in every frame anyway. Say so:
+
+```jsx
+<Canvas frameloop="always">
+```
+
+## When it goes wrong
+
+| What you see                                 | Why                                                  | Fix                                                         |
+| -------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
+| A change shows only after you move the mouse | Tiga could not see it                                | Call `three.invalidate()` after it.                         |
+| The canvas never rests                       | A `useFrame` keeps asking                            | [`watchWastedFrames`](/core/watch-wasted-frames/) names it. |
+| A counter on screen keeps it awake           | The counter is a prop in the scene, so it asks again | Show it on the page, as here.                               |
+| A shader stands still                        | `time` came from `three/tsl`                         | Import it from `solid-tiga/tsl`.                            |

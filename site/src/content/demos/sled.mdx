@@ -1,0 +1,19 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/melt/"
+
+Read the line under the canvas when the sled arrives. **Run again** sends it down once more.
+
+<Stage example="use-frame" alt="A sled with a light on a snowy hill" demo />
+
+## How it works
+
+1. **The way is a number.** It goes from 0, at the top, to 1, at the cabin. The hill works out the place and the slope from it.
+2. **The camera comes last.** It moves in the `late` phase, after the sled. Otherwise it would follow the sled of the picture before.
+3. **Then it rests.** `running` turns false at the cabin. No more pictures are drawn, and the fan stays quiet.
+
+## What it uses
+
+<Uses id="sled" />

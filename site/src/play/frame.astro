@@ -1,0 +1,16 @@
+---
+// The dev server's version of index.html, which is what the build uses.
+// oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the styles.
+import "./frame.css"
+---
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>The scene of the editor</title></head>
+  <body>
+    <div class="view"></div>
+    <script>
+      // oxlint-disable-next-line import/no-unassigned-import -- the script of this page.
+      import "./frame.js"
+    </script>
+  </body>
+</html>

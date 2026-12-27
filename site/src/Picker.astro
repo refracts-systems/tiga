@@ -1,0 +1,15 @@
+---
+import Icon from "./Icon.astro"
+import Index from "./Index.astro"
+import { tabName } from "./library.mjs"
+const { page } = Astro.props
+---
+<details class="picker">
+  <summary>
+    <span>{tabName(page.tab)}</span>
+    {page.group && <span>{page.group}</span>}
+    {page.group && <b>{page.title}</b>}
+    <Icon name="caret-down" size={16} />
+  </summary>
+  <Index page={page} />
+</details>

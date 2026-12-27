@@ -1,0 +1,50 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "({ Class })"
+export const summary = "Gives a class a tag of its own."
+export const source = "packages/tiga/src/catalogue.ts"
+export const next = "/core/create-portal/"
+
+```js
+import { extend } from "solid-tiga"
+```
+
+## See it run
+
+<Stage example="extend" mark="extend({ TorusKnotGeometry })" alt="A blue knot" />
+
+## Parameters
+
+| Name      | Type                      | What it is                                                                |
+| --------- | ------------------------- | ------------------------------------------------------------------------- |
+| `classes` | an object full of classes | Each name becomes a tag with a small first letter: `<torusKnotGeometry>`. |
+
+Call it once, at the top of a file, before the tag is first used. It returns nothing.
+
+## `extend` or `<T>`?
+
+[`<T is={TorusKnotGeometry} />`](/core/t/) does the same without a list to keep. It knows the types, and
+your editor finds where the class comes from. Use `extend` for a class you write in many places, or for
+code you bring from React Three Fiber.
+
+## Types
+
+TypeScript needs to hear about the new tag:
+
+```ts
+import type { ExtendedElements } from "solid-tiga"
+
+declare module "solid-tiga" {
+  interface TigaElements extends ExtendedElements<{
+    TorusKnotGeometry: typeof TorusKnotGeometry
+  }> {}
+}
+```
+
+## When it goes wrong
+
+| What you see                           | Why                                                     | Fix                                                       |
+| -------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------- |
+| [`TIGA_E001`](/core/errors/#tiga_e001) | The tag is used before `extend`, or spelled another way | The message suggests the nearest tag.                     |
+| [`TIGA_E014`](/core/errors/#tiga_e014) | The value is not a class, often an import that failed   | Check the import path. Pass the class, not `new Class()`. |
+| `<line>` or `<audio>` makes a DOM tag  | HTML and SVG have that name too                         | Use `<T is={Line}>`, or [`tigaTags`](/vite/tiga/).        |

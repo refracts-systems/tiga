@@ -1,0 +1,19 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/carve/"
+
+Drag to turn it, move the slider to take it apart, and click a part.
+
+<Stage example="viewer" alt="A lantern on a white table, partly taken apart" demo />
+
+## How it works
+
+1. **The slider is a prop.** Each part has a place and a distance to fly. Its `position` reads the slider, so all five move at once, and nothing is animated by hand.
+2. **Drag without waste.** `OrbitControls` asks for a picture when the camera moves. Leave the lantern alone, and nothing is drawn.
+3. **Click, or click beside it.** A part tells the app its name. `onPointerMissed` on the canvas clears it.
+
+## What it uses
+
+<Uses id="viewer" />

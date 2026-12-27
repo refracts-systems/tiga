@@ -1,0 +1,51 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "is={Class}"
+export const summary = "A tag for any three.js class, or one of your own."
+export const source = "packages/tiga/src/t.ts"
+export const next = "/core/primitive/"
+
+```js
+import { T } from "solid-tiga"
+```
+
+## See it run
+
+`TorusGeometry` has no tag of its own, so `<T>` makes one. Move the slider: the ring is built again with
+the new number.
+
+<Stage example="t" mark="<T is={TorusGeometry} args={[1.4, tube(), 24, 64]} />" alt="A blue ring" />
+
+## Props
+
+| Prop      | Type                         | What it does                                                                                    |
+| --------- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `is`      | a class                      | The class to build. Required.                                                                   |
+| `args`    | array                        | What the constructor gets. A change builds a new object and frees the old one.                  |
+| `attach`  | `string` or a function       | Which property of the parent it goes into. Geometries, materials and textures know their place. |
+| `dispose` | `null`                       | Keeps the object, and everything under it, when the tag goes away.                              |
+| `ref`     | `(node) => void`             | Called with Tiga's node. The three.js object is `node.object`.                                  |
+| the rest  | the properties of that class | Set on the object: `color`, `position`, `castShadow`, `material-color`.                         |
+
+In TypeScript, all of them take their types from the class.
+
+## Recipes
+
+Give a mesh a material from an addon, or a class you wrote:
+
+```jsx
+<mesh>
+  <sphereGeometry />
+  <T is={MeshPhysicalMaterial} clearcoat={1} color="#2387bc" />
+</mesh>
+```
+
+Use the same class many times? [`extend`](/core/extend/) gives it a tag.
+
+## When it goes wrong
+
+| What you see                             | Why                                       | Fix                                           |
+| ---------------------------------------- | ----------------------------------------- | --------------------------------------------- |
+| [`TIGA_E002`](/core/errors/#tiga_e002)   | Tiga cannot tell where the object belongs | Add `attach="…"` with the name of a property. |
+| The object is built again and again      | `args` reads a signal that changes often  | Set a property instead, or scale the mesh.    |
+| `ref` gives something without `position` | It is Tiga's node                         | Use `node.object`.                            |

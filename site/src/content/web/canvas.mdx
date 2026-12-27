@@ -1,0 +1,97 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary =
+  "The place where your scene is drawn. It makes the renderer, the camera and the loop."
+export const source = "packages/web/src/canvas.ts"
+export const next = "/web/start-canvas/"
+
+```js
+import { Canvas } from "@solid-tiga/web"
+```
+
+## See it run
+
+Three props to switch. With `Sharp` off, the canvas has a quarter of the pixels in each direction.
+
+<Stage
+  example="canvas"
+  mark="shadows={shadows()}"
+  alt="An orange block and its shadow on a white floor"
+/>
+
+`<Canvas>` fills its parent. Give the parent a height, or you see nothing.
+
+## What the scene looks like
+
+| Prop           | Default                | What it does                                                                                                |
+| -------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `camera`       | at `[0, 0, 5]`, fov 75 | Props for the camera, such as `{ position: [0, 2, 8], fov: 50 }`, or a camera you made.                     |
+| `orthographic` | `false`                | A camera without perspective. Set its size with `camera={{ zoom: 80 }}`.                                    |
+| `background`   | see-through            | Any CSS colour. It lies behind the scene and is not touched by tone mapping.                                |
+| `shadows`      | `false`                | `true`, or `"basic"`, `"soft"`, `"variance"`. Lights and meshes also need `castShadow` and `receiveShadow`. |
+| `flat`         | `false`                | No tone mapping: colours come out as you wrote them.                                                        |
+| `linear`       | `false`                | Turns off the conversion to the colours of the screen.                                                      |
+
+The camera looks straight ahead, also when you move it. Aim it with
+[`useThree().camera.lookAt()`](/learn/camera-and-size/).
+
+## How it draws
+
+| Prop        | Default    | What it does                                                                      |
+| ----------- | ---------- | --------------------------------------------------------------------------------- |
+| `frameloop` | `"demand"` | Draws when something changed. `"always"` draws every frame.                       |
+| `dpr`       | `[1, 2]`   | Pixels per CSS pixel: a number, or the least and the most of what the screen has. |
+| `fallback`  | none       | `"webgl2"` draws with WebGL 2 in browsers without WebGPU, instead of an error.    |
+| `gl`        | none       | Options for `WebGPURenderer`, or a function that makes it.                        |
+
+## What it tells you
+
+| Prop              | Called with                            | When                                                    |
+| ----------------- | -------------------------------------- | ------------------------------------------------------- |
+| `onCreated`       | `{ renderer, scene, camera, backend }` | The renderer is ready, and nothing is drawn yet.        |
+| `onPointerMissed` | the pointer, with `x` and `y`          | A click hit nothing. A good place to clear a selection. |
+
+## The element
+
+| Prop                        | What it does                                                             |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `loading`                   | Tags to show in the scene until its first files are there.               |
+| `class`, `id`, `aria-label` | Set on the `<canvas>` element. Say what the scene shows in `aria-label`. |
+
+Every prop can change at any time, and may read signals.
+
+## Recipes
+
+Show a message when the canvas cannot start, and a way to try again:
+
+```jsx
+<Errored
+  fallback={(error, reset) => (
+    <p>
+      {error().message} <button onClick={reset}>Try again</button>
+    </p>
+  )}
+>
+  <Canvas>…</Canvas>
+</Errored>
+```
+
+Make the renderer yourself:
+
+```jsx
+import { WebGPURenderer } from "three/webgpu"
+```
+
+```jsx
+<Canvas gl={(defaults) => new WebGPURenderer({ ...defaults, antialias: false })} />
+```
+
+## When it goes wrong
+
+| What you see                           | Why                                               | Fix                                                   |
+| -------------------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
+| Nothing at all                         | The parent has no height                          | Give it one: `height: 60vh`.                          |
+| The canvas grows, or keeps drawing     | Its parent takes its height from a text beside it | Give the parent a height of its own.                  |
+| [`TIGA_E009`](/core/errors/#tiga_e009) | This browser has no WebGPU                        | Add `fallback="webgl2"`.                              |
+| [`TIGA_E010`](/core/errors/#tiga_e010) | The GPU was taken away while drawing              | Offer a way to try again, as above.                   |
+| [`TIGA_E026`](/core/errors/#tiga_e026) | `gl` returns a `WebGLRenderer`                    | Return a `WebGPURenderer`. It draws with WebGL 2 too. |

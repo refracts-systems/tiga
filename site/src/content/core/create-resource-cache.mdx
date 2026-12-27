@@ -1,0 +1,61 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "({ load, dispose? })"
+export const summary =
+  "A cache that loads a thing once, counts who uses it, and frees it after the last one."
+export const source = "packages/tiga/src/resource/cache.ts"
+export const next = "/core/render/"
+
+```js
+import { createResourceCache } from "solid-tiga/resource"
+```
+
+## See it run
+
+Remove the crates one by one. The texture stays until the last one is gone.
+
+<Stage
+  example="shared-texture"
+  mark="const textures = createResourceCache({"
+  alt="Three wooden crates"
+/>
+
+## Options
+
+| Option    | Type                          | What it does                                                            |
+| --------- | ----------------------------- | ----------------------------------------------------------------------- |
+| `load`    | `(key) => value` or a promise | Makes the value for a key. Called once per key while someone uses it.   |
+| `dispose` | `(value) => void`             | Frees it. Without this, Tiga calls `value.dispose()` when there is one. |
+
+Make the cache once, at the top of a file.
+
+## The cache
+
+Inside a component, read it with [`useResource`](/core/use-resource/). Outside, you count yourself:
+
+| Member         | What it does                                                         |
+| -------------- | -------------------------------------------------------------------- |
+| `acquire(key)` | Takes a hold of the value. Gives `promise`, `value` and `release()`. |
+| `refs(key)`    | How many hold it now. 0 when it is not cached.                       |
+| `keys()`       | Everything in the cache.                                             |
+| `stats`        | Counts: `loads`, `hits`, `disposed`, `lateDisposed` and `failed`.    |
+
+`lateDisposed` counts what arrived after everyone had left, and was freed at once.
+
+## Recipe
+
+Load a file before the page needs it:
+
+```js
+const hold = textures.acquire("ice")
+await hold.promise
+// later, when it no longer has to stay:
+hold.release()
+```
+
+## When it goes wrong
+
+| What you see                        | Why                                             | Fix                                |
+| ----------------------------------- | ----------------------------------------------- | ---------------------------------- |
+| The value is freed while you use it | It was taken from a component that is gone      | Take your own hold with `acquire`. |
+| A failed load fails for ever        | It does not: the next `useResource` tries again | Call `reset` of the `<Errored>`.   |

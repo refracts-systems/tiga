@@ -1,0 +1,25 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/flock/"
+
+Move the pointer through the snow. A phone gets 30,000 flakes.
+
+<Stage
+  example="compute"
+  alt="White snowflakes that swirl around an empty middle"
+  demo
+  needs="Full"
+  settle={6000}
+/>
+
+## How it works
+
+1. **Two lists on the graphics card.** One has the places, the other the winds. JavaScript never sees either.
+2. **A wind with a memory.** Each flake moves a small part of the way towards the wind it feels. That is why the snow follows the pointer with a delay.
+3. **Same speed everywhere.** The program runs 60 times a second, on every screen.
+
+## What it uses
+
+<Uses id="blizzard" />

@@ -9,20 +9,40 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@babel/core": "catalog:",
+    "@babel/plugin-syntax-jsx": "catalog:",
+    "@babel/plugin-transform-modules-commonjs": "catalog:",
+    "@codemirror/commands": "catalog:",
+    "@codemirror/lang-javascript": "catalog:",
+    "@codemirror/language": "catalog:",
+    "@codemirror/lint": "catalog:",
+    "@codemirror/state": "catalog:",
+    "@codemirror/view": "catalog:",
+    "@lezer/highlight": "catalog:",
     "@solid-tiga/web": "catalog:",
+    "@solidjs/babel-plugin": "catalog:",
     "@solidjs/universal": "catalog:",
     "@solidjs/web": "catalog:",
+    "@typegpu/color": "catalog:",
+    "@typegpu/gl": "catalog:",
+    "@typegpu/kit": "catalog:",
+    "@typegpu/noise": "catalog:",
+    "@typegpu/three": "catalog:",
+    "codemirror": "catalog:",
     "postprocessing": "catalog:",
     "solid-js": "catalog:",
     "solid-tiga": "catalog:",
-    "three": "catalog:"
+    "three": "catalog:",
+    "typegpu": "catalog:"
   },
   "devDependencies": {
+    "@astrojs/mdx": "catalog:",
     "@phosphor-icons/core": "catalog:",
     "@solid-tiga/vite": "catalog:",
     "@solidjs/vite-plugin": "catalog:",
     "astro": "catalog:",
     "lygia": "catalog:",
+    "unplugin-typegpu": "catalog:",
     "vite": "catalog:"
   }
 }

@@ -1,0 +1,241 @@
+import Steps from "../../stage/Steps.astro"
+import Step from "../../stage/Step.astro"
+
+export const summary =
+  "Eight small steps, from one blue block to a cabin in the snow with a lantern you can light."
+export const next = "/learn/signals/"
+export const wide = true
+export const steps = [
+  "Put a block on screen",
+  "Make it a cabin",
+  "Bring the night",
+  "Hang a lantern",
+  "Click it",
+  "Let it swing",
+  "Let it snow",
+  "Make it yours",
+]
+
+You need a project with Tiga in it: [Installation](/learn/installation/) takes a few minutes. Put each file in
+`src/App.jsx`, and give the page around it a height. The scene beside the text follows the step you
+are reading, and it is live, so click it.
+
+<Steps steps={steps}>
+<Step n={1} title={steps[0]}>
+
+`<Canvas>` is the window into the scene. Inside it, every tag is a three.js class. A **mesh** is a
+thing you can see. It needs a shape, its **geometry**, and a surface, its **material**.
+
+<Fragment slot="three">
+
+```js
+const mesh = new Mesh(new BoxGeometry(1.4, 1.4, 1.4), new MeshBasicMaterial({ color: "#0d4f7c" }))
+mesh.rotation.set(0.4, 0.6, 0)
+scene.add(mesh)
+```
+
+`args` go to the constructor. Every other prop is set on the object.
+
+</Fragment>
+<Fragment slot="try">
+
+**Try it.** Change `rotation` to `[0, 0, 0]`. You look straight at one side now, and the block
+becomes a square.
+
+</Fragment>
+</Step>
+
+<Step n={2} title={steps[1]}>
+
+A **component** is a function that returns tags. `Slab` is one, used three times: two lean against
+each other as the roof, and a small one stands beside them. Its props say where it goes and how far
+it leans.
+
+The body is a cylinder with three sides, lying down. `cylinderGeometry` isn't one of Tiga's built-in
+tags, so `<T is={CylinderGeometry}>` takes the class itself. That works for every three.js class.
+
+<Fragment slot="three">
+
+```js
+function slab(position, lean, length) {
+  const mesh = new Mesh(
+    new BoxGeometry(0.16, length, length),
+    new MeshBasicMaterial({ color: "#74bfe8" }),
+  )
+  mesh.position.set(...position)
+  mesh.rotation.z = MathUtils.degToRad(lean)
+  return mesh
+}
+cabin.add(slab([0.74, 1.17, 0], 30, 2.9))
+```
+
+</Fragment>
+<Fragment slot="try">
+
+**Try it.** Give the cabin a chimney: one more `<Slab>` with `lean={0}` and `length={0.5}`, at
+`position={[0.5, 2, -0.6]}`.
+
+</Fragment>
+</Step>
+
+<Step n={3} title={steps[2]}>
+
+A basic material has one flat colour. A **standard** material needs light. Two lights make a night:
+a weak one from everywhere, so that the dark parts aren't black, and a directional one, the moon.
+
+<Fragment slot="three">
+
+```js
+scene.add(new AmbientLight("#7fa5d8", 0.8))
+const moon = new DirectionalLight("#a9c8f5", 0.9)
+moon.position.set(-4, 6, 3)
+scene.add(moon)
+```
+
+</Fragment>
+<Fragment slot="try">
+
+**Try it.** Move the moon to `[4, 6, 3]`. The other side of the roof lights up.
+
+</Fragment>
+</Step>
+
+<Step n={4} title={steps[3]}>
+
+`createSignal(false)` makes a **signal**: a value the scene can follow. Call it, `lit()`, to read it.
+Three things read it here: the lantern's glass, its light and the cabin's door. It is `false`, so the
+lantern is still dark.
+
+<Fragment slot="three">
+
+```js
+let lit = false
+function setLit(next) {
+  lit = next
+  light.intensity = lit ? 22 : 0
+  glass.material.color.set(lit ? "#ffe2b0" : "#a87440")
+  door.material.color.set(lit ? "#ffcf87" : "#0a2744")
+  render()
+}
+```
+
+With a signal you don't write this list. Each prop that reads `lit()` follows it.
+
+</Fragment>
+<Fragment slot="try">
+
+**Try it.** Write `createSignal(true)`. Three things change from one word.
+
+</Fragment>
+</Step>
+
+<Step n={5} title={steps[4]}>
+
+`setLit` writes the signal. `onClick` on a group catches clicks on everything inside it. Click the
+lantern: the light, the glass and the door change together, and no component runs again.
+
+The last two props turn the pointer into a hand, so people can tell that the lantern does something.
+
+<Fragment slot="three">
+
+```js
+canvas.addEventListener("click", (event) => {
+  pointer.set((event.offsetX / width) * 2 - 1, 1 - (event.offsetY / height) * 2)
+  raycaster.setFromCamera(pointer, camera)
+  if (raycaster.intersectObject(lantern).length > 0) setLit(!lit)
+})
+```
+
+</Fragment>
+<Fragment slot="try">
+
+**Try it.** Let the door light the cabin too: give `Cabin` an `onPush` prop, and put `onClick` on the
+door's mesh.
+
+</Fragment>
+</Step>
+
+<Step n={6} title={steps[5]}>
+
+[`useFrame`](/core/use-frame/) runs a function before every frame. This one counts four seconds after
+a push, and `angle` turns the count into a swing that dies out.
+
+`running` stops the count after four seconds. Then nothing changes, and the canvas stops drawing until
+the next click. A resting scene costs no battery.
+
+<Fragment slot="three">
+
+```js
+let time = 4
+let last
+function frame(now) {
+  time = Math.min(4, time + (now - last) / 1000)
+  last = now
+  lantern.rotation.z = 0.6 * Math.sin(5 * time) * (1 - time / 4) ** 2
+  render()
+  if (time < 4) requestAnimationFrame(frame)
+}
+```
+
+</Fragment>
+<Fragment slot="try">
+
+**Try it.** Change `5 * time()` to `9 * time()`. The lantern swings faster, for the same four seconds.
+
+</Fragment>
+</Step>
+
+<Step n={7} title={steps[6]}>
+
+600 flakes as 600 meshes would be 600 separate draws. An `InstancedMesh` draws one shape many times
+at once. It has one matrix for each flake, which says where the flake is.
+
+These flakes change the three.js object directly, without a signal. That is fine inside `useFrame`.
+There is no `running` here, so this scene draws all the time. Stop it with the button under the scene.
+
+<Fragment slot="three">
+
+```js
+const mesh = new InstancedMesh(geometry, material, 600)
+// The same loop, in your own frame function:
+mesh.setMatrixAt(i, spot.matrix)
+mesh.instanceMatrix.needsUpdate = true
+```
+
+</Fragment>
+<Fragment slot="try">
+
+**Try it.** Make the flakes drift: add `drop[0] += delta * 0.2` in the loop. Then keep them in the
+scene the way `drop[1]` does it.
+
+</Fragment>
+</Step>
+
+<Step n={8} title={steps[7]}>
+
+`shadows` on `<Canvas>` turns shadows on. Then each light and mesh says whether it casts them, and
+each surface whether it receives them. Light the lantern, and watch the shadows move with
+the swing.
+
+The three values at the top are yours: how much snow, the colour of the fire, the colour of the night.
+
+<Fragment slot="three">
+
+```js
+renderer.shadowMap.enabled = true
+light.castShadow = true
+cabin.traverse((part) => {
+  part.castShadow = true
+  part.receiveShadow = true
+})
+```
+
+</Fragment>
+<Fragment slot="try">
+
+**Try it.** Set `flakes` to `3000` and `glow` to `"#7dffb0"`. Then read on: the next page shows what a
+signal touches when you write it, and what it leaves alone.
+
+</Fragment>
+</Step>
+</Steps>

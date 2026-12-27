@@ -1,7 +1,15 @@
-import { onCleanup, onSettled, createSignal } from "solid-js"
+import {
+  Loading,
+  createComponent,
+  createRenderEffect,
+  createSignal,
+  onCleanup,
+  onSettled,
+} from "solid-js"
 import { render, withTiga, observeRootFor, rootOf } from "solid-tiga"
 import {
   Canvas,
+  backgroundStyle,
   createCanvasSettings,
   createWebAdapter,
   startCanvas,
@@ -11,22 +19,47 @@ import {
 
 // See docs/troubleshooting.md. This driver can pass requestAdapter and init,
 // then hang on the first WebGPU submission. Do not submit a test frame.
+const badDriver = (info) => info?.vendor === "amd" && info.architecture === "gcn-5"
+const findAdapter = () =>
+  navigator.gpu?.requestAdapter({ powerPreference: "high-performance" }).catch(() => null)
+
 export async function siteCanvas() {
-  const adapter = await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" })
-  const info = adapter?.info
-  return info?.vendor === "amd" && info.architecture === "gcn-5" ? WebGLCanvas : Canvas
+  const adapter = await findAdapter()
+  return badDriver(adapter?.info) ? WebGLCanvas : Canvas
+}
+
+/** Whether siteCanvas() will draw with WebGPU, for the examples that need it. */
+export async function hasWebGPU() {
+  const adapter = await findAdapter()
+  return Boolean(adapter) && !badDriver(adapter.info)
 }
 
 // Scope the choice to this surface. Keep Tiga's device-loss and reset guards.
 function WebGLCanvas(props) {
   const canvas = document.createElement("canvas")
   canvas.style.cssText = "display:block;width:100%;height:100%"
+  createRenderEffect(
+    () => props.background,
+    (color) => {
+      canvas.style.background = backgroundStyle(color)
+    },
+  )
   const settings = createCanvasSettings(props, { deviceDpr: () => window.devicePixelRatio })
   const { scene, loop, tiga } = settings
   const root = rootOf(scene)
   onCleanup(observeRootFor(root, loop))
   render(
-    withTiga(tiga.state, () => props.children),
+    withTiga(tiga.state, () =>
+      // As <Canvas> does: a file that loads must not hold back the page.
+      createComponent(Loading, {
+        get fallback() {
+          return props.loading
+        },
+        get children() {
+          return props.children
+        },
+      }),
+    ),
     root,
   )
   const [failed, setFailed] = createSignal()

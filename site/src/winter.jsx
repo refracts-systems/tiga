@@ -382,13 +382,20 @@ export async function mountWinter(scene) {
       scene.centerY = 0.5 + projection[9] * 0.5
     }
     let firstPaint = 0
+    let swap = 0
     useFrame(
       () => {
         compose()
         if (!firstPaint && !host.classList.contains("live")) {
+          // Keep the still behind the canvas until the compositor has shown the
+          // first frame. Swapping both at once can leave the sky without its
+          // mountains for a moment. The camera rests until then.
           firstPaint = requestAnimationFrame(() => {
-            host.classList.add("live")
-            scene.redraw()
+            host.classList.add("drawn")
+            swap = setTimeout(() => {
+              host.classList.add("live")
+              scene.redraw()
+            }, 200)
           })
         }
       },
@@ -396,6 +403,7 @@ export async function mountWinter(scene) {
     )
     onCleanup(() => {
       cancelAnimationFrame(firstPaint)
+      clearTimeout(swap)
       scene.update = null
       scene.setLevel = null
       scene.snowLights = []

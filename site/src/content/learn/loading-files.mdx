@@ -1,0 +1,90 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary =
+  "Put pictures and models in the scene, show something while they load, and survive a missing file."
+export const next = "/learn/disposal/"
+
+## See it run
+
+**Start** wraps a picture around a box. **Full scene** opens a model, and each part can be clicked. Then
+load a file that is not there.
+
+<Stage
+  example="loading-files"
+  mark={'const wood = useLoader(TextureLoader, "/textures/wood.svg")'}
+  alt="A wooden crate"
+/>
+
+[`useLoader`](/core/use-loader/) takes a three.js loader and an address. It gives back a function:
+call it, `wood()`, where you need the texture.
+
+<Three>
+
+```js
+new TextureLoader().load("/textures/wood.svg", (wood) => {
+  wood.colorSpace = SRGBColorSpace
+  block.material = new MeshBasicMaterial({ map: wood })
+  renderer.render(scene, camera)
+})
+```
+
+You also share the texture between the objects that use it, and free it after the last one.
+
+</Three>
+
+## Put the file where the page can find it
+
+Files in the `public` folder of your project keep their address: `public/textures/wood.svg` is
+`/textures/wood.svg`. Pictures with colours need `SRGBColorSpace`, as in `picture()` above. Maps that hold
+numbers, such as normals and roughness, do not.
+
+## Show something while it loads
+
+The rest of the scene does not wait. `<Loading>` shows a stand-in for the part that does:
+
+```jsx
+<Loading fallback={<Box />}>
+  <Model url="/models/cabin.glb" />
+</Loading>
+```
+
+`<Canvas loading={…}>` does the same for the whole scene.
+
+## Use one part of a model
+
+A model is a tree of named objects. [`useGraph`](/core/use-graph/) finds them by name:
+
+```jsx
+const gltf = useLoader(GLTFLoader, "/models/cabin.glb")
+const graph = useGraph(() => gltf().scene)
+return <mesh geometry={graph().nodes.Door.geometry} dispose={null} />
+```
+
+`dispose={null}` tells Tiga that the geometry belongs to the loaded file. To show the whole model as it
+is, use `<primitive object={gltf().scene} />`.
+
+## Be ready for a missing file
+
+`useLoader` tries three times, then throws. `<Errored>` catches it, and `reset` tries again:
+
+```jsx
+<Errored fallback={(error, reset) => <RedBlock onClick={reset} />}>
+  <Model url={url()} />
+</Errored>
+```
+
+## Start before it is needed
+
+```jsx
+useLoader.preload(GLTFLoader, "/models/cabin.glb")
+```
+
+## When it goes wrong
+
+| What you see                                | Why                               | Fix                                                          |
+| ------------------------------------------- | --------------------------------- | ------------------------------------------------------------ |
+| [`TIGA_E016`](/core/errors/#tiga_e016)      | The file could not be loaded      | Open its address in the browser. The message has the reason. |
+| Colours look washed out                     | The texture has no colour space   | Set `SRGBColorSpace` before you use it, as `picture()` does. |
+| The picture appears when you move the mouse | It was loaded without `useLoader` | Use `useLoader`, or call `invalidate()` when it lands.       |
+| The model is there, but too big or small    | Its author used other units       | Give the `<primitive>` a `scale`.                            |

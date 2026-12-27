@@ -1,0 +1,25 @@
+---
+import Code from "../Code.astro"
+import Icon from "../Icon.astro"
+import { added, excerpt, lines, read } from "./code.mjs"
+const { n, title } = Astro.props
+const code = read(`examples/first-scene/${n}.jsx`)
+const fresh = n > 1 ? added(read(`examples/first-scene/${n - 1}.jsx`), code) : []
+---
+<section data-step={n} id={`step-${n}`}>
+  <h2><span>{n}</span> {title}</h2>
+  <slot />
+  <div class="change">
+    {n > 1 ? <Code code={code} added={fresh} shown={excerpt(code, fresh)} /> : <div class="snippet"><Code code={code} /><button data-copy>Copy</button></div>}
+  </div>
+  {n > 1 && <details>
+    <summary>The whole file, {lines(code)} lines <Icon name="caret-down" size={16} /></summary>
+    <div class="snippet"><Code code={code} added={fresh} /><button data-copy>Copy</button></div>
+    <p class="edit"><a href={`/play/first-scene/#${n}`}>Edit this step</a></p>
+  </details>}
+  {Astro.slots.has("three") && <details>
+    <summary>In plain three.js <Icon name="caret-down" size={16} /></summary>
+    <div class="aside-body"><slot name="three" /></div>
+  </details>}
+  {Astro.slots.has("try") && <div class="try"><slot name="try" /></div>}
+</section>

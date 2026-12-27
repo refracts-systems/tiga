@@ -1,0 +1,101 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary = "Write shaders as typed functions. Tiga takes them as they are."
+export const edit = "docs/typegpu.md"
+export const next = "/learn/any-three-class/"
+
+[TypeGPU](https://docs.swmansion.com/TypeGPU/) compiles a TypeScript function to a shader. Your editor
+checks its types, and you can write `if`, `for` and `+`. It does the same job as [TSL](/learn/tsl/), so
+use the one you like to read.
+
+## See it run
+
+The block of the TSL page, written with TypeGPU. In **Full scene**, birds avoid each other, the towers and
+the kite, which follows your pointer.
+
+<Stage
+  example="typegpu"
+  mark={'"use gpu"'}
+  alt="A dark blue block with snow on its upper half"
+  needs="Full"
+  settle={6000}
+/>
+
+## Set it up
+
+```sh
+npm install typegpu @typegpu/three @typegpu/gl
+npm install -D unplugin-typegpu
+```
+
+```js
+// vite.config.js
+import { tiga } from "@solid-tiga/vite"
+import typegpu from "unplugin-typegpu/vite"
+import { defineConfig } from "vite"
+
+export default defineConfig({ plugins: [typegpu(), tiga()] })
+```
+
+`typegpu()` comes first. TypeGPU is not at version 1 yet, so write exact versions in `package.json`. This
+page uses `typegpu` 0.12.12 and `@typegpu/three` 0.12.2.
+
+## Cross over, and come back
+
+| Function                 | Where it goes                                                |
+| ------------------------ | ------------------------------------------------------------ |
+| `t3.fromTSL(node, type)` | A TSL node, for use inside your function. Read it with `.$`. |
+| `t3.toTSL(fn)`           | Your function, as a TSL node for a material.                 |
+
+```js
+const line = t3.fromTSL(
+  useUniform(() => props.line),
+  d.f32,
+)
+const surface = t3.toTSL(() => {
+  "use gpu"
+  const snow = std.smoothstep(line.$, line.$ + 0.08, uv.$.y)
+  return d.vec4f(std.mix(ice, d.vec3f(1), snow), 1)
+})
+```
+
+`"use gpu"` marks the function. It becomes shader code once, so do not read a signal or a prop in it: pass
+the value with [`useUniform`](/core/use-uniform/), as `line` is here.
+
+For time, use `t3.fromTSL(time, d.f32)` with [`time`](/core/time/) from `solid-tiga/tsl`.
+
+## Compute
+
+`useStorage` and `useCompute` work as [before](/learn/compute/). They also free the memory, which
+`t3.instancedArray()` does not.
+
+```js
+const heights = t3.fromTSL(useStorage(count, "float"), d.arrayOf(d.f32))
+
+useCompute(
+  () =>
+    t3
+      .toTSL(() => {
+        "use gpu"
+        const i = t3.instanceIndex.$
+        heights.$[i] = heights.$[i] + 1 / 60
+      })
+      .compute(count),
+  { phase: "fixed" },
+)
+```
+
+## Ready-made parts
+
+[TypeGPU Kit](https://docs.swmansion.com/typegpu-kit/) has a neighbour search, sorting and particles. The
+birds use the first. Open `simulation.js` and `birds.jsx` above to see how the kit writes into the memory
+that Tiga draws from. It reaches into the inside of three.js for that, which can change with a new
+version.
+
+## When it goes wrong
+
+| What you see                                     | Why                                            | Fix                                                |
+| ------------------------------------------------ | ---------------------------------------------- | -------------------------------------------------- |
+| The function runs as plain JavaScript, or throws | The plugin is missing, or comes after `tiga()` | Put `typegpu()` first, and restart the dev server. |
+| The value never changes                          | A signal was read inside the function          | Pass it with `useUniform` and `fromTSL`.           |
+| A list of `vec3` is scrambled                    | three.js stores four numbers for each          | Use `vec4`.                                        |

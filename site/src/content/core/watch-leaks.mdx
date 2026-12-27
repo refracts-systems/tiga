@@ -1,0 +1,69 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "({ scene, … })"
+export const summary =
+  "Tells you which geometries, materials and textures left the scene without being freed."
+export const source = "packages/tiga/src/leaks.ts"
+export const next = "/core/watch-wasted-frames/"
+
+```js
+import { watchLeaks } from "solid-tiga"
+```
+
+## See it run
+
+`Leaky` builds a geometry with `new` and never disposes it. Remove the block and bring it back, a few times.
+
+<Stage
+  example="watch-leaks"
+  mark="const geometry = new BoxGeometry(2, 2, 2) // built here, never freed"
+  alt="A blue block"
+/>
+
+The material is not in the list. A tag made it, so Tiga freed it.
+
+## Options
+
+| Option   | Default           | What it is                                                                     |
+| -------- | ----------------- | ------------------------------------------------------------------------------ |
+| `scene`  | required          | The scene to watch.                                                            |
+| `grace`  | `1000`            | Milliseconds something may be out of the scene before it counts.               |
+| `memory` | none              | `() => renderer.info.memory`, to have the renderer's own counts in the report. |
+| `now`    | `performance.now` | A clock of your own, for tests.                                                |
+
+## What it returns
+
+`check()` gives a report, and `stop()` ends it.
+
+| In the report | What it is                                                        |
+| ------------- | ----------------------------------------------------------------- |
+| `leaks`       | What was found since the last `check()`. Each leak is named once. |
+| `reachable`   | How many geometries, materials and textures the scene uses now.   |
+| `memory`      | The counts at the start and now, when you gave `memory`.          |
+
+| In a leak   | What it is                                                |
+| ----------- | --------------------------------------------------------- |
+| `kind`      | `"geometry"`, `"material"` or `"texture"`.                |
+| `type`      | The class, and the name when it has one.                  |
+| `heldBy`    | The last tag that used it: `<mesh> geometry in <Leaky>`.  |
+| `primitive` | It came in through `<primitive>`, so it is yours to free. |
+| `collected` | JavaScript already forgot it. The GPU has not.            |
+
+## In a test
+
+```js
+const watcher = watchLeaks({ scene: t.scene, grace: 0 })
+setOpen(false)
+flush()
+await Promise.resolve()
+expect(watcher.check().leaks).toEqual([])
+```
+
+Keep it out of your production build: `if (import.meta.env.DEV)`.
+
+## When it goes wrong
+
+| What you see                           | Why                                    | Fix                                                |
+| -------------------------------------- | -------------------------------------- | -------------------------------------------------- |
+| It reports a thing you keep on purpose | You hold it to use it again            | Call `markRetained(value)` once, when you make it. |
+| It finds nothing                       | `check()` came before `grace` was over | Wait longer, or set a smaller `grace`.             |

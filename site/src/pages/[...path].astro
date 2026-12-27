@@ -1,113 +1,67 @@
 ---
 import Layout from "../Layout.astro"
 import Icon from "../Icon.astro"
-import { pages,release } from "../library.mjs"
-import { lessons } from "../lessons.mjs"
-import { readFileSync } from "node:fs"
+import Picker from "../Picker.astro"
+import Index from "../Index.astro"
+import Gallery from "../Gallery.astro"
+import { columns, pages, release } from "../library.mjs"
 // oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the article styles.
 import "../docs.css"
 
-export function getStaticPaths(){
-  return pages.map(page=>({params:{path:page.href.slice(1,-1)},props:{page}}))
+export function getStaticPaths() {
+  return pages.map((page) => ({ params: { path: page.href.slice(1, -1) }, props: { page } }))
 }
-const {page}=Astro.props
-const lesson=lessons[page.href]
-const next=pages.find(p=>p.href===lesson?.next)
-const slug=(name)=>name.toLowerCase().replaceAll(" ","-")
-const demos=page.href==="/demos/"
-const links=demos ? pages.filter(p=>lessons[p.href] && p.href!=="/learn/").toReversed() : pages.filter(p=>p.group==="Reference" && lessons[p.href])
-const files=page.href==="/demos/winter/" ? ["src/winter.jsx","src/camera.mjs","src/film.mjs","src/weather.mjs","src/snow.mjs","src/snow.worker.mjs","src/surface.mjs","scene/winter.mjs","scene/materials.html","scene/needles.mjs","scene/alpine.mjs","scene/alpine-map.mjs","scene/ridge-review.mjs","scene/snow-light.mjs","scene/pine-review.mjs","scene/pack.mjs"] : ["src/particles.jsx"]
-const demo=lesson?.experiment
-const control={
-  first:"Move",signals:"Apply again",frames:"Run",compute:"Start",disposal:"Remove slab"
+const { page } = Astro.props
+// The text of a page is a file in src/content. A tab's first page lists the others.
+const written = import.meta.glob("../content/**/*.{md,mdx}", { eager: true })
+function textOf({ href }) {
+  const at = `../content${href.slice(0, -1)}.md`
+  const doc = written[at + "x"] ?? written[at]
+  return doc && { ...doc.frontmatter, ...doc, file: at.slice(3) + (written[at] ? "" : "x") }
 }
+const doc = textOf(page)
+const summaryOf = (p) => p.summary ?? textOf(p)?.summary
+const next = pages.find((p) => p.href === doc?.next)
+const beside = pages.filter((p) => p.tab === page.tab)
+const previous = beside[beside.indexOf(page) - 1]
+const repo = "https://github.com/refracts-systems/tiga"
+const gallery = page.href === "/demos/"
 ---
-<Layout title={page.title}>
- <div class="wrap reading">
-  <div class="crumbs">
-    <details>
-      <summary>{page.group} <span>/</span> {page.title} <Icon name="caret-down" size={16}/></summary>
-      <div>{pages.map(p=><a href={p.href}>{p.title}</a>)}</div>
-    </details>
-    <a href="/learn/upgrading/">v{release}</a>
-  </div>
-  <h1>{page.title} {lesson?.signature && <small>{lesson.signature}</small>}</h1>
-  <p class="lead">{lesson?.summary ?? (demos?"Start with a scene and follow it back to the code.":"Explore the core renderer and its shader APIs.")}</p>
-  {!lesson && <div class="directory">
-    {links.map(p=><a href={p.href}>
-      <h2>{p.title}</h2><span>{lessons[p.href].summary}</span><Icon name="arrow-right" size={25}/>
-    </a>)}
-    {!demos && <a href={`https://github.com/refracts-systems/tiga/tree/v${release}/packages`}><h2>All packages</h2><span>Browse the full package documentation at this release on GitHub.</span><Icon name="arrow-up-right"/></a>}
-  </div>}
-  {lesson && <div class="article-grid">
-    <article>
-    {demo && <section id="example">
-      <div class="explain"><h2>{demo==="moves"?"One stroke, four frames":"Try it"}</h2><p>{lesson.hint}</p></div>
-      {demo==="moves" ? <div class="moves">
-        <div class="modes">{[["old","0.2 · Every move"],["last","0.3 · Last point"],["all","0.3 · All points"]].map(([mode,name])=><button data-read={mode} aria-pressed={String(mode==="last")}>{name}</button>)}</div>
-        <svg viewBox="0 0 660 145" role="img" aria-label="Original dashed stroke and saved points">
-          <polyline id="original"/><polyline id="stroke"/>
-        </svg>
-        <pre><code id="handler"></code></pre>
-        <output id="summary" aria-live="polite"></output>
-      </div> :
-      <div class="lab" data-demo={demo}>
-        <div class="example-code">
-          <div class="tools">
-            {["signals","uniform"].includes(demo) && <label>{demo==="uniform"?"heat":"lift"} <output id="current">{demo==="uniform"?"0.50":"0.75"}</output><input aria-label={demo==="uniform"?"Heat":"Lift"} type="range" min="0" max={demo==="uniform"?1:1.5} step={demo==="uniform"?.01:.05} value={demo==="uniform"?.5:.75}/></label>}
-            {control[demo] && <button id="trigger">{control[demo]}</button>}
-          </div>
-          <pre><code>{{
-            first:`<mesh position={[x(), 0, 0]}>
-  <boxGeometry />
-</mesh>`,
-            disposal:`<Show when={visible()}>
-  <Slab />
-</Show>`,
-            signals:`<Slab position={[-1.6, 0, 0]} />
-<Slab position={[0, 0, 0]} />\n`,
-            uniform:`const level = useUniform(heat)\n`,
-            frames:`useFrame(({ delta }) => {
-  setLift(y => Math.min(1.5, y + delta))
-}, { running })`,
-            compute:`const positions =
-  useStorage(20_000, "vec3")`
-          }[demo]}{demo==="signals" && <mark>{'<Slab position={[1.6, lift(), 0]} />'}</mark>}{demo==="uniform" && <mark>mix(cold, hot, level)</mark>}</code></pre>
-        </div>
-        <div id="viewport"></div>
-        {["signals","uniform"].includes(demo) && <svg class="wire" aria-hidden="true"><path/><circle r="4"/></svg>}
-        <div class="readouts"><span id="backend">Starting renderer</span><span id="status"></span><span id="frames"></span></div>
-      </div>}
-    </section>}
-    {page.href==="/demos/winter/" && <div class="poster" id="example">
-      <a href="/"><img src="/winter.webp" alt="Snowy firs and a lit mountain cabin"/><span>Open winter scene <Icon name="arrow-right"/></span></a>
-      <a href="/winter.glb" download>Download glTF (.glb) <Icon name="download-simple"/></a>
+<Layout title={page.title} summary={summaryOf(page)} tab={page.tab} quiet={page.tab === "demos" && !gallery}>
+  <div class="wrap reading">
+    <div class="crumbs">
+      <Picker page={page} />
+      <a href="/learn/upgrading/">v{release}</a>
+    </div>
+    <h1>{page.title} {doc?.signature && <small>{doc.signature}</small>}</h1>
+    <p class="lead">{summaryOf(page)}</p>
+    {gallery && <Gallery />}
+    {!doc && !gallery && <div class="directory">
+      {columns(page.tab).map(([group, links]) => <section>
+        <h2>{group}</h2>
+        <ul>
+          {links.map((p) => <li><a href={p.href}><b>{p.title}</b><span>{summaryOf(p)}</span></a></li>)}
+        </ul>
+      </section>)}
     </div>}
-    {lesson.sections.map(([title,body,code])=><section id={slug(title)} class="explain">
-      <h2>{title}</h2>
-      <div>
-        <p>{body}</p>
-        {code && <div class="snippet"><pre><code>{code}</code></pre><button data-copy>Copy</button></div>}
-      </div>
-    </section>)}
-    {["/demos/winter/","/reference/compute/"].includes(page.href) && <section id="source">
-      <h2>Scene source</h2>
-      {files.map(name=><details>
-        <summary>{name}<Icon name="caret-down" size={16}/></summary>
-        <div class="snippet"><pre><code>{readFileSync(name,"utf8")}</code></pre><button data-copy>Copy</button></div>
-      </details>)}
-    </section>}
-    {next && <a class="next" href={next.href}>Next · {next.title} <Icon name="arrow-right"/></a>}
-    </article>
-    <aside aria-label="On this page">
-      <a href="#example" aria-current="location">{demo?"Try it":"Scene"}</a>
-      {lesson.sections.map(([title])=><a href={"#"+slug(title)}>{title}</a>)}
-      {(demo==="compute" || page.href==="/demos/winter/") && <a href="#source">Scene source</a>}
-    </aside>
-  </div>}
- </div>
- <script>
+    {doc && <div class:list={["doc", { "article-grid": !doc.wide }]}>
+      <article class="prose">
+        <doc.Content />
+        <div class="page-links">
+          {previous && <a href={previous.href}>Previous: {previous.title}</a>}
+          {doc.source && <a href={`${repo}/blob/v${release}/${doc.source}`}>Source <Icon name="arrow-up-right" size={14} /></a>}
+          <a href={`${repo}/edit/main/${doc.edit ?? `site/src/${doc.file}`}`}>Edit this page <Icon name="arrow-up-right" size={14} /></a>
+        </div>
+        {next && <a class="next" href={next.href}>Next · {next.title} <Icon name="arrow-right" /></a>}
+      </article>
+      {!doc.wide && <aside aria-label="On this page">
+        {doc.getHeadings().filter((h) => h.depth === 2).map((h) => <a href={"#" + h.slug}>{h.text}</a>)}
+      </aside>}
+    </div>}
+    {doc && page.tab !== "demos" && <Index page={page} />}
+  </div>
+  <script>
     import { mountDocs } from "../docs.mjs"
     mountDocs()
- </script>
+  </script>
 </Layout>

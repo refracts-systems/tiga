@@ -1,0 +1,60 @@
+import TagBox from "../../TagBox.astro"
+
+export const signature = "(options?)"
+export const summary = "The Vite plugin. It lets page tags and scene tags live in one file."
+export const source = "packages/vite/src/index.ts"
+export const next = "/vite/tiga-solid-options/"
+
+```js
+import { tiga } from "@solid-tiga/vite"
+```
+
+## Use it
+
+```js
+// vite.config.js
+import { tiga } from "@solid-tiga/vite"
+import { defineConfig } from "vite"
+
+export default defineConfig({ plugins: [tiga()] })
+```
+
+Do not add `@solidjs/vite-plugin` beside it. `tiga()` brings it along.
+
+## What it does with a tag
+
+| You write                    | It becomes                                            |
+| ---------------------------- | ----------------------------------------------------- |
+| `<div>`, `<button>`, `<svg>` | An element of the page.                               |
+| `<mesh>`, `<boxGeometry>`    | A three.js object.                                    |
+| `<Canvas>`, `<Scene>`        | Your component, as always.                            |
+| `<T is={TorusGeometry}>`     | A tag of its own, so each prop is updated separately. |
+
+<TagBox />
+
+A component is the bridge. A `<div>` directly inside a `<mesh>` is an error when you build.
+
+## Options
+
+| Option     | Default | What it does                                                                                             |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `tigaTags` | `[]`    | Names that HTML or SVG has too, and that you want from three.js: `audio`, `line`, `path`, `source`.      |
+| `domTags`  | `[]`    | Your custom elements: `["my-widget"]`.                                                                   |
+| `editor`   | `false` | Lets [`<Editor>`](/editor/editor/) write to your files. Dev server only.                                 |
+| `mcp`      | `false` | Lets a [coding agent](/learn/coding-agents/) look at the scene. Dev server only.                         |
+| `devtools` | auto    | Shows Solid's devtools when `@solidjs/start-devtools` is installed. `false` never does. Dev server only. |
+| `dom`      | `true`  | `false` sends every tag to Tiga, for a platform without a page.                                          |
+
+Any other option goes to `@solidjs/vite-plugin`. After a change, restart the dev server.
+
+`clashingTags` is the list of names that both worlds use. `domTagsFor(options)` lists every tag that goes
+to the page.
+
+## When it goes wrong
+
+| What you see                           | Why                                   | Fix                                                         |
+| -------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| [`TIGA_E006`](/core/errors/#tiga_e006) | `ssr` or `start` is set               | Remove it. Scenes are drawn in the browser only.            |
+| [`TIGA_E022`](/core/errors/#tiga_e022) | `devtools: true` without the package  | Install `@solidjs/start-devtools`, or leave the option out. |
+| `<line>` draws nothing                 | It became an SVG tag                  | `tigaTags: ["line"]`, or `<T is={Line}>`.                   |
+| [`TIGA_E003`](/core/errors/#tiga_e003) | A file was compiled for the page only | Keep one Solid plugin: this one.                            |

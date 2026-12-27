@@ -1,0 +1,84 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary =
+  "WebGPU where the browser has it, WebGL 2 where it does not, and a clear message where neither works."
+export const next = "/learn/tsl/"
+
+WebGPU is the new way for a page to use the graphics card. WebGL 2 is the older one, and nearly every
+browser has it. Tiga draws with WebGPU first.
+
+## See it run
+
+The line on the canvas says which one your browser uses.
+
+<Stage
+  example="webgpu-and-webgl"
+  mark="onCreated={(state) => setBackend(state.backend)}"
+  alt="A dark blue block"
+/>
+
+<Three>
+
+```js
+const renderer = new WebGPURenderer({ canvas })
+await renderer.init()
+console.log(renderer.backend.isWebGPUBackend ? "webgpu" : "webgl2")
+```
+
+three.js falls back without telling you. Tiga asks you to decide.
+
+</Three>
+
+## Let WebGL 2 step in
+
+Without `fallback`, a browser with no WebGPU gets an error. With it, the same scene draws with WebGL 2:
+
+```jsx
+<Canvas fallback="webgl2">
+```
+
+Use it on every page the public opens.
+
+## Know what needs WebGPU
+
+| What                                           | WebGPU | WebGL 2 |
+| ---------------------------------------------- | ------ | ------- |
+| Meshes, lights, shadows, textures, models      | yes    | yes     |
+| [Shaders in TSL](/learn/tsl/)                  | yes    | yes     |
+| Shaders in WGSL (`wgslFn`)                     | yes    | no      |
+| Shaders in GLSL (`glslFn`)                     | no     | yes     |
+| `ShaderMaterial` and `onBeforeCompile`         | no     | no      |
+| [Compute](/learn/compute/) and storage buffers | yes    | no      |
+
+## Ask before you use compute
+
+```jsx
+const [gpu, setGpu] = createSignal(false)
+
+<Canvas fallback="webgl2" onCreated={(state) => setGpu(state.backend === "webgpu")}>
+  <Show when={gpu()} fallback={<StillSnow />}>
+    <Blizzard />
+  </Show>
+</Canvas>
+```
+
+## Catch the rest
+
+A graphics driver can crash, and a browser can refuse both. `<Canvas>` throws to the nearest
+`<Errored>`, so you can show a picture:
+
+```jsx
+<Errored fallback={(error, reset) => <Picture onRetry={reset} />}>
+  <Canvas fallback="webgl2">…</Canvas>
+</Errored>
+```
+
+## When it goes wrong
+
+| What you see                           | Why                                                  | Fix                                                    |
+| -------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------ |
+| [`TIGA_E009`](/core/errors/#tiga_e009) | No WebGPU, and no `fallback`                         | Add `fallback="webgl2"`.                               |
+| [`TIGA_E010`](/core/errors/#tiga_e010) | The driver took the graphics card back               | Call `reset` in the `<Errored>` fallback.              |
+| [`TIGA_E015`](/core/errors/#tiga_e015) | The card crashed within the last hour, so Tiga waits | Read [Troubleshooting](/learn/troubleshooting/) first. |
+| [`TIGA_E024`](/core/errors/#tiga_e024) | Compute on WebGL 2                                   | Ask first, as above.                                   |

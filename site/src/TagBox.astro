@@ -1,0 +1,30 @@
+---
+// Type a tag name, and see which side `tiga()` sends it to.
+import { clashingTags, domTagsFor } from "@solid-tiga/vite"
+const dom = domTagsFor().join(" ")
+const clashing = clashingTags.join(" ")
+---
+<div class="tag-box" data-dom={dom} data-clashing={clashing}>
+  <label>Type a tag <span><input value="mesh" spellcheck="false" autocapitalize="off" autocomplete="off" /></span></label>
+  <output aria-live="polite"><code>&lt;mesh&gt;</code> goes to solid-tiga: an object in the scene.</output>
+</div>
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>(".tag-box")) {
+    const dom = box.dataset.dom!.split(" ")
+    const clashing = box.dataset.clashing!.split(" ")
+    const input = box.querySelector("input")!
+    const out = box.querySelector("output")!
+    const code = document.createElement("code")
+    input.addEventListener("input", () => {
+      const tag = input.value.replaceAll(/[^\w.-]/g, "")
+      if (!tag) return (out.textContent = "A name, such as div or mesh.")
+      code.textContent = `<${tag}>`
+      let where = "goes to solid-tiga: an object in the scene, if three.js has that class."
+      if (/^[A-Z]/.test(tag)) where = "is a component: yours, or one you import."
+      else if (clashing.includes(tag)) {
+        where = `goes to the page. For the one from three.js: tiga({ tigaTags: ["${tag}"] }).`
+      } else if (dom.includes(tag)) where = "goes to the page: an HTML or SVG element."
+      out.replaceChildren(code, ` ${where}`)
+    })
+  }
+</script>

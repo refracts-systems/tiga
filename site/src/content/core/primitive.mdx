@@ -1,0 +1,52 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "object={…}"
+export const summary = "Puts an object you already have into the scene."
+export const source = "packages/tiga/src/renderer.ts"
+export const next = "/core/plugins/"
+
+`<primitive>` is a tag, like `<mesh>`. There is nothing to import.
+
+## See it run
+
+The pine is built in plain three.js, in `pine.js`. `<primitive>` shows it and sets props on it.
+
+<Stage example="primitive" mark="object={pine}" alt="A dark green pine with a brown trunk" />
+
+## Props
+
+| Prop     | Type                          | What it does                                                           |
+| -------- | ----------------------------- | ---------------------------------------------------------------------- |
+| `object` | object, `undefined` or `null` | What to show. While it is `undefined` or `null`, nothing is shown.     |
+| `attach` | `string` or a function        | Which property of the parent it goes into. A mesh or group needs none. |
+| `ref`    | `(node) => void`              | Called with Tiga's node. `node.object` is the object you passed.       |
+| children | tags                          | Added to the object, and taken out again with the primitive.           |
+| the rest | any property                  | Set on the object: `position`, `visible`, `onClick`.                   |
+
+## You free what you made
+
+Tiga never disposes the object of a `<primitive>`: you made it, so it is yours. The example calls its
+own `dispose` in `onCleanup`. An object from [`useLoader`](/core/use-loader/) belongs to the loader's
+cache, which frees it for you.
+
+## One object, one place
+
+A three.js object has one parent. Two primitives with the same object move it, and only the last one
+shows it. For a second copy, use `object.clone()`.
+
+## Recipe
+
+Show a whole model:
+
+```jsx
+const gltf = useLoader(GLTFLoader, "/models/cabin.glb")
+return <primitive object={gltf().scene} scale={2} />
+```
+
+## When it goes wrong
+
+| What you see                           | Why                                       | Fix                                         |
+| -------------------------------------- | ----------------------------------------- | ------------------------------------------- |
+| [`TIGA_E013`](/core/errors/#tiga_e013) | `object` is a string, a number or a class | Pass an object: `new Group()`, not `Group`. |
+| It shows in one place only             | The same object is used twice             | Clone it.                                   |
+| Memory grows with each visit           | Nobody disposes the object                | Do it in `onCleanup`.                       |

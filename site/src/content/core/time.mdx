@@ -1,0 +1,58 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary =
+  "The seconds, inside a shader. The canvas draws only while something uses them."
+export const source = "packages/tiga/src/tsl/time.ts"
+export const next = "/core/extend/"
+
+```js
+import { deltaTime, time } from "solid-tiga/tsl"
+```
+
+## See it run
+
+The shader moves the flag. Take it down: nothing uses `time` any more, and the canvas rests.
+
+<Stage
+  example="time"
+  mark="const wave = sin(x.mul(2.5).sub(time.mul(4)))"
+  alt="A wooden-coloured flag in waves"
+/>
+
+## What they are
+
+| Node        | Type    | What it holds                                                                  |
+| ----------- | ------- | ------------------------------------------------------------------------------ |
+| `time`      | `float` | Seconds since the first frame of the canvas. The same as `time` in `useFrame`. |
+| `deltaTime` | `float` | Seconds since the frame before. The same as `delta` in `useFrame`.             |
+
+They are values, not functions. Import them once and use them in any canvas: each canvas has its own clock.
+
+## Not the one from three.js
+
+`three/tsl` has a `time` too. It works, but it does not ask for frames, so on a canvas that rests the
+picture stands still:
+
+```js
+import { sin, uv } from "three/tsl"
+import { time } from "solid-tiga/tsl" // this one
+```
+
+## Pause it
+
+`time` runs on. For a clock you can stop, count the seconds yourself:
+
+```jsx
+const [seconds, setSeconds] = createSignal(0)
+useFrame(({ delta }) => setSeconds((s) => s + delta), { running: () => props.playing })
+const clock = useUniform(seconds)
+```
+
+In a test, `t.advance()` moves `time` by exact steps, so every run gives the same picture.
+
+## When it goes wrong
+
+| What you see            | Why                             | Fix                                    |
+| ----------------------- | ------------------------------- | -------------------------------------- |
+| The shader stands still | `time` comes from `three/tsl`   | Import it from `solid-tiga/tsl`.       |
+| The canvas never rests  | Something on screen uses `time` | Hide it, or use a clock you can pause. |

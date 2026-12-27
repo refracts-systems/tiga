@@ -1,0 +1,68 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary = "What leaves the screen also leaves the memory of the GPU."
+export const next = "/learn/drawing-on-demand/"
+
+Shapes and textures live in the memory of the graphics card. JavaScript does not clean that memory, so
+three.js asks you to call `dispose()`. Tiga calls it for you.
+
+## See it run
+
+In **Full scene**, every block has its own geometry. Melt a few and watch the number go down.
+
+<Stage example="disposal" mark="<Show when={visible()}>" alt="A dark blue block" />
+
+<Three>
+
+```js
+scene.remove(block)
+block.geometry.dispose()
+block.material.dispose()
+```
+
+Forget it once in a list that changes, and the page grows until the browser stops it.
+
+</Three>
+
+## Know who owns what
+
+One rule: **who built it, frees it.**
+
+| You wrote                                  | Who frees it                                     |
+| ------------------------------------------ | ------------------------------------------------ |
+| `<boxGeometry />`, `<meshBasicMaterial />` | Tiga, when the tag goes.                         |
+| `useLoader(…)`, `useResource(…)`           | Tiga, when the last component that uses it goes. |
+| `<primitive object={mine} />`              | You. Tiga did not build it.                      |
+| `geometry={new BoxGeometry()}`             | You, in `onCleanup`.                             |
+
+Never call `dispose()` on something Tiga built.
+
+## Free your own things
+
+```jsx
+function Rock() {
+  const geometry = buildRock()
+  onCleanup(() => geometry.dispose())
+  return <mesh geometry={geometry} />
+}
+```
+
+## Share one thing between many
+
+A geometry or a texture that a hundred objects use should exist once. Files are shared for you:
+`useLoader` with the same address gives the same texture. For things you make yourself, build a
+[cache](/core/create-resource-cache/).
+
+## Find what you missed
+
+[`watchLeaks`](/core/watch-leaks/) lists everything that left the scene without being freed, and names
+the component that held it.
+
+## When it goes wrong
+
+| What you see                                     | Why                                        | Fix                                                    |
+| ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------ |
+| Memory grows each time you open and close a view | Something you built is never freed         | Find it with `watchLeaks`, and free it in `onCleanup`. |
+| A model is black or gone the second time         | Its shared geometry was freed with the tag | Add `dispose={null}` to the group around it.           |
+| [`TIGA_E017`](/core/errors/#tiga_e017)           | A `dispose()` of yours threw               | The message names the object. Fix that function.       |

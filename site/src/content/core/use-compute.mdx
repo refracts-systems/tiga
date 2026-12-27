@@ -1,0 +1,72 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary = "Memory on the GPU, and the programs that fill and move it."
+export const source = "packages/tiga/src/tsl/use-compute.ts"
+export const next = "/core/time/"
+
+```js
+import { useCompute, useStorage } from "solid-tiga/tsl"
+```
+
+## See it run
+
+A thousand flakes. Their places live on the GPU and never come back to JavaScript.
+
+<Stage
+  example="compute"
+  mark="useCompute(() => scatter().compute(count), { once: true })"
+  alt="Blue snowflakes, evenly spread"
+  needs="Start Full"
+  settle={6000}
+/>
+
+Both need WebGPU. New to this? [Compute](/learn/compute/) goes through it slowly.
+
+## `useStorage(count, type?)`
+
+| Name    | Type                      | What it is                                                             |
+| ------- | ------------------------- | ---------------------------------------------------------------------- |
+| `count` | a number or a typed array | How many values. A typed array also fills them: `new Float32Array(…)`. |
+| `type`  | `string`                  | `"float"` when you leave it out. See below.                            |
+
+The types are `float`, `int`, `uint`, and their vectors: `vec2` to `vec4`, `ivec2` to `ivec4`, `uvec2` to
+`uvec4`.
+
+It returns three.js's storage node. `positions.element(instanceIndex)` is the value of the current
+instance, to read and to write. The size is fixed. Tiga frees the memory when the component goes away.
+
+## `useCompute(build, options?)`
+
+`build` returns a compute node: `() => step().compute(count)`.
+
+| Option     | Default    | What it does                                                           |
+| ---------- | ---------- | ---------------------------------------------------------------------- |
+| `once`     | `false`    | Run it when the component appears, before anything is drawn, and stop. |
+| `phase`    | `"update"` | Use `"fixed"` for steps of 1/60 of a second on every screen.           |
+| `running`  | none       | Pauses it while the function returns `false`.                          |
+| `name`     | none       | A name for traces.                                                     |
+| the others |            | As in [`useFrame`](/core/use-frame/).                                  |
+
+While it runs, the canvas keeps drawing. Pause it and the canvas rests.
+
+## Pass values in with `useUniform`
+
+A signal you read inside `Fn()` is read once. A signal you read in `build`, outside `Fn()`, builds the
+program again. For a value that moves, use [`useUniform`](/core/use-uniform/):
+
+```jsx
+const wind = useUniform(() => props.wind)
+const blow = Fn(() => {
+  flakes.element(instanceIndex).x.addAssign(wind.mul(1 / 60))
+})
+useCompute(() => blow().compute(count), { phase: "fixed" })
+```
+
+## When it goes wrong
+
+| What you see                           | Why                                     | Fix                                                     |
+| -------------------------------------- | --------------------------------------- | ------------------------------------------------------- |
+| [`TIGA_E024`](/core/errors/#tiga_e024) | The canvas draws with WebGL 2           | Show something else there. The error page has the code. |
+| [`TIGA_E025`](/core/errors/#tiga_e025) | `build` returned no compute node        | End it with `.compute(count)`.                          |
+| Everything sits at one point           | Nothing filled the memory               | Add a `useCompute` with `once: true`.                   |
+| Objects vanish at some angles          | three.js does not know where they moved | Set `frustumCulled={false}` on the mesh.                |

@@ -1,0 +1,19 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/sled/"
+
+Click the lantern, and it swings.
+
+<Stage example="introduction" alt="A cabin in the snow at night, and a lantern beside it" demo />
+
+## How it works
+
+1. **One signal, many readers.** `lit` colours the window, the glass of the lantern and the light on the snow. One click writes it, and three props change.
+2. **A push that ends by itself.** `Lantern` keeps the seconds since the last push. Its `useFrame` runs while they are below 4. After that nothing in it moves.
+3. **Snow is one object.** 600 flakes are one `InstancedMesh`. A flake that reaches the ground starts at the top again.
+
+## What it uses
+
+<Uses id="lantern" />

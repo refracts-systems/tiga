@@ -4,5 +4,13 @@
   "semi": false,
   "singleQuote": false,
   "trailingComma": "all",
-  "ignorePatterns": ["pnpm-lock.yaml", "**/dist/**"]
+  "ignorePatterns": ["pnpm-lock.yaml", "**/dist/**"],
+  "overrides": [
+    {
+      "files": ["site/src/examples/**"],
+      "options": {
+        "printWidth": 72
+      }
+    }
+  ]
 }

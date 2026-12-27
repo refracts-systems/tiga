@@ -17,6 +17,10 @@ pnpm --filter @solid-tiga/site preview
 The tests check the built links, release pins, migration replay and binary glTF.
 `pnpm build:examples` also builds and tests the site.
 
+After a build, two scripts run the examples in headless Chrome, drawn on the CPU:
+`node scripts/sweep.mjs` for every page, and `node scripts/sweep-play.mjs` for the
+code editor at `/play/`. Both take `--webgl`, `--phone` and words from an address.
+
 ## Winter scene
 
 The [art direction and review prompt](scene/brief.md) describes the reference

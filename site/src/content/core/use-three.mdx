@@ -1,0 +1,83 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "()"
+export const summary = "The scene, camera, renderer and size of the canvas you are in."
+export const source = "packages/tiga/src/context.ts"
+export const next = "/core/use-loader/"
+
+```js
+import { useThree } from "solid-tiga"
+```
+
+## See it run
+
+`viewport()` says how large the view is in the units of the scene. The plane uses it to fill the canvas,
+with a small border. Make the window narrower and it follows.
+
+<Stage
+  example="use-three"
+  mark="scale={[viewport().width - 0.4, viewport().height - 0.4, 1]}"
+  alt="A pale blue plane that fills the view"
+/>
+
+## What you get
+
+| Field                 | Type                                  | What it is                                                                     |
+| --------------------- | ------------------------------------- | ------------------------------------------------------------------------------ |
+| `scene`               | `Scene`                               | The scene.                                                                     |
+| `camera`              | `Camera`                              | The camera. It can be replaced, so read it where you use it.                   |
+| `renderer`            | `WebGPURenderer` or `undefined`       | `undefined` until it has started. In `useFrame` it is always there.            |
+| `backend`             | `"webgpu"`, `"webgl2"` or `undefined` | What draws. Not a signal.                                                      |
+| `size()`              | `{ width, height, top, left }`        | The canvas, in pixels. A signal.                                               |
+| `viewport()`          | see below                             | What the camera sees, in units of the scene. A signal.                         |
+| `pointer`             | `Vector2`                             | The pointer from -1 to 1. Changed in place, so read it in `useFrame`.          |
+| `clock`               | `{ elapsedTime, delta }`              | Seconds since the first frame, and since the last one.                         |
+| `loop`                | the frame loop                        | `loop.trace(listener)` tells you why each frame was drawn.                     |
+| `invalidate(options)` | function                              | Asks for a frame. `invalidate({ source: "socket" })` gives the request a name. |
+| `setDpr(dpr)`         | function                              | Sets the pixel ratio: a number, or `[1, 2]` for a range.                       |
+
+`viewport()` has `width`, `height`, `aspect`, `factor` (pixels per unit), `distance` (from the camera
+to the origin) and `dpr`.
+
+## Where to call it
+
+In the body of a component inside `<Canvas>` or `renderTest()`. Keep the result, and use it anywhere:
+
+```jsx
+function Nudge(props) {
+  const three = useThree() // here
+  function push() {
+    props.mesh.position.x += 0.1
+    three.invalidate() // not useThree() here
+  }
+  return <Handle onClick={push} />
+}
+```
+
+## Recipes
+
+Point the camera at something:
+
+```jsx
+const { camera } = useThree()
+camera.lookAt(0, 1, 0)
+```
+
+Draw fewer pixels while a value changes fast:
+
+```jsx
+createEffect(
+  () => props.moving,
+  (moving) => {
+    three.setDpr(moving ? 1 : [1, 2])
+  },
+)
+```
+
+## When it goes wrong
+
+| What you see                                                 | Why                                        | Fix                                      |
+| ------------------------------------------------------------ | ------------------------------------------ | ---------------------------------------- |
+| [`TIGA_E011`](/core/errors/#tiga_e011)                       | Called in a handler, or outside `<Canvas>` | Call it in the component body.           |
+| `Cannot read properties of undefined (reading 'domElement')` | The renderer has not started               | Use it in `useFrame`, or in `onCreated`. |
+| A size that never changes                                    | `size()` was read once, at the top         | Read it in a prop, a memo or `useFrame`. |

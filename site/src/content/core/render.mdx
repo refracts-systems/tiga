@@ -1,0 +1,56 @@
+export const signature = "(code, root)"
+export const summary = "Draws tags into a three.js scene you made yourself, without a canvas."
+export const source = "packages/tiga/src/renderer.ts"
+export const next = "/core/create-inspector/"
+
+```js
+import { render, rootOf } from "solid-tiga"
+```
+
+## When you need it
+
+Most apps never do: [`<Canvas>`](/web/canvas/) calls it for you. Use it to add Tiga to a three.js app that
+already has its own scene, renderer and loop, or to build a scene where nothing is drawn.
+
+```jsx
+import { render, rootOf } from "solid-tiga"
+import { Scene } from "three"
+
+const scene = new Scene()
+const unmount = render(() => <Cabin lit={lit()} />, rootOf(scene))
+
+// your own loop
+renderer.setAnimationLoop(() => renderer.render(scene, camera))
+```
+
+The tags become real three.js objects in `scene`, and follow their signals. `unmount()` takes them out and
+frees them. The scene stays yours.
+
+## Parameters
+
+| Name   | Type         | What it is                                                      |
+| ------ | ------------ | --------------------------------------------------------------- |
+| `code` | `() => tags` | What to draw.                                                   |
+| `root` | a root       | `rootOf(object)` for any `Object3D`: a scene, or a group in it. |
+
+`render` returns the function that removes everything again.
+
+## What is missing without `<Canvas>`
+
+| You do not have                        | So                                                 |
+| -------------------------------------- | -------------------------------------------------- |
+| `useFrame`, `useThree`, `invalidateOn` | They throw [`TIGA_E011`](/core/errors/#tiga_e011). |
+| Pointer events                         | `onClick` is never called. Cast your own rays.     |
+| Drawing on demand                      | Your loop decides when to draw.                    |
+
+To keep all of them and only choose the canvas element and the renderer yourself, see
+[`startCanvas`](/web/start-canvas/).
+
+## When it goes wrong
+
+| What you see                           | Why                                              | Fix                                                       |
+| -------------------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| [`TIGA_E004`](/core/errors/#tiga_e004) | The root is not wrapped                          | `rootOf(scene)`, not `scene`.                             |
+| [`TIGA_E003`](/core/errors/#tiga_e003) | A DOM tag, or a file compiled without the plugin | Check [`tiga()`](/vite/tiga/) in your Vite config.        |
+| `[PRIMITIVE_IN_FORBIDDEN_SCOPE]`       | Called in `onSettled` or an effect               | Call it in the component body, or outside components.     |
+| Changes come one moment late           | Solid groups them                                | Call `flush()` from `solid-js` before you read the scene. |

@@ -1,0 +1,70 @@
+export const summary =
+  "Give a coding agent the facts about Tiga, and let it look at your running scene."
+export const next = "/learn/from-r3f/"
+
+Coding agents know three.js and React Three Fiber well, and Tiga hardly at all. They write code that looks
+right and is not. Two texts and one tool fix most of it.
+
+## Give it the text
+
+| What                                                 | For whom                                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| [llms.txt](/llms.txt)                                | Any chat. The whole API and its traps on one page.                     |
+| `node_modules/solid-tiga/skills/solid-tiga/SKILL.md` | An agent in your project. It comes with the package, for your version. |
+
+Tell your agent about the second in `AGENTS.md` or `CLAUDE.md`:
+
+```md
+Before you write a scene, read node_modules/solid-tiga/skills/solid-tiga/SKILL.md.
+```
+
+## Let it look at the scene
+
+An agent reads code, but it cannot see that the lamp is behind the wall. The dev server can answer
+questions about the page you have open, over MCP, which most agents speak.
+
+```js
+// vite.config.js
+export default defineConfig({ plugins: [tiga({ mcp: true })] })
+```
+
+Restart the dev server. It prints an address. For Claude Code:
+
+```sh
+claude mcp add --transport http tiga http://localhost:5173/__tiga/mcp
+```
+
+Keep the page open in a browser, and ask: "Why does this scene never rest?"
+
+| Tool             | What it answers                                              |
+| ---------------- | ------------------------------------------------------------ |
+| `scene_tree`     | What is in the scene, and in which component it was written. |
+| `find_objects`   | Where is the thing called "lamp"?                            |
+| `inspect_object` | The props you wrote, and the values three.js has now.        |
+| `frame_trace`    | What asked for each frame.                                   |
+| `leaks`          | What left the scene and was not freed.                       |
+| `renderer_stats` | WebGPU or WebGL 2, the size, how many triangles.             |
+| `list_pages`     | Which tabs are open.                                         |
+
+With `editor: true` as well, the answers have the file and the line.
+
+The tools only read. The address answers programs on your computer, not pages of other sites.
+
+## Mistakes to look for
+
+| It writes                                  | It should be                           |
+| ------------------------------------------ | -------------------------------------- |
+| `Canvas` from `solid-tiga`                 | `Canvas` from `@solid-tiga/web`        |
+| `useFrame((state, delta) => …)`            | `useFrame(({ delta }) => …)`           |
+| `ref={(mesh) => mesh.rotation…}`           | `ref={(node) => (mesh = node.object)}` |
+| `<Suspense>`, `onMount`, `<ErrorBoundary>` | `<Loading>`, `onSettled`, `<Errored>`  |
+| `position={x}` with `x` a signal           | `position={[x(), 0, 0]}`               |
+| `time` from `three/tsl`                    | `time` from `solid-tiga/tsl`           |
+
+## When it goes wrong
+
+| What you see                | Why                             | Fix                                           |
+| --------------------------- | ------------------------------- | --------------------------------------------- |
+| "No page is open"           | The tools ask the page          | Open the app in a browser, and leave it open. |
+| `frame_trace` shows nothing | A hidden tab draws no frames    | Bring the tab to the front.                   |
+| The agent finds no tools    | The dev server has another port | Use the address it printed.                   |

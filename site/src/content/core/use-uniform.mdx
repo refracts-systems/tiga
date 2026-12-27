@@ -1,0 +1,72 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "(source, options?)"
+export const summary = "Gives a shader a number or a colour that follows a signal."
+export const source = "packages/tiga/src/tsl/use-uniform.ts"
+export const next = "/core/use-compute/"
+
+```js
+import { useUniform } from "solid-tiga/tsl"
+```
+
+## See it run
+
+`mix` blends two colours. The slider sets how much. The shader is built once, however far you drag.
+
+<Stage
+  example="use-uniform"
+  mark="const frost = useUniform(() => props.frost)"
+  alt="A block between blue and white"
+/>
+
+New to shaders? Start with [Shaders with TSL](/learn/tsl/).
+
+## Parameters
+
+| Name     | Type       | What it is                                                                          |
+| -------- | ---------- | ----------------------------------------------------------------------------------- |
+| `source` | a function | Reads your signals and returns the value. Returning `undefined` keeps the last one. |
+| `type`   | `string`   | The second argument can be only the type: `useUniform(count, "int")`.               |
+
+| Option | What it does                                                 |
+| ------ | ------------------------------------------------------------ |
+| `type` | One of the types below. Without it, the first value decides. |
+| `name` | A name for traces, error messages and the inspector.         |
+
+## Types
+
+| Type                                                  | Values                                           | Picked for              |
+| ----------------------------------------------------- | ------------------------------------------------ | ----------------------- |
+| `float`                                               | a number                                         | a number                |
+| `color`                                               | anything three.js takes as a colour              | a string or a `Color`   |
+| `vec2`, `vec3`, `vec4`                                | an array, a vector, or one number for every axis | an array of that length |
+| `bool`                                                | `true` or `false`                                | a boolean               |
+| `mat3`, `mat4`                                        | a matrix                                         | a matrix                |
+| `int`, `uint`, `ivec2` to `ivec4`, `uvec2` to `uvec4` | whole numbers                                    | never, so name it       |
+
+The type cannot change later.
+
+## What it returns
+
+A TSL node. Use it anywhere in a shader, in `Fn()`, in compute, and in as many materials as you like.
+
+## Why not read the signal in the shader?
+
+```jsx
+// Builds a new shader for every value:
+<T is={MeshStandardNodeMaterial} colorNode={mix(cold, hot, heat())} />
+
+// Builds one shader, then changes a number in it:
+const level = useUniform(heat)
+<T is={MeshStandardNodeMaterial} colorNode={mix(cold, hot, level)} />
+```
+
+In development, Tiga warns in the console when a material gets a new node frame after frame.
+
+## When it goes wrong
+
+| What you see                           | Why                                        | Fix                                           |
+| -------------------------------------- | ------------------------------------------ | --------------------------------------------- |
+| [`TIGA_E023`](/core/errors/#tiga_e023) | A value of another type, or no first value | Pass the type: `useUniform(tint, "color")`.   |
+| [`TIGA_E008`](/core/errors/#tiga_e008) | three.js cannot use the value              | The message names the uniform and the value.  |
+| [`TIGA_E011`](/core/errors/#tiga_e011) | Called outside `<Canvas>`                  | Call it in the body of a component inside it. |

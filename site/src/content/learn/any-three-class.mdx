@@ -1,0 +1,88 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary =
+  "Tiga has eleven tags. three.js has hundreds of classes. `<T>` is the bridge."
+export const next = "/learn/thousands-of-objects/"
+
+`<mesh>` and `<boxGeometry>` are built in, because everybody needs them. For any other class, import it and
+give it to `<T>`.
+
+## See it run
+
+A shape and a material that have no tag. In **Full scene**, drag to look around the cabin.
+
+<Stage
+  example="any-three-class"
+  mark="<T is={IcosahedronGeometry} args={[1.6, 1]} />"
+  alt="A blue stone with flat faces"
+/>
+
+<Three>
+
+```js
+const geometry = new IcosahedronGeometry(1.6, 1)
+const material = new MeshPhysicalMaterial({ color: "#2387bc", clearcoat: 1 })
+const stone = new Mesh(geometry, material)
+```
+
+`args` are what goes into the brackets after `new`. The other props are properties of the object.
+
+</Three>
+
+## Three ways
+
+| You have                      | Write                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| A class                       | [`<T is={TorusGeometry} />`](/core/t/)                                 |
+| A class you use everywhere    | [`extend({ TorusGeometry })`](/core/extend/), then `<torusGeometry />` |
+| An object that already exists | [`<primitive object={model} />`](/core/primitive/)                     |
+
+Tiga makes and frees the first two. The third is yours.
+
+## Camera controls
+
+Controls such as `OrbitControls` are not part of the scene. They move the camera when you drag. Make them
+in a component of their own:
+
+```jsx
+import { onCleanup } from "solid-js"
+import { invalidateOn, useFrame, useThree } from "solid-tiga"
+import { OrbitControls } from "three/addons/controls/OrbitControls.js"
+
+function Orbit() {
+  const three = useThree()
+  const controls = new OrbitControls(three.camera)
+  invalidateOn(controls) // draw when the camera moves
+  onCleanup(() => controls.dispose())
+  useFrame(
+    () => {
+      // The canvas is there from the first frame on.
+      if (!controls.domElement) controls.connect(three.renderer.domElement)
+      controls.update()
+    },
+    { autoInvalidate: false },
+  )
+  return null
+}
+```
+
+Two lines keep the canvas quiet. [`invalidateOn`](/core/invalidate-on/) asks for a frame when the controls
+say `"change"`, and `autoInvalidate: false` stops the `useFrame` from asking for all of them.
+
+## Objects that need the picture
+
+Some addons want the renderer, the scene or the camera. [`useThree()`](/core/use-three/) has them:
+
+```jsx
+const { scene, camera } = useThree()
+```
+
+## When it goes wrong
+
+| What you see                           | Why                                            | Fix                                                 |
+| -------------------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| [`TIGA_E001`](/core/errors/#tiga_e001) | The tag is not built in                        | Use `<T is={…}>`, or `extend`.                      |
+| [`TIGA_E013`](/core/errors/#tiga_e013) | `is` is `undefined`, often a wrong import      | Check the name and where it comes from.             |
+| `reading 'domElement'` of `undefined`  | The renderer was not ready                     | Connect in `useFrame`, as above.                    |
+| The canvas never rests                 | `controls.update()` runs in a plain `useFrame` | Add `{ autoInvalidate: false }` and `invalidateOn`. |

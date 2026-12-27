@@ -20,7 +20,21 @@
   z-index: -1;
   height: var(--frame);
   margin-bottom: calc(-1 * var(--frame));
-  background: linear-gradient(#071632 0%, #194a77 34%, #71bfd7 53%, #21365e);
+  background: var(--wide-sky);
+}
+#sky,
+#weather {
+  opacity: 0;
+}
+/* An animation, since a transition could start from a style that came before this sheet. */
+#landscape.awake :is(#sky, #weather) {
+  opacity: 1;
+  animation: rise 1.6s ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+  }
 }
 #landscape:after {
   content: "";
@@ -33,7 +47,7 @@
 #model {
   background: url("/winter.webp") var(--wide-crop) no-repeat;
 }
-#model:not(.live) canvas {
+#model:not(.drawn) canvas {
   visibility: hidden;
 }
 #model.live {
@@ -182,8 +196,6 @@
   margin: 0;
 }
 .experiment pre {
-  background: #102440;
-  color: #e7f1ff;
   padding: clamp(16px, 2.2vw, 40px);
 }
 .experiment .version,
@@ -220,6 +232,9 @@
 @media (max-width: 710px), (max-aspect-ratio: 4/5) {
   .winter {
     --frame: max(650px, 100svh);
+  }
+  #landscape {
+    background: var(--tall-sky);
   }
   #model:not(.live) {
     background: url("/winter-small.webp") var(--tall-crop) no-repeat;

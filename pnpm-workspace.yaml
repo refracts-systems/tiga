@@ -9,6 +9,7 @@ packages:
 # together, so they are pinned exactly and bumped in one commit.
 catalog:
   astro: 7.5.3
+  "@astrojs/mdx": 8.2.1
   "@phosphor-icons/core": 2.1.1
   solid-tiga: 0.3.0
   "@solid-tiga/vite": 0.3.0
@@ -39,6 +40,19 @@ catalog:
   "@typegpu/color": 0.12.2
   "@typegpu/gl": 0.12.11
   unplugin-typegpu: 0.12.9
+  # The code editor of the site compiles in the browser, where these run.
+  "@solidjs/babel-plugin": 2.0.5
+  "@babel/core": 7.29.21
+  "@babel/plugin-syntax-jsx": 7.29.17
+  "@babel/plugin-transform-modules-commonjs": 7.29.17
+  codemirror: 6.0.2
+  "@codemirror/commands": 6.11.2
+  "@codemirror/lang-javascript": 6.2.5
+  "@codemirror/language": 6.13.1
+  "@codemirror/lint": 6.9.8
+  "@codemirror/state": 6.7.6
+  "@codemirror/view": 6.44.5
+  "@lezer/highlight": 1.2.5
   typescript: 7.0.2
   vite: 8.4.0
   webgpu: 0.6.2

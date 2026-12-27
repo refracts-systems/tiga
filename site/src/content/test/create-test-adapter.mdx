@@ -1,0 +1,38 @@
+export const signature = "()"
+export const summary = "A platform made of nothing but numbers, for testing code below `<Canvas>`."
+export const source = "packages/test/src/index.ts"
+export const next = "/vite/"
+
+```js
+import { createTestAdapter } from "@solid-tiga/test"
+```
+
+## When you need it
+
+To test a scene, use [`renderTest`](/test/render-test/). This one is for code that takes a platform
+adapter: a canvas of your own, or Tiga on another platform. It has no GPU.
+
+```js
+const adapter = createTestAdapter()
+const seen = []
+adapter.onPointer((event) => seen.push(event.type))
+adapter.requestFrame((time) => seen.push(time))
+
+adapter.pointer({ type: "down", x: 10, y: 20 })
+adapter.advance(1, 16)
+seen // ["down", 16]
+```
+
+## What it adds to an adapter
+
+| Member                  | What it does                                                 |
+| ----------------------- | ------------------------------------------------------------ |
+| `advance(frames, step)` | Runs the waiting frame callbacks, `step` milliseconds apart. |
+| `pointer(event)`        | Sends a pointer event. `type`, `x` and `y` are enough.       |
+| `resize()`              | Tells every listener that the size changed.                  |
+| `now`                   | The time on its clock, in milliseconds. It starts at 0.      |
+| `captured`              | The pointers that are captured now.                          |
+
+It has everything a `PlatformAdapter` has: `onPointer`, `onResize`, `requestFrame`, `capturePointer`,
+`releasePointer`. `createSurface` throws [`TIGA_E005`](/core/errors/#tiga_e005), because there is nothing
+to draw on.

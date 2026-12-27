@@ -1,0 +1,57 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "(object)"
+export const summary = "Finds the parts of a model by name."
+export const source = "packages/tiga/src/graph.ts"
+export const next = "/core/use-resource/"
+
+```js
+import { useGraph } from "solid-tiga"
+```
+
+## See it run
+
+One file, five named parts. The button picks which one is shown.
+
+<Stage
+  example="use-graph"
+  mark="const graph = useGraph(() => gltf().scene)"
+  alt="The door of a cabin"
+/>
+
+## Parameters
+
+| Name     | Type                     | What it is                                               |
+| -------- | ------------------------ | -------------------------------------------------------- |
+| `object` | an object, or a function | Where to look. Pass a function when it is still loading. |
+
+## What it returns
+
+A function that gives two lists, by name:
+
+| Field               | What it holds                                   |
+| ------------------- | ----------------------------------------------- |
+| `graph().nodes`     | Every named object: `graph().nodes.Door`.       |
+| `graph().materials` | Every named material: `graph().materials.Wood`. |
+
+The names are the ones the artist gave them in Blender, or wherever the model comes from. Two objects with
+the same name? The loader renames the second one.
+
+## Keep the parts alive
+
+The geometry belongs to the loaded file. `dispose={null}` on your mesh tells Tiga to leave it alone:
+
+```jsx
+<mesh geometry={graph().nodes.Door.geometry} dispose={null} />
+```
+
+Without it, removing one door would free the geometry that another door still uses.
+
+`buildGraph(object)` does the same once, outside a component.
+
+## When it goes wrong
+
+| What you see                                               | Why                           | Fix                                                                     |
+| ---------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- |
+| `Cannot read properties of undefined (reading 'geometry')` | No part has that name         | Print `Object.keys(graph().nodes)`.                                     |
+| A part is at the wrong place                               | Its parent's position is gone | Copy the part's `position` and `rotation` too, or show the whole model. |
