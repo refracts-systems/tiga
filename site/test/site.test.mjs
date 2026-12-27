@@ -816,6 +816,27 @@ test("a shared link shows a title, a text and a picture", async () => {
   }
 })
 
+test("the READMEs and the skill link to pages and headings of this site", () => {
+  const from = ["README.md", "packages/tiga/skills/solid-tiga/SKILL.md"].concat(
+    ["tiga", "web", "vite", "test"].map((name) => `packages/${name}/README.md`),
+  )
+  let count = 0
+  for (const file of from) {
+    const text = readFileSync("../" + file, "utf8")
+    for (const [, path, id] of text.matchAll(
+      /https:\/\/solid-tiga\.xyz(\/[^)#"\s]*)?(?:#([^)"\s]*))?/g,
+    )) {
+      count++
+      // Old addresses keep working, but only the ones `moved` knows.
+      if (!path || path === "/llms.txt" || Object.hasOwn(moved, path)) continue
+      const page = "dist" + path + "index.html"
+      assert.ok(existsSync(page), `${file} links to ${path}`)
+      if (id) assert.ok(readFileSync(page, "utf8").includes(`id="${id}"`), `${file}: ${path}#${id}`)
+    }
+  }
+  assert.ok(count > 40)
+})
+
 test("the host gets its headers, its redirects and a page for lost readers", () => {
   const redirects = readFileSync("dist/_redirects", "utf8")
   for (const [from, to] of Object.entries(moved)) {

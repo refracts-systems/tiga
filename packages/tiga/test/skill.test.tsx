@@ -40,21 +40,6 @@ describe("skills/solid-tiga", () => {
     expect(paths.filter((path) => !existsSync(root + path))).toEqual([])
   })
 
-  it("links to docs site pages that exist", () => {
-    // The package READMEs link there too. A published one can't change, so the
-    // site keeps each of these addresses: `moved` in site/src/library.mjs.
-    const readmes = ["tiga", "web", "vite", "test"].map((name) =>
-      readFileSync(`${root}packages/${name}/README.md`, "utf8"),
-    )
-    const pages = [text, ...readmes].flatMap((source) =>
-      [...source.matchAll(/https:\/\/solid-tiga\.xyz(\/[^)"\s]*)/g)].map((match) => match[1] ?? ""),
-    )
-    expect(pages.length).toBeGreaterThan(10)
-    const site = readFileSync(`${root}site/src/library.mjs`, "utf8")
-    const missing = pages.filter((page) => page !== "/llms.txt" && !site.includes(`"${page}":`))
-    expect(missing).toEqual([])
-  })
-
   it("does not send readers to repo paths, which npm users do not have", () => {
     expect(text).not.toMatch(/`(?:packages|docs)\/[\w./-]+\.(?:ts|md)`|at the repo root/)
   })

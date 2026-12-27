@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://solid-tiga.xyz/docs/vite/">Docs</a> ·
-  <a href="https://solid-tiga.xyz/docs/errors/">Errors</a> ·
+  <a href="https://solid-tiga.xyz/vite/">Docs</a> ·
+  <a href="https://solid-tiga.xyz/core/errors/">Errors</a> ·
   <a href="https://www.npmjs.com/package/solid-tiga">solid-tiga</a> ·
   <a href="https://github.com/refracts-systems/tiga/blob/main/CHANGELOG.md">Changelog</a>
 </p>
@@ -48,7 +48,7 @@ MathML tags go to `@solidjs/web`. Every other tag goes to `solid-tiga`. A compon
   back into the file. Builds are unchanged.
 - `devtools`: on the dev server, mount the solid-start-devtools dock, as SolidStart does. Unset, it
   mounts when your package.json lists `@solidjs/start-devtools`. `true` throws
-  [`TIGA_E022`](https://github.com/refracts-systems/tiga/blob/main/docs/errors.md#tiga_e022) without it, and `false` turns it off.
+  [`TIGA_E022`](https://solid-tiga.xyz/core/errors/#tiga_e022) without it, and `false` turns it off.
 - `mcp: true`: on the dev server, serve tiga-mcp at `/__tiga/mcp`, so a coding agent can read the
   scene an open page draws. See [tiga-mcp](#tiga-mcp). Builds are unchanged.
 

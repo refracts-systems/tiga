@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://solid-tiga.xyz/docs/test/">Docs</a> ·
-  <a href="https://solid-tiga.xyz/docs/errors/">Errors</a> ·
+  <a href="https://solid-tiga.xyz/test/">Docs</a> ·
+  <a href="https://solid-tiga.xyz/core/errors/">Errors</a> ·
   <a href="https://www.npmjs.com/package/solid-tiga">solid-tiga</a> ·
   <a href="https://github.com/refracts-systems/tiga/blob/main/CHANGELOG.md">Changelog</a>
 </p>
