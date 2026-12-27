@@ -123,6 +123,10 @@ function loadDawn(): Promise<Dawn> {
         Object.assign(this, init)
       }
     }
+    // three's compileAsync() waits for a frame after every 8 ms of work.
+    scope["requestAnimationFrame"] ??= (callback: (now: number) => void) =>
+      setTimeout(() => callback(performance.now()))
+    scope["cancelAnimationFrame"] ??= clearTimeout
     return { gpu: webgpu.create([]) }
   })()
   return dawn
