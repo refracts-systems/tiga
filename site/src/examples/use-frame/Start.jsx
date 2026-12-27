@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js"
 import { useFrame } from "solid-tiga"
-import { Slab } from "../../scenes/slab.jsx"
+import { Slab, Snow } from "../../scenes/slab.jsx"
 
 export default function Ride() {
   const [way, setWay] = createSignal(0)
@@ -13,5 +13,10 @@ export default function Ride() {
     { running },
   )
 
-  return <Slab position={[0, 2 * way() - 1, 0]} />
+  return (
+    <>
+      <Slab position={[0, 2 * way() - 1, 0]} />
+      <Snow />
+    </>
+  )
 }

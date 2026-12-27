@@ -5,6 +5,7 @@ export default function App(props) {
   return (
     <Canvas
       fallback="webgl2"
+      shadows
       background="#e3edf4"
       camera={{ position: [0, 0, 7], fov: 38 }}
     >
@@ -13,6 +14,7 @@ export default function App(props) {
         color="#cfe3ff"
         position={[-3, 6, 5]}
         intensity={2}
+        castShadow
       />
       {props.children}
     </Canvas>

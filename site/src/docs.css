@@ -447,7 +447,8 @@ aside a[aria-current]:before {
 }
 .stage {
   position: relative;
-  background: #e8f1f6;
+  background: white;
+  border: 1px solid #abc9d9;
 }
 .stage-bar {
   display: flex;
@@ -577,7 +578,9 @@ aside a[aria-current]:before {
   align-items: center;
   gap: 16px;
   padding: 12px;
-  background: #e8f1f6;
+  background: white;
+  border: 1px solid #abc9d9;
+  border-top: 0;
 }
 .steps-bar > span {
   flex: 1;
