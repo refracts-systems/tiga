@@ -2,9 +2,11 @@ import { createSignal, flush, Show } from "solid-js"
 import { Group, PerspectiveCamera, Scene, type Mesh } from "three"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import {
+  clearChangeBatch,
   createFrameLoop,
   createPortal,
   createTigaState,
+  observeRootFor,
   render,
   rootOf,
   useFrame,
@@ -181,6 +183,67 @@ describe("createPortal", () => {
     flush()
     await settle()
     expect(injectGroup.children.length).toBe(0)
+  })
+
+  it("asks a demand loop for a frame at each move, change and removal", async () => {
+    const scene = new Scene()
+    const loop = createFrameLoop({ mode: "demand" })
+    let asked = 0
+    const invalidate = loop.invalidate.bind(loop)
+    loop.invalidate = (...args) => {
+      asked++
+      invalidate(...args)
+    }
+    const asksFor = async (change: () => void): Promise<number> => {
+      asked = 0
+      clearChangeBatch() // as at the start of a frame
+      change()
+      flush()
+      await settle()
+      return asked
+    }
+    const tiga = createTigaState({
+      scene,
+      camera: new PerspectiveCamera(),
+      loop,
+      renderer: () => undefined,
+      dpr: 1,
+    })
+    const [target, setTarget] = createSignal(containerA)
+    const [shown, setShown] = createSignal(true)
+    const [x, setX] = createSignal(0)
+    function Host() {
+      createPortal(
+        () => (
+          <mesh position-x={x()}>
+            <boxGeometry />
+          </mesh>
+        ),
+        () => target(),
+      )
+      return null
+    }
+    const root = rootOf(scene)
+    const stop = observeRootFor(root, loop)
+    const mounted = await asksFor(() => {
+      dispose = render(
+        withTiga(tiga.state, () => (
+          <Show when={shown()}>
+            <Host />
+          </Show>
+        )),
+        root,
+      )
+    })
+    expect(mounted).toBeGreaterThan(0)
+    for (const next of [containerB, containerA, containerB, containerA]) {
+      expect(await asksFor(() => setTarget(next))).toBeGreaterThan(0)
+      expect(next.children.length).toBe(1)
+    }
+    expect(await asksFor(() => setX(2))).toBeGreaterThan(0)
+    expect(await asksFor(() => setShown(false))).toBeGreaterThan(0)
+    expect(containerA.children.length).toBe(0)
+    stop()
   })
 
   it("keeps useThree and useFrame from the enclosing canvas", async () => {

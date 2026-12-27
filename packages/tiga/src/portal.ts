@@ -2,7 +2,7 @@ import { createEffect, getOwner, runWithOwner } from "solid-js"
 import { Scene, type Object3D } from "three"
 import { useThree, withTiga, type TigaState } from "./context.ts"
 import type { TigaElement } from "./jsx.ts"
-import { render, rootOf } from "./renderer.ts"
+import { observeRootFor, render, rootOf } from "./renderer.ts"
 
 // createPortal: render Tiga JSX into another Object3D (or Scene), as in R3F.
 // Call it in a component body under <Canvas> / renderTest(); it returns null.
@@ -41,6 +41,10 @@ export function createPortal(
     () => get(),
     (target) => {
       const { scene: portalScene, injected } = resolvePortalScene(target)
+      // A root of its own, so its changes must reach the canvas's loop from here:
+      // the observer on the canvas's root doesn't hear them.
+      const root = rootOf(portalScene)
+      const unobserve = observeRootFor(root, parent.loop)
       let unmount: (() => void) | undefined
       let alive = true
       // Defer past the effect apply: render() flushes, which is a no-op (and
@@ -48,13 +52,15 @@ export function createPortal(
       queueMicrotask(() => {
         if (!alive) return
         unmount = runWithOwner(owner, () =>
-          render(withTiga(portalState(parent, portalScene), children), rootOf(portalScene)),
+          render(withTiga(portalState(parent, portalScene), children), root),
         )
       })
       return () => {
         alive = false
         unmount?.()
+        unobserve()
         if (injected) target.remove(portalScene)
+        parent.invalidate({ source: "createPortal" })
       }
     },
   )
