@@ -7,11 +7,9 @@ WebGPU first. "Tiga" is Indonesian for "three".
   <img src="docs/assets/stack.svg" width="960" alt="Left: a Solid 2 app over solid-js, split into @solidjs/web for the DOM and solid-tiga, a thin renderer of about 16 kB gzip with Canvas, for real three.js objects drawn by WebGPURenderer on WebGPU. Right: the layers planned on top: L0 renderer done, L1 runtime done, L2 devtools in 0.2, L3 node materials, L4 ecosystem, L5 editor, over web, test and NativeScript adapters." />
 </p>
 
-> **`0.2.0`** is out: the editor, devtools, tiga-mcp, and a canvas that draws only when something
-> changed. Coming from 0.1, read [From 0.1 to 0.2](docs/migrating-0.2.md).
->
-> **`0.3.0-beta.3`** is on npm's `next` tag: shaders driven by signals, and one pointer move per
-> frame. Read [From 0.2 to 0.3](docs/migrating-0.3.md).
+> **`0.3.0`** is out: shaders driven by signals (`solid-tiga/tsl`), a first frame that compiles without
+> freezing the page, and one pointer move per frame. Coming from 0.2, read
+> [From 0.2 to 0.3](docs/migrating-0.3.md).
 >
 > Agents: read [llms.txt](llms.txt) then the [skill](packages/tiga/skills/solid-tiga/SKILL.md).
 

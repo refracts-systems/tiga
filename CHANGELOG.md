@@ -2,19 +2,56 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.3.0 (2026-12-27)
 
-### Fixed
+Everything since 0.2.2, in short; the beta sections below have the details.
+Upgrading: [From 0.2 to 0.3](https://github.com/refracts-systems/tiga/blob/main/docs/migrating-0.3.md).
 
-- `args` that throw show their own error in `<Errored>`. `<T is={OrbitControls} args={[camera,
-  three.renderer.domElement]} />`, before the renderer exists, said `Cannot read properties of
-  undefined (reading 'position')`, from the class built without its arguments.
+### Breaking
+
+- In `<Canvas>`, `onPointerMove` runs once per frame with the last position, not once per move the
+  browser sends. The moves between are in `event.coalesced`.
+- On WebGPU, `useFrame` starts with the frame that shows, after the first shaders have compiled.
+
+### New
+
+- **`solid-tiga/tsl`:** `useUniform()` is a TSL uniform that follows a signal, `time` and `deltaTime`
+  keep a demand canvas drawing while a shader moves, and `useStorage()` and `useCompute()` run compute
+  shaders and free them (WebGPU only).
+- **TypeGPU:** [a recipe](https://github.com/refracts-systems/tiga/blob/main/docs/typegpu.md) for
+  shaders in TypeScript. It needs no adapter.
+- **Inspector and tiga-mcp** list a material's uniforms, and `inspector.preview()` edits the page live.
+- In development, a material that gets a new TSL node frame after frame is reported with the fix.
+
+### Faster
+
+- `<Canvas>` compiles the first frame's shaders without freezing the page (WebGPU). With eight heavy
+  materials on an NVIDIA Ampere laptop GPU, the longest freeze fell from 4.7 s to 17 ms.
+
+### Fixed since 0.2.2
+
+- A material flag, texture or TSL node that changes after the first draw is drawn.
+- `args` that read something reach the constructor, so the object is built once.
+- Errors and reports name your component inside `<For>`, `<Loading>` and the like, and tiga-mcp's
+  `find_objects` works in a scene with a texture.
+
+### Fixed since 0.3.0-beta.3
 
 - `useLoader()` frees the skeletons, shadow maps and instanced meshes of a glTF file with its last
   user. With three 0.188, each load of an animated model left its bone texture on the GPU.
+- `args` that throw show their own error in `<Errored>`. `<T is={OrbitControls} args={[camera,
+  three.renderer.domElement]} />`, before the renderer exists, said `Cannot read properties of
+  undefined (reading 'position')`, from the class built without its arguments.
 - `renderTest()` draws a light whose `intensity` or `color` changed. It went on drawing the first
   values, because three updates lights once per frame number and nothing counted frames in Node.
   `<Canvas>` was not affected.
+- three's `compileAsync()` works under `renderTest()`. In Node it threw `requestAnimationFrame is not
+  defined` once a compile took longer than 8 ms.
+
+### Checked
+
+- In Chrome on an NVIDIA GPU, and in headless Chrome on a software GPU. No other GPU, and neither
+  Safari nor Firefox, was tried for this release; please report what you see.
 
 ## 0.3.0-beta.3 (2026-12-25)
 
