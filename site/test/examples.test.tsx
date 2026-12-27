@@ -160,7 +160,7 @@ describe("every other example", () => {
     vi.stubGlobal("innerWidth", 400)
     const App = example(name)
     await show(() => <App />)
-    t.advance(3)
+    t.advance(slow.has(name) ? 120 : 3)
     const colours = new Set(await picture()).size
     expect(colours).toBeGreaterThan(oneColour.has(name) ? 0 : 1)
     for (const { kind, props } of page.controls) {
@@ -171,6 +171,9 @@ describe("every other example", () => {
     }
   })
 })
+
+// These grow from a single point.
+const slow = new Set(["typegpu/Start", "typegpu/Full"])
 
 // One colour until someone draws in it, or by design.
 const oneColour = new Set(["use-three/Start"])

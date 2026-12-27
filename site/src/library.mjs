@@ -84,7 +84,7 @@ const book = {
     Shaders: [
       ["/learn/tsl/", "Shaders with TSL", "shader colorNode positionNode uniform TIGA_E023"],
       ["/learn/compute/", "Compute", "gpu particles storage buffer simulation TIGA_E024"],
-      ["/learn/typegpu/", "TypeGPU", "typescript shader use gpu wgsl kit flock"],
+      ["/learn/typegpu/", "TypeGPU", "typescript shader use gpu wgsl kit snowflake ice compute"],
     ],
     "Going further": [
       [

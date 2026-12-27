@@ -13,7 +13,7 @@ const config: ViteUserConfig = defineConfig({
       include: [
         /typegpu\.test\.tsx$/,
         /examples[\\/]flock[\\/]src[\\/]flock\.ts$/,
-        /site[\\/]src[\\/](examples[\\/]typegpu|scenes[\\/]flock)[\\/]/,
+        /site[\\/]src[\\/](examples[\\/]typegpu[\\/]|scenes[\\/](flock[\\/]|snowflake))/,
       ],
     }),
   ],

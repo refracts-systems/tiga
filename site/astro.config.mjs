@@ -22,7 +22,9 @@ const guardedCanvas = {
 // The scene entry points run in the browser. Astro only renders the reading surface.
 // Only these files hold "use gpu" functions. typegpu() reads them before the JSX
 // is compiled.
-const shaders = typegpu({ include: [/examples[\\/]typegpu[\\/]/, /scenes[\\/]flock[\\/]/] })
+const shaders = typegpu({
+  include: [/examples[\\/]typegpu[\\/]/, /scenes[\\/](?:flock[\\/]|snowflake)/],
+})
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url))
 

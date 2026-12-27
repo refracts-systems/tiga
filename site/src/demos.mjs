@@ -101,7 +101,7 @@ export const demos = [
   {
     id: "flock",
     title: "Flock",
-    example: "typegpu",
+    example: "flock",
     group: "Shaders and GPU",
     level: "Showpiece",
     webgpu: true,

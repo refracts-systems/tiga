@@ -10,16 +10,23 @@ use the one you like to read.
 
 ## See it run
 
-The block of the TSL page, written with TypeGPU. In **Full scene**, birds avoid each other, the towers and
-the kite, which follows your pointer.
+A snowflake that nobody drew. It grows on the graphics card, from one frozen hexagon in damp air. Move the
+slider: with more water, another flake grows. In **Full scene** the ice has height and a shadow. Point
+beside an arm to blow damp air at it, or press **Thaw**, and then **Freeze**: it comes back
+as another flake.
 
 <Stage
   example="typegpu"
   mark={'"use gpu"'}
-  alt="A dark blue block with snow on its upper half"
-  needs="Full"
-  settle={6000}
+  alt="A dark blue snowflake with six arms, each with many small branches"
+  needs="Start Full"
+  settle={20000}
 />
+
+It needs WebGPU, because it uses compute shaders. A material alone, written this way, also runs on WebGL 2.
+
+Three libraries share the work. TypeGPU says how ice grows, three.js draws the hexagons, and Tiga ties both
+to your signals and frees the memory at the end.
 
 ## Set it up
 
@@ -40,57 +47,80 @@ export default defineConfig({ plugins: [typegpu(), tiga()] })
 `typegpu()` comes first. TypeGPU is not at version 1 yet, so write exact versions in `package.json`. This
 page uses `typegpu` 0.12.12 and `@typegpu/three` 0.12.2.
 
-## Cross over, and come back
+## The rules of ice
 
-| Function                 | Where it goes                                                |
-| ------------------------ | ------------------------------------------------------------ |
-| `t3.fromTSL(node, type)` | A TSL node, for use inside your function. Read it with `.$`. |
-| `t3.toTSL(fn)`           | Your function, as a TSL node for a material.                 |
+The sheet has 16,641 hexagons, and each holds some water. A hexagon with 1 or more is ice. Each step has
+two functions, and every hexagon runs both.
+
+1. **Settle.** Water that touches ice is caught. The rest floats as vapor.
+2. **Spread.** Vapor moves to its neighbours. Where water was caught, it adds up until it is ice.
+
+An arm that sticks out meets more vapor, so it grows faster. That is all it takes to get branches. The flake
+stops by itself when the air is dry. The rules come from a paper by Clifford Reiter, from 2005.
 
 ```js
-const line = t3.fromTSL(
-  useUniform(() => props.line),
-  d.f32,
-)
-const surface = t3.toTSL(() => {
+const settle = t3.toTSL(() => {
   "use gpu"
-  const snow = std.smoothstep(line.$, line.$ + 0.08, uv.$.y)
-  return d.vec4f(std.mix(ice, d.vec3f(1), snow), 1)
+  const i = d.i32(t3.instanceIndex.$)
+  let ice = water.$[i] >= 1
+  for (let n = 0; n < 6; n++) {
+    ice = ice || water.$[i + around.$[n]] >= 1
+  }
+  vapor.$[i] = std.select(water.$[i], -1, ice)
 })
 ```
 
-`"use gpu"` marks the function. It becomes shader code once, so do not read a signal or a prop in it: pass
-the value with [`useUniform`](/core/use-uniform/), as `line` is here.
+`"use gpu"` marks the function. It becomes shader code once, so do not read a signal or a prop in it.
+
+## Cross over, and come back
+
+| Function                 | Where it goes                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `t3.fromTSL(node, type)` | A TSL node, for use inside your function. Read it with `.$`.                    |
+| `t3.toTSL(fn)`           | Your function, as a TSL node: for a material, or with `.compute(count)` to run. |
+
+**Memory.** `useStorage` sets it aside, and frees it at the end. `t3.instancedArray()` does not.
+
+```js
+const cells = d.arrayOf(d.f32)
+const water = t3.fromTSL(useStorage(dampAir(props.water), "float"), cells)
+```
+
+**Steps.** [`useCompute`](/core/use-compute/) runs the function, here at the same speed on every screen.
+
+```js
+useCompute(() => settle.compute(count), { phase: "fixed" })
+useCompute(() => spread.compute(count), { phase: "fixed" })
+```
+
+**The picture.** A material reads the same memory. Nothing travels back to JavaScript.
+
+```jsx
+<T is={MeshBasicNodeMaterial} color="#0d4f7c" positionNode={hexagon} />
+```
+
+**Signals.** Pass a value that changes with [`useUniform`](/core/use-uniform/). The **Thaw** button does this,
+and no shader compiles again.
+
+```js
+const thaw = t3.fromTSL(
+  useUniform(() => (props.thaw ? 1 : 0)),
+  d.f32,
+)
+```
 
 For time, use `t3.fromTSL(time, d.f32)` with [`time`](/core/time/) from `solid-tiga/tsl`.
 
-## Compute
+## The same function in JavaScript
 
-`useStorage` and `useCompute` work as [before](/learn/compute/). They also free the memory, which
-`t3.instancedArray()` does not.
-
-```js
-const heights = t3.fromTSL(useStorage(count, "float"), d.arrayOf(d.f32))
-
-useCompute(
-  () =>
-    t3
-      .toTSL(() => {
-        "use gpu"
-        const i = t3.instanceIndex.$
-        heights.$[i] = heights.$[i] + 1 / 60
-      })
-      .compute(count),
-  { phase: "fixed" },
-)
-```
+`place` in the example says where a hexagon is. The graphics card calls it to draw, and JavaScript calls it
+to fill the first damp air. You write it once, and you can test it without a graphics card.
 
 ## Ready-made parts
 
 [TypeGPU Kit](https://docs.swmansion.com/typegpu-kit/) has a neighbour search, sorting and particles. The
-birds use the first. Open `simulation.js` and `birds.jsx` above to see how the kit writes into the memory
-that Tiga draws from. It reaches into the inside of three.js for that, which can change with a new
-version.
+birds of the [Flock demo](/demos/flock/) use the first. Its files show how the kit writes into the memory that
+Tiga draws from. It reaches into the inside of three.js for that, which can change with a new version.
 
 ## When it goes wrong
 
