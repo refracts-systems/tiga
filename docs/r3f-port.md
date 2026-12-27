@@ -116,5 +116,14 @@ function LateBall(props: { material: Material }) {
 ```
 
 Give `stand` the same kind of geometry as the object you show. An object whose material is already on
-screen needs none of this. Nothing prepares a shadow map: a light that starts to cast one compiles in
-the frame that draws it.
+screen needs none of this.
+Lights are different. One that mounts later changes the shader of every lit material, so the whole
+scene compiles again, and `compileAsync()` does not prepare shadow maps. In a city of 196 blocks, a
+second shadow light held the page for 2.8 s on an NVIDIA Ampere laptop GPU, in Tiga and in plain
+three.js. Mount the light from the start and turn it up from 0:
+
+```tsx
+<directionalLight castShadow intensity={evening() ? 2.5 : 0} />
+```
+
+Its shadow map is drawn every frame even at 0, so do this for a light you will use.

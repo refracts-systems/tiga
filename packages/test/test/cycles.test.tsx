@@ -191,3 +191,43 @@ it(
     material.dispose()
   },
 )
+
+// docs/r3f-port.md, the same section: a light that waits at intensity 0.
+it("compiles nothing when a mounted shadow light goes from 0 to bright", slow, async () => {
+  const [bright, setBright] = createSignal(0)
+  const [extra, setExtra] = createSignal(false)
+  const t = await renderTest(() => (
+    <>
+      <ambientLight intensity={0.1} />
+      <directionalLight castShadow position={[0, 0, 5]} intensity={bright()} />
+      <Show when={extra()}>
+        <directionalLight castShadow position={[2, 0, 5]} />
+      </Show>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[2, 2, 1]} />
+        <meshStandardMaterial />
+      </mesh>
+    </>
+  ))
+  t.renderer.shadowMap.enabled = true
+  await t.render()
+  const { device } = t.renderer.backend as unknown as { device: GPUDevice }
+  let held = 0
+  const create = device.createRenderPipeline.bind(device)
+  device.createRenderPipeline = (options) => {
+    held++
+    return create(options)
+  }
+  const dark = t.pixel(0.5, 0.5)[0]
+  setBright(3)
+  flush()
+  await t.render()
+  expect(t.pixel(0.5, 0.5)[0]).toBeGreaterThan(dark + 50)
+  expect(held).toBe(0)
+  // A light that mounts now changes every lit material.
+  setExtra(true)
+  flush()
+  await t.render()
+  expect(held).toBeGreaterThan(0)
+  await t.dispose()
+})
