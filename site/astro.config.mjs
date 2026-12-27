@@ -48,6 +48,9 @@ const playFrame = {
         publicDir: false,
         logLevel: "warn",
         plugins: [tiga({ devtools: false })],
+        // Solid's development build: it names the mistakes that the other one
+        // lets pass, as the reader's own dev server does.
+        resolve: { conditions: ["development", "module", "browser"] },
         build: {
           target: "es2023",
           outDir: join(fileURLToPath(dir), "play/frame"),

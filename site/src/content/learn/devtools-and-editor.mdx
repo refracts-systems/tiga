@@ -16,12 +16,27 @@ export default defineConfig({ plugins: [tiga({ editor: true })] })
 ```jsx
 import { Editor } from "@solid-tiga/web/editor"
 
-;<Canvas>
-  <Editor hot={import.meta.hot}>
-    <Scene />
-  </Editor>
-</Canvas>
+export default function App() {
+  return (
+    <Canvas>
+      <Editor hot={import.meta.hot}>
+        <Scene />
+      </Editor>
+    </Canvas>
+  )
+}
 ```
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="/editor-still.webp" />
+  <img
+    src="/editor.webp"
+    width="1080"
+    height="420"
+    loading="lazy"
+    alt="An orange block is dragged up by its arrow. Beside it, its position in the file changes from 1.2, 0, 0 to 1.2, 0.8882, 0."
+  />
+</picture>
 
 W moves, E turns, R scales, and Ctrl+Z takes it back. It changes numbers you wrote out, such as
 `position={[0, 1, 0]}`. It leaves signals alone. [Editor](/editor/editor/) has the rest.

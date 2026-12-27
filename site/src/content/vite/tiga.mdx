@@ -1,3 +1,5 @@
+import TagBox from "../../TagBox.astro"
+
 export const signature = "(options?)"
 export const summary = "The Vite plugin. It lets page tags and scene tags live in one file."
 export const source = "packages/vite/src/index.ts"
@@ -27,6 +29,8 @@ Do not add `@solidjs/vite-plugin` beside it. `tiga()` brings it along.
 | `<mesh>`, `<boxGeometry>`    | A three.js object.                                    |
 | `<Canvas>`, `<Scene>`        | Your component, as always.                            |
 | `<T is={TorusGeometry}>`     | A tag of its own, so each prop is updated separately. |
+
+<TagBox />
 
 A component is the bridge. A `<div>` directly inside a `<mesh>` is an error when you build.
 

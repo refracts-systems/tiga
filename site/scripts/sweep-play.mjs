@@ -1,7 +1,8 @@
 // oxlint-disable no-await-in-loop, no-console -- one page at a time per browser, and a report.
 // Runs the code editor at /play/ in a real browser, for every example in dist/:
 // each version has to draw, a change has to run, a typing error has to name its
-// line, and correcting it has to draw again.
+// line, and correcting it has to draw again. One example also gets mistakes that
+// show only when the code runs.
 //
 //   node scripts/sweep-play.mjs [--webgl] [--phone] [--shots=<folder>] [words]
 import { readdirSync, writeFileSync } from "node:fs"
@@ -25,6 +26,20 @@ const known =
 
 const drawing =
   "document.querySelector('.play iframe')?.contentDocument?.querySelector('.drawn canvas')"
+
+const app = (body, tag = "<Box />") => `import { createSignal } from "solid-js"
+import { useFrame } from "solid-tiga"
+import { Canvas } from "@solid-tiga/web"
+function Box() { ${body} }
+export default () => <Canvas fallback="webgl2">${tag}</Canvas>`
+const box = "<mesh><boxGeometry /><meshBasicMaterial color='red' /></mesh>"
+const mistakes = [
+  [app("return <mesh position={[nope.x, 0, 0]} />"), "nope is not defined"],
+  [app(`useFrame(() => { throw new Error("in a frame") }); return ${box}`), "in a frame"],
+  [app(`const [a, setA] = createSignal(0); setA(1); return ${box}`), "REACTIVE_WRITE_IN_OWNED"],
+  [app("", "<nothing />"), "TIGA_E001"],
+  [`import x from "lodash"\n${app("")}`, '"lodash" is not available'],
+]
 
 async function visit(chrome, example) {
   const { js, problems, send } = chrome
@@ -116,6 +131,30 @@ async function visit(chrome, example) {
   await js("document.querySelector('.play [data-reset]').click()")
   await until("the error to go", async () => (await problem()) === "")
   await settled("the first code to draw again")
+  if (example === "t") {
+    const paste = async (code) => {
+      await js("document.querySelector('.play .cm-content').focus()")
+      await press("a", 65, 2)
+      await js(`{const data = new DataTransfer(); data.setData("text/plain", ${JSON.stringify(code)});
+        document.querySelector(".play .cm-content").dispatchEvent(new ClipboardEvent("paste",
+          { clipboardData: data, bubbles: true, cancelable: true }))}`)
+    }
+    for (const [code, message] of mistakes) {
+      await paste(code)
+      await until(message, async () => (await problem()).includes(message))
+      await paste(app(`return ${box}`))
+      await until("the error to go", async () => (await problem()) === "")
+      await settled("the corrected code to draw")
+    }
+    // The last code may hold an endless loop, so a new visit waits for Run.
+    await chrome.go(`${base}/`)
+    await chrome.go(`${base}/play/${example}/`)
+    await until("the editor to wait", async () => /Press Run/.test(await status()))
+    await js("document.querySelector('.play [data-run]').click()")
+    await settled("the kept code to draw")
+    // Solid explains its own errors in the console.
+    problems.length = 0
+  }
   for (const told of problems) if (!known.test(told)) failures.push(`${example} ${told}`)
 }
 

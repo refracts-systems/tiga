@@ -1,4 +1,5 @@
 import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
 
 export const summary = "Write a tag here, and let it live there."
 export const next = "/learn/plugins/"
@@ -12,6 +13,19 @@ tags into any object you choose.
 Move the ball to the other stand. In **Full scene**, the sled takes the balloon along.
 
 <Stage example="portals" mark="createPortal(" alt="A wooden ball on the left of two blue stands" />
+
+<Three>
+
+```js
+button.addEventListener("click", () => {
+  right.add(ball) // leaves the left stand by itself
+  renderer.render(scene, camera)
+})
+```
+
+The same single object moves over. You also have to remember who removes it, and frees it, at the end.
+
+</Three>
 
 ## How it works
 

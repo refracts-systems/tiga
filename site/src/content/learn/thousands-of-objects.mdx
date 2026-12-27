@@ -1,4 +1,5 @@
 import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
 
 export const summary = "One mesh, drawn many times, each in its own place."
 export const next = "/learn/portals/"
@@ -16,6 +17,22 @@ A hundred blocks in one order. In **Full scene** there are 4,032. Move the point
   mark="args={[undefined, undefined, side * side]}"
   alt="A wave made of a hundred blue blocks"
 />
+
+<Three>
+
+```js
+const mesh = new InstancedMesh(geometry, material, count)
+scene.add(mesh)
+// and when it goes:
+scene.remove(mesh)
+mesh.dispose()
+geometry.dispose()
+material.dispose()
+```
+
+The idea is the same in both. Tiga builds it from the tags, and does the last four lines for you.
+
+</Three>
 
 ## Say how many, then where
 

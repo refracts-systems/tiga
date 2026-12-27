@@ -1,4 +1,11 @@
-import { createRenderEffect, createSignal, onCleanup, onSettled } from "solid-js"
+import {
+  Loading,
+  createComponent,
+  createRenderEffect,
+  createSignal,
+  onCleanup,
+  onSettled,
+} from "solid-js"
 import { render, withTiga, observeRootFor, rootOf } from "solid-tiga"
 import {
   Canvas,
@@ -42,7 +49,17 @@ function WebGLCanvas(props) {
   const root = rootOf(scene)
   onCleanup(observeRootFor(root, loop))
   render(
-    withTiga(tiga.state, () => props.children),
+    withTiga(tiga.state, () =>
+      // As <Canvas> does: a file that loads must not hold back the page.
+      createComponent(Loading, {
+        get fallback() {
+          return props.loading
+        },
+        get children() {
+          return props.children
+        },
+      }),
+    ),
     root,
   )
   const [failed, setFailed] = createSignal()

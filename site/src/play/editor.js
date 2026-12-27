@@ -194,7 +194,10 @@ export function mountEditor(root) {
     run()
   })
   show(location.hash.slice(1))
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (kept()) {
+    // It may hold an endless loop. Running it unasked would lock the page again.
+    status.textContent = "Your changes are still here. Press Run to start them."
+  } else if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     status.textContent = "Press Run to start. Your system asks for less motion."
   } else run()
 }

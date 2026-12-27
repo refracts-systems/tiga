@@ -1,4 +1,5 @@
 import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
 
 export const summary =
   "Move thousands of things on the graphics card, without JavaScript touching any of them."
@@ -20,6 +21,22 @@ A thousand flakes. In **Full scene** there are many more, and the wind goes arou
 />
 
 It needs WebGPU. WebGL 2 has no compute shaders.
+
+<Three>
+
+```js
+const flakes = instancedArray(count, "vec3")
+renderer.compute(scatter().compute(count))
+renderer.setAnimationLoop(() => {
+  renderer.compute(fall().compute(count))
+  renderer.render(scene, camera)
+})
+```
+
+This runs `fall` once per picture, so snow falls faster on a faster screen. It also never rests, and
+leaves the memory for you to free.
+
+</Three>
 
 ## Three parts
 
