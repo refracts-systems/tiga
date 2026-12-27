@@ -2,7 +2,9 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.3.2 (2026-12-27)
+
+One fix. Nothing to change in your app.
 
 ### Changed
 
