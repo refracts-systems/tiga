@@ -169,13 +169,21 @@ export async function renderTest(
   })
   await renderer.init()
   // three runs its own requestAnimationFrame loop from render(). Node has no
-  // rAF, and Tiga drives frames itself, so the loop gets a context that never
-  // fires. `_animation` is internal to three; pinned three version, see catalog.
+  // rAF, and Tiga drives frames itself, so the loop gets a context that hands its
+  // callback over, to run before each frame: it counts the frame number, and
+  // three updates lights only when that number moves. `_animation` is internal to three; pinned three version, see catalog.
+  let threeFrame: ((now: number) => void) | undefined
   const internals = renderer as unknown as {
     _animation: { setContext(context: unknown): void }
   }
   // oxlint-disable-next-line no-underscore-dangle
-  internals._animation.setContext({ requestAnimationFrame: () => 1, cancelAnimationFrame() {} })
+  internals._animation.setContext({
+    requestAnimationFrame(callback: (now: number) => void) {
+      threeFrame = callback
+      return 1
+    },
+    cancelAnimationFrame() {},
+  })
 
   const scene = new Scene()
   scene.background = new Color(options.background ?? 0x000000)
@@ -188,6 +196,11 @@ export async function renderTest(
   const draw = (): void => {
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
+  }
+
+  const tick = (): void => {
+    threeFrame?.(now)
+    loop.tick(now, draw)
   }
 
   const tiga = createTigaState({ scene, camera, loop, renderer: () => renderer, dpr: 1 })
@@ -251,7 +264,7 @@ export async function renderTest(
       let ran = 0
       for (let i = 0; i < count; i++) {
         if (loop.mode === "always" || loop.pending > 0) {
-          loop.tick(now, draw)
+          tick()
           ran++
         }
         now += step
@@ -261,6 +274,7 @@ export async function renderTest(
 
     async render() {
       flush()
+      threeFrame?.(now)
       draw()
       const data = await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height)
       pixels = new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
