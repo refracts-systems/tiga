@@ -6,8 +6,15 @@ import { Button, Note, Panel } from "../../scenes/controls.jsx"
 export default function App() {
   const [blocks, setBlocks] = createSignal(spots)
   const [held, setHeld] = createSignal(0)
+  const [melt, setMelt] = createSignal(false)
   const remove = (gone) =>
     setBlocks((list) => list.filter((spot) => spot !== gone))
+
+  const freeze = () => {
+    setMelt(false)
+    // New blocks, none of them half melted.
+    setBlocks(spots.map((spot) => ({ ...spot })))
+  }
 
   return (
     <>
@@ -19,16 +26,26 @@ export default function App() {
         <ambientLight intensity={1.5} />
         <directionalLight position={[-3, 6, 5]} intensity={2} />
         <For each={blocks()}>
-          {(spot) => <Block spot={spot} onGone={() => remove(spot)} />}
+          {(spot) => (
+            <Block
+              spot={spot}
+              melt={melt()}
+              onGone={() => remove(spot)}
+            />
+          )}
         </For>
         <Memory onCount={setHeld} />
       </Canvas>
       <Panel>
         <Note>
-          Click a block to melt it. The GPU holds {held()} geometries.
+          {blocks().length > 0
+            ? "Click a block to melt it."
+            : "All melted."}
+          {" Geometries on the GPU: "}
+          {held()}
         </Note>
-        <Button onClick={() => setBlocks([])}>Melt all</Button>
-        <Button onClick={() => setBlocks(spots)}>Freeze again</Button>
+        <Button onClick={() => setMelt(true)}>Melt all</Button>
+        <Button onClick={freeze}>Freeze again</Button>
       </Panel>
     </>
   )

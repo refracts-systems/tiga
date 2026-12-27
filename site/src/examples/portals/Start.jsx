@@ -26,7 +26,9 @@ function Stand(props) {
     <primitive object={props.group} position={props.position}>
       <mesh rotation={[0, 0.5, 0]}>
         <boxGeometry args={[1.4, 0.4, 1.4]} />
-        <meshStandardMaterial color="#2387bc" />
+        <meshStandardMaterial
+          color={props.lit ? "#2387bc" : "#9cc3d8"}
+        />
       </mesh>
     </primitive>
   )
@@ -40,8 +42,16 @@ export default function App() {
       <Canvas fallback="webgl2" background="#e3edf4">
         <Day />
         <group rotation={[0.35, 0, 0]}>
-          <Stand group={left} position={[-1.4, -0.5, 0]} />
-          <Stand group={right} position={[1.4, -0.5, 0]} />
+          <Stand
+            group={left}
+            lit={host() === left}
+            position={[-1.4, -0.5, 0]}
+          />
+          <Stand
+            group={right}
+            lit={host() === right}
+            position={[1.4, -0.5, 0]}
+          />
           <Ball on={host()} />
         </group>
       </Canvas>
