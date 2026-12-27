@@ -2,7 +2,7 @@
 // oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the layout styles.
 import "./site.css"
 import Icon from "./Icon.astro"
-import { release, tabName, tabs } from "./library.mjs"
+import { brand, release, tabName, tabs } from "./library.mjs"
 // `quiet`: a page that is all scene. It gets the short header, without the
 // package tabs and the search box. "/" still opens the search.
 const {title, summary="Build reactive three.js scenes with Solid 2. Explore Tiga's WebGPU renderer, shader uniforms, pointer events and frame loop.", home=false, quiet=home, tab} = Astro.props
@@ -15,7 +15,9 @@ const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title} · Tiga</title>
 <meta name="description" content={summary} />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="preload" href="/brand/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 <slot name="head" />
 </head>
@@ -23,7 +25,7 @@ const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 <a class="skip" href="#main">Skip to content</a>
 <header class:list={{quiet}}>
   <div class="wrap bar">
-    <a href="/" class="wordmark" aria-label="Tiga home"><img width="150" height="27" src={home?"/brand/lockup-on-dark.svg":"/brand/lockup-on-light.svg"} alt="solid-tiga"/></a>
+    <a href="/" class="wordmark" aria-label="Tiga home" title="Right-click for the logo and brand guide" data-brand={brand.href}><img width="150" height="27" src={home?"/brand/lockup-on-dark.svg":"/brand/lockup-on-light.svg"} alt="solid-tiga"/></a>
     <nav id="site-nav" aria-label="Main">
       {guides.map(([id,url,icon])=><a href={url} aria-current={tab===id?"true":undefined}>{!quiet && <Icon name={icon} size={19}/>}{tabName(id)}</a>)}
       {!quiet && <div class="packages" role="group" aria-label="Packages">
@@ -39,7 +41,7 @@ const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
   </div>
 </header>
 <main id="main"><slot/></main>
-<footer><div class="wrap"><a href="/">solid-tiga</a> <a href="/learn/upgrading/">v{release}</a> <a href={`https://github.com/refracts-systems/tiga/blob/v${release}/LICENSE`}>MIT License</a><a href="https://github.com/refracts-systems/tiga/issues">Report an issue <Icon name="arrow-up-right" size={15}/></a></div></footer>
+<footer><div class="wrap"><a href="/">solid-tiga</a> <a href="/learn/upgrading/">v{release}</a> <a href={`https://github.com/refracts-systems/tiga/blob/v${release}/LICENSE`}>MIT License</a> <a href={brand.href}>{brand.title}</a><a href="https://github.com/refracts-systems/tiga/issues">Report an issue <Icon name="arrow-up-right" size={15}/></a></div></footer>
 <dialog id="search-dialog" aria-label="Search documentation">
   <div class="search-row"><Icon name="magnifying-glass"/><input type="search" placeholder="Search guides, APIs and errors" aria-label="Search guides, APIs and errors" autofocus/><button data-close>Close</button></div>
   <div class="results" aria-live="polite">
@@ -79,6 +81,14 @@ const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
       results.innerHTML = "<p>The search could not load. Check your connection, and open it again.</p>"
     }
   }
+  // A right click on the logo opens the brand page. With Shift, and on a touch
+  // screen, it is the browser's own menu, which can open a link in a new tab.
+  const wordmark = document.querySelector<HTMLElement>(".wordmark")!
+  wordmark.addEventListener("contextmenu", (event) => {
+    if (event.shiftKey || (event as PointerEvent).pointerType === "touch") return
+    event.preventDefault()
+    location.assign(wordmark.dataset.brand!)
+  })
   const menu = document.querySelector(".menu")
   function toggle(expanded:boolean){
     menu?.setAttribute("aria-expanded", String(expanded))

@@ -13,7 +13,7 @@ import {
   skyStops,
   softwareRendering,
 } from "../src/camera.mjs"
-import { install, moved, pages, release } from "../src/library.mjs"
+import { brand, install, moved, pages, release } from "../src/library.mjs"
 import { demos } from "../src/demos.mjs"
 import { find } from "../src/search.mjs"
 import { errorsPage } from "../scripts/make-errors.mjs"
@@ -644,7 +644,7 @@ test("the page paints the same sky as the canvas before any script runs", () => 
 })
 
 test("the built guides, article anchors and local assets resolve", () => {
-  for (const href of ["/", ...pages.map((p) => p.href)]) {
+  for (const href of ["/", brand.href, ...pages.map((p) => p.href)]) {
     const html = readFileSync("dist" + href + "index.html", "utf8")
     for (const [, target] of html.matchAll(/(?:href|src)="([/#][^"]*)"/g)) {
       if (target.startsWith("#")) {
@@ -765,6 +765,7 @@ test("the search finds pages, error codes and symptoms", () => {
   assert.equal(first("tiga_e009"), "/core/errors/#tiga_e009")
   assert.equal(first("orbit controls"), "/learn/any-three-class/")
   assert.equal(first("flock"), "/demos/flock/")
+  assert.equal(first("logo"), "/brand/")
   assert.ok(find(entries, "ERESOLVE").length > 0)
   assert.ok(find(entries, "black").some((entry) => entry.kind === "symptom"))
   assert.deepEqual(find(entries, "xyzzy"), [])

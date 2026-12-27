@@ -1,0 +1,207 @@
+.sheet {
+  margin-top: 40px;
+}
+.sheet section {
+  display: grid;
+  grid-template-columns: 27% minmax(0, 1fr);
+  gap: 4%;
+  padding: 44px 0;
+  border-top: 1px solid var(--edge);
+}
+.sheet h2 + p {
+  margin-top: 14px;
+  color: #385976;
+}
+.sheet h2 + p a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.sheet ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet :is(.logos, .wrong, .type) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 34px 24px;
+}
+.sheet li > p {
+  margin-top: 12px;
+}
+.sheet b {
+  font-weight: 620;
+}
+.sheet .ground {
+  display: grid;
+  place-items: center;
+  height: 210px;
+  padding: 0 9%;
+  background: var(--snow);
+  border: 1px solid var(--edge);
+  overflow: hidden;
+}
+.sheet .ground:is(.dark, .on-ink) {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.ground img {
+  width: min(100%, 330px);
+  height: auto;
+}
+.ground .mark {
+  width: 124px;
+}
+.get {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.sheet :is(.get > *, .type a, .words button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 560;
+}
+.sheet :is(.get > *, .type a, .words button):hover {
+  background: var(--blue);
+  color: white;
+}
+.space {
+  display: grid;
+  gap: 34px;
+}
+/* The border is as wide as the first slab: 73.33 of the 1110.7 units of the logo. */
+.room {
+  --logo: min(480px, 62vw);
+  width: fit-content;
+  padding: calc(var(--logo) * 0.066);
+  border: 1px dashed var(--blue);
+  background: #d9ecf7;
+}
+.room img {
+  display: block;
+  width: var(--logo);
+  height: auto;
+  background: white;
+}
+.sizes {
+  display: flex;
+  align-items: end;
+  gap: 44px;
+}
+.sizes figure {
+  margin: 0;
+}
+.sizes img {
+  height: auto;
+}
+.sizes figcaption {
+  margin-top: 10px;
+  font: 14px var(--mono);
+}
+.wrong p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.wrong .ground {
+  height: 150px;
+}
+.wrong .stretch img {
+  transform: scale(1, 2);
+}
+.wrong .tilt img {
+  transform: rotate(-14deg);
+}
+.wrong .tint img {
+  filter: hue-rotate(150deg) saturate(1.4);
+}
+.colours {
+  border-top: 1px solid var(--edge);
+}
+.colours li {
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+.colours li > p {
+  margin: 0;
+}
+.colours button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  align-content: center;
+  height: 100%;
+  min-height: 76px;
+  padding: 0 20px;
+  background: var(--it);
+}
+.colours li:nth-child(-n + 2) button {
+  color: white;
+}
+.colours li:nth-child(4) button {
+  outline: 1px solid var(--edge);
+  outline-offset: -1px;
+}
+.colours button:is(:hover, :focus-visible) b {
+  text-decoration: underline;
+}
+.colours button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  z-index: 1;
+}
+.colours code {
+  font: 15px var(--mono);
+}
+.type .sample {
+  margin: 0;
+  font-size: clamp(24px, 2.4vw, 38px);
+  font-weight: 640;
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+}
+.type .sample.mono {
+  font: 500 clamp(17px, 1.6vw, 24px) / 2 var(--mono);
+  letter-spacing: 0;
+}
+.type a {
+  margin-top: 14px;
+}
+.names li + li {
+  margin-top: 12px;
+}
+.names li {
+  line-height: 1.6;
+}
+.names code {
+  font: 0.94em var(--mono);
+}
+.words > p {
+  max-width: 62ch;
+  font-size: 19px;
+}
+.words button {
+  margin-top: 18px;
+}
+@media (max-width: 760px) {
+  .sheet section,
+  .sheet :is(.logos, .wrong, .type) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .sheet .ground {
+    height: 170px;
+  }
+}

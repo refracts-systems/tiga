@@ -1,0 +1,136 @@
+---
+import { readFileSync } from "node:fs"
+import { brand } from "../library.mjs"
+import Layout from "../Layout.astro"
+import Icon from "../Icon.astro"
+// oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the article styles.
+import "../docs.css"
+// oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the page styles.
+import "../brand.css"
+
+const svg = (file) => readFileSync(`public/brand/${file}.svg`, "utf8").trim()
+const logos = [
+  { file: "lockup-on-light", name: "Logo", ground: "On snow and white" },
+  { file: "lockup-on-dark", name: "Logo", ground: "On ink and blue" },
+  { file: "mark-on-light", name: "Mark", ground: "On snow and white" },
+  { file: "mark-on-dark", name: "Mark", ground: "On ink and blue" },
+]
+const wrong = [
+  ["stretch", "lockup-on-light", "Do not stretch it."],
+  ["tilt", "lockup-on-light", "Do not tilt it."],
+  ["tint", "lockup-on-light", "Do not change its colours."],
+  ["on-ink", "lockup-on-light", "Do not put the dark one on a dark ground."],
+]
+const colours = [
+  ["Ink", "#062a43", "Text, and dark grounds"],
+  ["Blue", "#0d4f7c", "The logo, buttons and links"],
+  ["Ice", "#74bfe8", "The lit side of a block. On dark grounds, also text"],
+  ["Snow", "#f4f9fc", "Light grounds, and text on dark ones"],
+  ["Lamp", "#ffb45c", "One thing in a picture: the one that moves. Never text on a light ground"],
+]
+const about =
+  "Tiga is an open-source three.js renderer for Solid 2. You write a scene as JSX, and a signal changes the one property that reads it. It draws with WebGPU first."
+---
+<Layout title={brand.title} summary={brand.summary}>
+  <div class="wrap reading brand">
+    <h1>{brand.title}</h1>
+    <p class="lead">{brand.summary}</p>
+    <div class="sheet">
+      <section>
+        <div>
+          <h2 id="logo">Logo</h2>
+          <p>Three slabs of ice, the last one turned over. Use the logo to point to Tiga, in a talk, an article or a list of tools. Do not use it as the logo of your own project, or in a way that says we made it.</p>
+        </div>
+        <ul class="logos">
+          {logos.map(({ file, name, ground }) => <li>
+            <div class:list={["ground", { dark: file.endsWith("dark") }]}><img src={`/brand/${file}.svg`} alt={`The ${name.toLowerCase()} of solid-tiga`} class:list={[name.toLowerCase()]} /></div>
+            <p><b>{name}</b> {ground}</p>
+            <div class="get">
+              <a href={`/brand/${file}.svg`} download={`solid-tiga-${file}.svg`}>SVG <Icon name="download-simple" size={16} /></a>
+              <a href={`/brand/${file}.png`} download={`solid-tiga-${file}.png`}>PNG <Icon name="download-simple" size={16} /></a>
+              <button data-copy={svg(file)}>Copy SVG</button>
+            </div>
+          </li>)}
+        </ul>
+      </section>
+      <section>
+        <div>
+          <h2 id="space">Space and size</h2>
+          <p>Leave room on every side, as wide as the first slab. Show the logo at least 96 pixels wide. Where there is less room, use the mark, down to 24 pixels. Smaller than that, use the <a href="/brand/mark-small.svg" download="solid-tiga-mark-small.svg">small mark</a>, which has fewer lines.</p>
+        </div>
+        <div class="space">
+          <div class="room"><img src="/brand/lockup-on-light.svg" alt="The logo, with an empty border as wide as its first slab" /></div>
+          <div class="sizes">
+            <figure><img src="/brand/lockup-on-light.svg" width="96" alt="" /><figcaption>96 px</figcaption></figure>
+            <figure><img src="/brand/mark-on-light.svg" width="24" alt="" /><figcaption>24 px</figcaption></figure>
+            <figure><img src="/brand/mark-small.svg" width="16" alt="" /><figcaption>16 px</figcaption></figure>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2 id="wrong">What not to do</h2>
+        <ul class="wrong">
+          {wrong.map(([how, file, why]) => <li>
+            <div class:list={["ground", how]}><img src={`/brand/${file}.svg`} alt="" /></div>
+            <p><Icon name="x" weight="bold" size={15} /> {why}</p>
+          </li>)}
+        </ul>
+      </section>
+      <section>
+        <div>
+          <h2 id="colours">Colours</h2>
+          <p>Press one to copy it. A picture uses the blues, and at most one lamp.</p>
+        </div>
+        <ul class="colours">
+          {colours.map(([name, hex, use]) => <li>
+            <button data-copy={hex} style={`--it:${hex}`} aria-label={`Copy ${name}, ${hex}`}><b>{name}</b><code>{hex}</code></button>
+            <p>{use}</p>
+          </li>)}
+        </ul>
+      </section>
+      <section>
+        <div>
+          <h2 id="type">Type</h2>
+          <p>Both are free to use, under the <a href="/brand/OFL.txt">Open Font License</a>.</p>
+        </div>
+        <ul class="type">
+          <li><p class="sample">three.js for Solid 2</p><p><b>Geist</b> Headings and text</p><a href="/brand/Geist-Variable.woff2" download>WOFF2 <Icon name="download-simple" size={16} /></a></li>
+          <li><p class="sample mono">&lt;mesh position=&#123;x()&#125; /&gt;</p><p><b>Geist Mono</b> Code and package names</p><a href="/brand/GeistMono-Variable.woff2" download>WOFF2 <Icon name="download-simple" size={16} /></a></li>
+        </ul>
+      </section>
+      <section>
+        <h2 id="name">Name</h2>
+        <ul class="names">
+          <li><b>Tiga</b> in a sentence. It is Indonesian for “three”.</li>
+          <li><code>solid-tiga</code> for the package, in lower case, also at the start of a sentence.</li>
+          <li><b>Solid 2</b> and <b>three.js</b> for the two it brings together. Tiga does not run on Solid 1.</li>
+        </ul>
+      </section>
+      <section>
+        <div>
+          <h2 id="words">In a few words</h2>
+          <p>For an article, a list or a talk.</p>
+        </div>
+        <div class="words">
+          <p>{about}</p>
+          <button data-copy={about}>Copy text</button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script>
+    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+      const label = button.querySelector("code") ?? button
+      const text = label.textContent
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(button.dataset.copy!)
+          label.textContent = "Copied"
+        } catch {
+          label.textContent = "Not copied"
+        }
+        setTimeout(() => (label.textContent = text), 1900)
+      })
+    }
+  </script>
+</Layout>
