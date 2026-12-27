@@ -28,7 +28,7 @@ arrays / preload), pointer event names, and `<Canvas>` option names.
 | `createPortal(<mesh />, group)` (returns an element)                                                         | `createPortal(() => <mesh />, group)` in the component body (returns `null`)                                                                |
 | `onPointerMove` for every move the browser sends                                                             | once per frame with the last position; the moves between are in `event.coalesced`                                                           |
 | `<Canvas shadows>`                                                                                           | the same name; WebGPU has no `"soft"` (PCF). Under `renderTest()`, set `t.renderer.shadowMap.enabled = true` yourself                       |
-| OrbitControls as a drei component                                                                            | `<T is={OrbitControls} args={[camera, element]} />`, or `extend({ OrbitControls })` then `<orbitControls args={[camera, element]} />`       |
+| OrbitControls as a drei component                                                                            | `<T is={OrbitControls} args={[camera]} />`, connected to the canvas on the first frame: see [OrbitControls](#orbitcontrols)                 |
 | DOM / `<Html>` inside the canvas tree                                                                        | compile error — put DOM next to `<Canvas>`                                                                                                  |
 
 Solid 2 rules that are not R3F API renames but break a port: write signals in handlers /
@@ -55,3 +55,75 @@ Event handlers that turn an object directly (`event.object.rotation.y += 0.5`) n
 a handler that ran asks for a frame. To see what asked for each frame, or what keeps a canvas
 awake, call tiga-mcp's `frame_trace`. Give your own calls a name, `invalidate({ source: "orbit" })`,
 so the trace can tell them apart.
+
+## OrbitControls
+
+`useThree().renderer` is undefined until WebGPU has started, which is after your components mount. So
+`args={[three.camera, three.renderer.domElement]}`, the R3F habit, throws
+`Cannot read properties of undefined (reading 'domElement')`. Build the controls with the camera, and
+connect them on the first frame:
+
+```tsx
+function Orbit() {
+  const three = useThree()
+  let controls: OrbitControls | undefined
+  useFrame(
+    () => {
+      const element = three.renderer?.domElement
+      if (controls && element && !controls.domElement) controls.connect(element)
+      controls?.update()
+    },
+    { autoInvalidate: false },
+  )
+  return (
+    <T
+      is={OrbitControls}
+      args={[three.camera]}
+      ref={(node) => {
+        controls = node.object
+        invalidateOn(controls)
+      }}
+    />
+  )
+}
+```
+
+## Adding an object without a freeze
+
+`<Canvas>` compiles the shaders of the first frame off the main thread. An object added later compiles
+when it is first drawn, as in plain three.js, and a heavy new material can hold that frame. Compile it
+first, and show the object when it is ready (WebGPU):
+
+```tsx
+function LateBall(props: { material: Material }) {
+  const three = useThree()
+  const ready = createMemo(async () => {
+    const stand = new Mesh(new SphereGeometry(), props.material)
+    await three.renderer!.compileAsync(stand, three.camera, three.scene)
+    stand.geometry.dispose()
+    return true
+  })
+  return (
+    <Loading>
+      <Show when={ready()}>
+        <mesh material={props.material}>
+          <sphereGeometry />
+        </mesh>
+      </Show>
+    </Loading>
+  )
+}
+```
+
+Give `stand` the same kind of geometry as the object you show. An object whose material is already on
+screen needs none of this.
+Lights are different. One that mounts later changes the shader of every lit material, so the whole
+scene compiles again, and `compileAsync()` does not prepare shadow maps. In a city of 196 blocks, a
+second shadow light held the page for 2.8 s on an NVIDIA Ampere laptop GPU, in Tiga and in plain
+three.js. Mount the light from the start and turn it up from 0:
+
+```tsx
+<directionalLight castShadow intensity={evening() ? 2.5 : 0} />
+```
+
+Its shadow map is drawn every frame even at 0, so do this for a light you will use.

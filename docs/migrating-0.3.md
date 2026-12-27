@@ -11,7 +11,7 @@ npm install solid-tiga@next @solid-tiga/web@next @solid-tiga/vite@next @solid-ti
 A package that was a dev dependency stays one.
 
 One thing you may have to change: how often `onPointerMove` runs. Scenes without that handler need
-nothing. If you write TSL shaders, 0.3 also replaces some code you wrote by hand: see
+nothing, unless a `useFrame` has to run before the scene shows. If you write TSL shaders, 0.3 also replaces some code you wrote by hand: see
 [the end of this page](#shaders-optional).
 
 ## `onPointerMove` runs once per frame
@@ -56,6 +56,13 @@ still runs the handlers before it returns.
 
 A platform built on `createEvents()` keeps one call per move until it passes `onMoveWaiting` and
 calls `deliverMoves()` at the start of its frame.
+
+## `useFrame` starts with the frame that shows
+
+On WebGPU, `<Canvas>` now compiles the scene's shaders before its first frame, and runs no `useFrame`
+until that ends. An animation starts where you see it start, instead of having run during the compile.
+Code that used `useFrame` to do something as early as possible, such as a loading bar, goes in
+`onSettled` or in the page. `onCreated` still runs before the first frame.
 
 ## Shaders (optional)
 
