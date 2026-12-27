@@ -11,9 +11,9 @@ catalog:
   astro: 7.5.3
   "@astrojs/mdx": 8.2.1
   "@phosphor-icons/core": 2.1.1
-  solid-tiga: 0.3.1
-  "@solid-tiga/vite": 0.3.1
-  "@solid-tiga/web": 0.3.1
+  solid-tiga: 0.3.2
+  "@solid-tiga/vite": 0.3.2
+  "@solid-tiga/web": 0.3.2
   solid-js: 2.0.6
   "@solidjs/universal": 2.0.6
   "@solidjs/web": 2.0.6
@@ -23,6 +23,7 @@ catalog:
   "@modelcontextprotocol/sdk": 1.32.2
   three: 0.187.0
   lygia: 1.4.1
+  meshoptimizer: 1.1.1
   postprocessing: 6.39.6
   "@types/three": 0.187.0
   "@types/node": ^24.0.0
@@ -32,6 +33,7 @@ catalog:
   oxfmt: 0.81.0
   oxlint: 1.96.0
   publint: 0.3.25
+  sharp: 0.35.5
   tsdown: 0.23.8
   typegpu: 0.12.12
   "@typegpu/three": 0.12.2
@@ -72,9 +74,9 @@ catalogs:
 minimumReleaseAgeExclude:
   - rolldown-plugin-dts@0.30.3
   - tsdown@0.23.8
-  - "@solid-tiga/vite@0.3.1"
-  - "@solid-tiga/web@0.3.1"
-  - solid-tiga@0.3.1
+  - "@solid-tiga/vite@0.3.2"
+  - "@solid-tiga/web@0.3.2"
+  - solid-tiga@0.3.2
 
 # webgpu runs one postinstall: it removes the macOS quarantine flag from dawn.node.
 # esbuild ships its binary as an optional dependency.

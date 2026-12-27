@@ -2,7 +2,9 @@ import assert from "node:assert/strict"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
+import { MeshoptDecoder } from "meshoptimizer/decoder"
 import { format } from "oxfmt"
+import sharp from "sharp"
 import { PerspectiveCamera, Vector3 } from "three"
 import {
   cachedView,
@@ -13,7 +15,7 @@ import {
   skyStops,
   softwareRendering,
 } from "../src/camera.mjs"
-import { brand, install, markdownOf, moved, pages, release, site } from "../src/library.mjs"
+import { brand, cardOf, install, markdownOf, moved, pages, release, site } from "../src/library.mjs"
 import { demos } from "../src/demos.mjs"
 import { find } from "../src/search.mjs"
 import { errorsPage } from "../scripts/make-errors.mjs"
@@ -755,6 +757,94 @@ test("every page is also Markdown, with nothing left of its components", () => {
   }
   const map = readFileSync("dist/sitemap.xml", "utf8")
   assert.ok(pages.every(({ href }) => map.includes(`<loc>${site}${href}</loc>`)))
+})
+
+const openGlb = (path) => {
+  const file = readFileSync(path)
+  const start = file.readUInt32LE(12) + 28
+  return { model: JSON.parse(file.toString("utf8", 20, start - 8)), data: file.subarray(start) }
+}
+const slice = (data, { byteOffset = 0, byteLength }) =>
+  data.subarray(byteOffset, byteOffset + byteLength)
+const pixels = (picture) => sharp(picture).ensureAlpha().raw().toBuffer()
+
+test("the scene the page loads is the one in public/, only smaller", async () => {
+  await MeshoptDecoder.ready
+  const full = openGlb("public/winter.glb")
+  const small = openGlb("src/assets/winter.glb")
+  assert.deepEqual(small.model.meshes, full.model.meshes)
+  assert.deepEqual(small.model.nodes, full.model.nodes)
+  assert.deepEqual(small.model.accessors, full.model.accessors)
+  for (const [i, view] of full.model.bufferViews.entries()) {
+    const before = slice(full.data, view)
+    const packed = small.model.bufferViews[i].extensions?.EXT_meshopt_compression
+    if (!packed) {
+      const after = slice(small.data, small.model.bufferViews[i])
+      assert.ok((await pixels(before)).equals(await pixels(after)), `picture in view ${i}`)
+      continue
+    }
+    const after = Buffer.alloc(before.length)
+    const { count, byteStride, mode } = packed
+    MeshoptDecoder.decodeGltfBuffer(after, count, byteStride, slice(small.data, packed), mode)
+    // The packer may start a triangle at another of its corners.
+    const corners = (bytes) =>
+      Array.from({ length: count / 3 }, (_, t) => {
+        const [a, b, c] = [0, 1, 2].map((k) => bytes.readUInt16LE((t * 3 + k) * 2))
+        const least = Math.min(a, b, c)
+        return least === a ? [a, b, c] : least === b ? [b, c, a] : [c, a, b]
+      }).join()
+    if (mode === "TRIANGLES") assert.ok(corners(after) === corners(before), `view ${i}`)
+    else assert.ok(after.equals(before), `view ${i}`)
+  }
+  for (const name of ["snow-light", "winter-grain"]) {
+    const [before, after] = [`public/${name}.png`, `src/assets/${name}.webp`]
+    assert.ok((await pixels(before)).equals(await pixels(after)), name)
+  }
+})
+
+test("a shared link shows a title, a text and a picture", async () => {
+  for (const { href } of [{ href: "/" }, brand, ...pages]) {
+    const html = readFileSync("dist" + href + "index.html", "utf8")
+    const said = (name) => new RegExp(`property="og:${name}" content="([^"]+)"`).exec(html)?.[1]
+    assert.ok(said("title") && said("description") && said("image:alt"), href)
+    assert.equal(said("url"), site + href)
+    assert.equal(said("image"), site + cardOf(href))
+  }
+  for (const href of ["/", ...demos.map((demo) => demo.href)]) {
+    const card = await sharp("dist" + cardOf(href)).metadata()
+    assert.deepEqual([card.width, card.height], [1200, 630], "Run node scripts/make-cards.mjs")
+  }
+})
+
+test("the READMEs and the skill link to pages and headings of this site", () => {
+  const from = ["README.md", "packages/tiga/skills/solid-tiga/SKILL.md"].concat(
+    ["tiga", "web", "vite", "test"].map((name) => `packages/${name}/README.md`),
+  )
+  let count = 0
+  for (const file of from) {
+    const text = readFileSync("../" + file, "utf8")
+    for (const [, path, id] of text.matchAll(
+      /https:\/\/solid-tiga\.xyz(\/[^)#"\s]*)?(?:#([^)"\s]*))?/g,
+    )) {
+      count++
+      // Old addresses keep working, but only the ones `moved` knows.
+      if (!path || path === "/llms.txt" || Object.hasOwn(moved, path)) continue
+      const page = "dist" + path + "index.html"
+      assert.ok(existsSync(page), `${file} links to ${path}`)
+      if (id) assert.ok(readFileSync(page, "utf8").includes(`id="${id}"`), `${file}: ${path}#${id}`)
+    }
+  }
+  assert.ok(count > 40)
+})
+
+test("the host gets its headers, its redirects and a page for lost readers", () => {
+  const redirects = readFileSync("dist/_redirects", "utf8")
+  for (const [from, to] of Object.entries(moved)) {
+    assert.ok(redirects.includes(`${from} ${to} 301\n`), from)
+    assert.ok(redirects.includes(`${from.slice(0, -1)} ${to} 301\n`), from)
+  }
+  assert.ok(existsSync("dist/_headers"))
+  assert.match(readFileSync("dist/404.html", "utf8"), /noindex/)
 })
 
 test("old reference addresses lead to their new pages", () => {

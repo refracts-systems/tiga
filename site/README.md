@@ -1,7 +1,7 @@
 # Tiga site
 
 Astro generates static pages in `site/dist`. The workspace catalog pins the
-site to the published `0.3.1` versions of `solid-tiga`, `@solid-tiga/web` and
+site to the published `0.3.2` versions of `solid-tiga`, `@solid-tiga/web` and
 `@solid-tiga/vite`. The Vite plugin compiles client-only JSX. The reading
 surface, code and navigation are static HTML.
 
@@ -20,6 +20,26 @@ The tests check the built links, release pins, migration replay and binary glTF.
 After a build, two scripts run the examples in headless Chrome, drawn on the CPU:
 `node scripts/sweep.mjs` for every page, and `node scripts/sweep-play.mjs` for the
 code editor at `/play/`. Both take `--webgl`, `--phone` and words from an address.
+
+`node scripts/make-cards.mjs` draws the pictures a shared link shows, in `public/cards/`. Run it
+after a build when a still, a demo or the home page looks different.
+
+## Deploy
+
+The site is files only: a Cloudflare Worker without code. `cloudflare.config.ts` names it,
+`public/_headers` has the cache rules, and the build writes `dist/_redirects` from `moved` in
+`src/library.mjs`. Sign in once with `cf auth login`. This builds, tests and deploys:
+
+```sh
+pnpm --filter @solid-tiga/site run deploy
+```
+
+`cf deploy ./dist --dry-run`, run in `site/`, checks a build without an upload. To undo a deploy,
+check out the commit before it and deploy again.
+
+The Worker is `solid-tiga-docs`, at `solid-tiga.xyz` and `www`. A redirect rule of the zone sends
+`www` to the bare domain. A deploy goes live at once. The older `solid-tiga-site`, a Worker with a
+Durable Object, has no address any more.
 
 ## Winter scene
 
@@ -147,7 +167,9 @@ $light = @{path="$PWD/node_modules/snow-light.png"; samples=22} | ConvertTo-Json
 Keep candidate files outside the deployed site. After reviewing, copy the
 candidate blend to `scene/winter.blend` and run
 `node site/scene/pack.mjs node_modules/tiga-candidate.glb` before building the site.
-This writes `public/winter.glb` with the original alpha channel and masked
+Then run `node site/scene/squeeze.mjs`: it writes the smaller copies the page loads, in
+`src/assets/`, from the model and the two PNGs in `public/`. A test compares them.
+Packing writes `public/winter.glb` with the original alpha channel and masked
 materials. Baku exports the emission texture as opaque. To regenerate the
 texture itself use `node site/scene/needles.mjs`. Passing `spruce` refreshes
 the packed image. Update both forest meshes when the atlas dimensions change.

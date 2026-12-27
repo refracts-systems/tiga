@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <a href="https://solid-tiga.xyz">Docs</a> ·
-  <a href="examples/demos">Demos</a> ·
-  <a href="docs/r3f-port.md">Coming from React Three Fiber</a> ·
-  <a href="docs/errors.md">Errors</a> ·
+  <a href="https://solid-tiga.xyz/learn/">Docs</a> ·
+  <a href="https://solid-tiga.xyz/demos/">Demos</a> ·
+  <a href="https://solid-tiga.xyz/learn/from-r3f/">Coming from React Three Fiber</a> ·
+  <a href="https://solid-tiga.xyz/core/errors/">Errors</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -16,8 +16,8 @@ Tiga lets you write a three.js scene as [Solid 2](https://github.com/solidjs/sol
 `<mesh>` is a real three.js `Mesh`, and a signal sets the one property that reads it. It draws with
 WebGPU first. "Tiga" is Indonesian for "three".
 
-Coming from 0.2? Read [From 0.2 to 0.3](docs/migrating-0.3.md). Coding agents start with
-[llms.txt](llms.txt), then the [skill](packages/tiga/skills/solid-tiga/SKILL.md).
+Coming from 0.2? Read [From 0.2 to 0.3](https://solid-tiga.xyz/learn/upgrading/). Coding agents start with
+[llms.txt](https://solid-tiga.xyz/llms.txt), then the [skill](packages/tiga/skills/solid-tiga/SKILL.md).
 
 ## Install
 
@@ -71,11 +71,11 @@ three.js. Both follow the same signals, so a button in the page can move a box i
 
 They run on the Vite dev server; production builds carry none of them.
 
-| Tool                                                              | What it does                                                                                           | Turn it on                            |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| [Editor](packages/web/README.md#editing-the-scene-in-the-browser) | click an object, drag it or change a prop in a panel, and the edit is written back to your `.jsx` file | `tiga({ editor: true })` + `<Editor>` |
-| [Devtools](packages/vite/README.md#devtools)                      | the solid-start-devtools dock, with each prop effect named in its Timeline                             | `tiga()` + `@solidjs/start-devtools`  |
-| [tiga-mcp](packages/vite/README.md#tiga-mcp)                      | a coding agent lists objects in the live scene, traces frames and finds leaks                          | `tiga({ mcp: true })`                 |
+| Tool                                                                             | What it does                                                                                           | Turn it on                            |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| [Editor](https://solid-tiga.xyz/editor/)                                         | click an object, drag it or change a prop in a panel, and the edit is written back to your `.jsx` file | `tiga({ editor: true })` + `<Editor>` |
+| [Devtools](https://solid-tiga.xyz/learn/devtools-and-editor/)                    | the solid-start-devtools dock, with each prop effect named in its Timeline                             | `tiga()` + `@solidjs/start-devtools`  |
+| [tiga-mcp](https://solid-tiga.xyz/learn/coding-agents/#let-it-look-at-the-scene) | a coding agent lists objects in the live scene, traces frames and finds leaks                          | `tiga({ mcp: true })`                 |
 
 The data behind them is plain API from `solid-tiga`, for your own panel or a test:
 
@@ -88,34 +88,34 @@ The data behind them is plain API from `solid-tiga`, for your own panel or a tes
 
 ## Packages
 
-| Package                             | What it does                                    |
-| ----------------------------------- | ----------------------------------------------- |
-| [`solid-tiga`](packages/tiga)       | the renderer, with no code for any one platform |
-| [`@solid-tiga/web`](packages/web)   | `<Canvas>` for the browser                      |
-| [`@solid-tiga/vite`](packages/vite) | compiles DOM and three.js tags in one file      |
-| [`@solid-tiga/test`](packages/test) | draws a scene in Node and reads its pixels      |
-| `@solid-tiga/nativescript`          | iOS and Android, not released yet               |
+| Package                                            | What it does                                    |
+| -------------------------------------------------- | ----------------------------------------------- |
+| [`solid-tiga`](https://solid-tiga.xyz/core/)       | the renderer, with no code for any one platform |
+| [`@solid-tiga/web`](https://solid-tiga.xyz/web/)   | `<Canvas>` for the browser                      |
+| [`@solid-tiga/vite`](https://solid-tiga.xyz/vite/) | compiles DOM and three.js tags in one file      |
+| [`@solid-tiga/test`](https://solid-tiga.xyz/test/) | draws a scene in Node and reads its pixels      |
+| `@solid-tiga/nativescript`                         | iOS and Android, not released yet               |
 
 ## Docs
 
-| Doc                                               | When to open it                        |
-| ------------------------------------------------- | -------------------------------------- |
-| [llms.txt](llms.txt)                              | first stop for agents                  |
-| [Skill](packages/tiga/skills/solid-tiga/SKILL.md) | writing / reviewing Tiga JSX           |
-| [R3F → Tiga](docs/r3f-port.md)                    | porting a Fiber scene                  |
-| [0.2 → 0.3](docs/migrating-0.3.md)                | upgrading an app                       |
-| [0.1 → 0.2](docs/migrating-0.2.md)                | upgrading an app                       |
-| [TypeGPU](docs/typegpu.md)                        | shaders in TypeScript                  |
-| [Errors](docs/errors.md)                          | any `TIGA_E###`                        |
-| [Troubleshooting](docs/troubleshooting.md)        | blank canvas / device lost             |
-| [Benchmarks](benchmarks/results/SUMMARY.md)       | measured frame costs                   |
-| [Architecture](docs/architecture.md)              | how the renderer is wired              |
-| [Roadmap](docs/roadmap.md)                        | what ships next                        |
-| [Upcoming](docs/upcoming.md)                      | native targets and WASM, not built     |
-| [AGENTS.md](AGENTS.md)                            | repo commands and hard rules           |
-| [Changelog](CHANGELOG.md)                         | what changed, and migrations           |
-| [Demos](examples/demos)                           | runnable examples                      |
-| [Paper birds](examples/flock)                     | a TypeGPU Kit simulation drawn by Tiga |
+| Doc                                                              | When to open it                        |
+| ---------------------------------------------------------------- | -------------------------------------- |
+| [llms.txt](https://solid-tiga.xyz/llms.txt)                      | first stop for agents                  |
+| [Skill](packages/tiga/skills/solid-tiga/SKILL.md)                | writing / reviewing Tiga JSX           |
+| [R3F → Tiga](https://solid-tiga.xyz/learn/from-r3f/)             | porting a Fiber scene                  |
+| [0.2 → 0.3](https://solid-tiga.xyz/learn/upgrading/)             | upgrading an app                       |
+| [0.1 → 0.2](docs/migrating-0.2.md)                               | upgrading an app                       |
+| [TypeGPU](https://solid-tiga.xyz/learn/typegpu/)                 | shaders in TypeScript                  |
+| [Errors](https://solid-tiga.xyz/core/errors/)                    | any `TIGA_E###`                        |
+| [Troubleshooting](https://solid-tiga.xyz/learn/troubleshooting/) | blank canvas / device lost             |
+| [Benchmarks](benchmarks/results/SUMMARY.md)                      | measured frame costs                   |
+| [Architecture](docs/architecture.md)                             | how the renderer is wired              |
+| [Roadmap](docs/roadmap.md)                                       | what ships next                        |
+| [Upcoming](docs/upcoming.md)                                     | native targets and WASM, not built     |
+| [AGENTS.md](AGENTS.md)                                           | repo commands and hard rules           |
+| [Changelog](CHANGELOG.md)                                        | what changed, and migrations           |
+| [Demos](https://solid-tiga.xyz/demos/)                           | runnable examples                      |
+| [Paper birds](examples/flock)                                    | a TypeGPU Kit simulation drawn by Tiga |
 
 ## License
 

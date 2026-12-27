@@ -1,6 +1,6 @@
 import { demos, groups as demoGroups } from "./demos.mjs"
 
-export const release = "0.3.1"
+export const release = "0.3.2"
 
 export const site = "https://solid-tiga.xyz"
 
@@ -270,6 +270,12 @@ export const brand = {
   keywords: "logo mark svg png colours colors font geist press assets guidelines name",
 }
 
+/** The picture a shared link shows: the demo's own, or the winter scene. */
+export function cardOf(href) {
+  const demo = demos.find((d) => d.href === href && d.example)
+  return `/cards/${demo ? demo.id : "winter"}.jpg`
+}
+
 /** The picker's columns for a tab: `[group, links]`. */
 export function columns(tab) {
   const links = pages.filter((p) => p.tab === tab && p.group)
@@ -291,6 +297,10 @@ export const moved = {
   "/docs/typegpu/": "/learn/typegpu/",
   "/docs/troubleshooting/": "/learn/troubleshooting/",
   "/docs/errors/": "/core/errors/",
+  "/docs/roadmap/": `${source}/docs/roadmap.md`,
+  "/docs/releasing/": `${source}/docs/releasing.md`,
+  "/docs/changelog/": `${source}/CHANGELOG.md`,
+  "/docs/benchmarks/": `${source}/benchmarks/results/SUMMARY.md`,
   "/docs/architecture/": `${source}/docs/architecture.md`,
   "/docs/solid-tiga/": "/core/",
   "/docs/web/": "/web/",

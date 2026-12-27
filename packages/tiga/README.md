@@ -4,8 +4,8 @@
 
 <p align="center">
   <a href="https://solid-tiga.xyz">Docs</a> ·
-  <a href="https://solid-tiga.xyz/docs/r3f-port/">Coming from React Three Fiber</a> ·
-  <a href="https://solid-tiga.xyz/docs/errors/">Errors</a> ·
+  <a href="https://solid-tiga.xyz/learn/from-r3f/">Coming from React Three Fiber</a> ·
+  <a href="https://solid-tiga.xyz/core/errors/">Errors</a> ·
   <a href="https://github.com/refracts-systems/tiga/blob/main/CHANGELOG.md">Changelog</a>
 </p>
 
@@ -75,14 +75,14 @@ render(() => <mesh />, rootOf(scene))
 - For thousands of similar objects, use one `InstancedMesh` and write its matrices in `useFrame`,
   rather than thousands of `<mesh>` elements.
 - `<Plugins use={[...]}>` runs a plugin for every element inside it, with props of its own
-  (`<mesh rigidBody="dynamic">`). See [Architecture](https://solid-tiga.xyz/docs/architecture/).
+  (`<mesh rigidBody="dynamic">`). See [Plugins](https://solid-tiga.xyz/learn/plugins/).
 
-The [port guide](https://solid-tiga.xyz/docs/r3f-port/) lists every line that changes.
+The [port guide](https://solid-tiga.xyz/learn/from-r3f/) lists every line that changes.
 
 ## When something is wrong
 
 - Every error is a `TigaError` with a `TIGA_E###` code and a fix. Look codes up on the
-  [errors page](https://solid-tiga.xyz/docs/errors/).
+  [errors page](https://solid-tiga.xyz/core/errors/).
 - A demand scene that won't stop drawing: `useThree().loop.trace()` says why each frame ran, and
   `watchWastedFrames()` names a `useFrame` that keeps the loop drawing the same picture.
 - In dev, `watchLeaks({ scene }).check()` names geometries, materials and textures that left the scene

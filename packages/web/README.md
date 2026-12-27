@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://solid-tiga.xyz/docs/web/">Docs</a> ·
-  <a href="https://solid-tiga.xyz/docs/troubleshooting/">Troubleshooting</a> ·
+  <a href="https://solid-tiga.xyz/web/">Docs</a> ·
+  <a href="https://solid-tiga.xyz/learn/troubleshooting/">Troubleshooting</a> ·
   <a href="https://www.npmjs.com/package/solid-tiga">solid-tiga</a> ·
   <a href="https://github.com/refracts-systems/tiga/blob/main/CHANGELOG.md">Changelog</a>
 </p>
@@ -64,14 +64,14 @@ These follow React Three Fiber:
   changed, a node came or went, the canvas resized, a pointer handler ran, the device pixel ratio
   changed, or a `useFrame` is mounted and running. After changing a three object anywhere else,
   call `useThree().invalidate()`, or `invalidateOn(controls)` for controls. The cases Tiga can't see are listed in
-  [the port guide](https://github.com/refracts-systems/tiga/blob/main/docs/r3f-port.md#demand-mode-what-tiga-cant-see).
+  [Drawing on demand](https://solid-tiga.xyz/learn/drawing-on-demand/#ask-for-one-yourself).
 - The children sit in a `<Loading>` boundary, as R3F wraps them in `<Suspense>`: a model loading
   in the scene never holds the page around the canvas. `loading={<mesh />}` is shown in the scene
   until the first files land.
 - `onCreated({ renderer, scene, camera, backend })` runs once the renderer is ready. The first
   frame follows when its shaders are compiled, which on WebGPU doesn't block the page. Shadow maps and
   objects added later compile when they are drawn; see
-  [Architecture](https://github.com/refracts-systems/tiga/blob/main/docs/architecture.md#frame-loop-l1).
+  [Troubleshooting](https://solid-tiga.xyz/learn/troubleshooting/#the-page-freezes-when-the-scene-or-an-object-first-shows).
 - `onPointerMissed` fires when a click hits nothing.
 
 Tiga adds:
@@ -109,7 +109,7 @@ mount them only on WebGPU, set a signal in `onCreated` from `state.backend` (`"w
   reload doesn't hang a broken driver again. Call `clearGpuResets()` before `reset()` to let the
   user try anyway.
 
-The [troubleshooting page](https://solid-tiga.xyz/docs/troubleshooting/) covers each case.
+The [troubleshooting page](https://solid-tiga.xyz/learn/troubleshooting/) covers each case.
 
 ## Editing the scene in the browser
 
@@ -174,7 +174,7 @@ With `tiga({ mcp: true })` in your Vite config, the dev server serves an MCP ser
 scene tree, one object's props and values, what asked for each frame, leaks and renderer
 stats. The Vite option loads the page module before your app; without it, call
 `connectMcp(import.meta.hot)` yourself before the first `<Canvas>` mounts. See the
-[`@solid-tiga/vite` README](https://github.com/refracts-systems/tiga/blob/main/packages/vite/README.md#tiga-mcp) for the tools.
+[page for coding agents](https://solid-tiga.xyz/learn/coding-agents/#let-it-look-at-the-scene) for the tools.
 
 ## Without `<Canvas>`
 

@@ -79,6 +79,7 @@
 }
 .play .scene {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
@@ -86,6 +87,16 @@
 .play .view {
   min-height: 0;
   background: #e3edf4;
+}
+/* One line, always. A long status must not change the size of the canvas,
+   which would draw it again, and change the status: a loop without end. */
+.play .readouts {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.play .readouts [data-out="status"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .play iframe {
   position: absolute;
@@ -95,6 +106,10 @@
   border: 0;
 }
 @media (max-width: 900px) {
+  .play-bar .levels {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
   .play {
     height: auto;
   }

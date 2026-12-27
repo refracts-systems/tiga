@@ -50,7 +50,7 @@ array, `.preload` / `.clear`), `<Canvas>` options (`camera`, `shadows`, `dpr`, `
 `orthographic`, `gl`), pointer events (including double click, context menu, wheel, capture), and
 `createPortal(children, container)`: call it in the component body with a children function and an
 Object3D or accessor; non-Scene containers get an injected Scene (parenting only; FBO / HUD
-multi-pass comes later). Port checklist: [docs/r3f-port.md](https://github.com/refracts-systems/tiga/blob/main/docs/r3f-port.md).
+multi-pass comes later). Port checklist: [Coming from React Three Fiber](https://solid-tiga.xyz/learn/from-r3f/).
 
 Only the intentional differences stay in the table:
 
@@ -304,7 +304,7 @@ signal the scene reads from a trace listener: that asks for the next frame itsel
 
 ## Errors
 
-Every Tiga error has a `TIGA_E0xx` code, a fix and a section in [Errors](https://solid-tiga.xyz/docs/errors/). Do not catch and
+Every Tiga error has a `TIGA_E0xx` code, a fix and a section in [Errors](https://solid-tiga.xyz/core/errors/). Do not catch and
 ignore one. `TIGA_E001` (unknown tag) names the nearest tag or the `extend()` call to add.
 Errors name a `<T>` element as `<T is={PointLight}>`, even after `@solid-tiga/vite` compiled it
 to a plain tag.
@@ -314,7 +314,7 @@ to a plain tag.
 This file ships inside the npm package, so the links below point to the web, not to repo paths.
 
 - [llms.txt](https://solid-tiga.xyz/llms.txt): the whole API in one page.
-- [Docs](https://solid-tiga.xyz/docs/getting-started/): getting started, the R3F port guide,
+- [Docs](https://solid-tiga.xyz/learn/installation/): getting started, the R3F port guide,
   errors, troubleshooting.
 - [AGENTS.md](https://github.com/refracts-systems/tiga/blob/main/AGENTS.md), "Writing a Tiga app with Solid 2": each rule with the failure it
   prevents.
