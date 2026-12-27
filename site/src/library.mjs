@@ -1,6 +1,6 @@
 import { demos, groups as demoGroups } from "./demos.mjs"
 
-export const release = "0.3.0"
+export const release = "0.3.1"
 
 export const source = `https://github.com/refracts-systems/tiga/blob/v${release}`
 

@@ -61,21 +61,22 @@ This site's own canvas is made this way.
 
 ## Options
 
-| Option                         | Type                           | What it is                                                                           |
-| ------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------ |
-| `canvas`                       | `HTMLCanvasElement`            | Where to draw. Required.                                                             |
-| `adapter`                      | an adapter                     | `createWebAdapter(canvas)`: size, pointer and frames from the browser. Required.     |
-| `gpu`                          | `navigator.gpu` or `undefined` | `undefined` skips WebGPU. Required.                                                  |
-| `scene`, `camera`              | three.js objects               | `camera` may be a function. Required.                                                |
-| `size`                         | `() => { width, height, dpr }` | In CSS pixels. Required.                                                             |
-| `onError`                      | `(error) => void`              | Start-up failed, the GPU was lost, or a frame threw. The loop has stopped. Required. |
-| `loop`, `state`                | from `createCanvasSettings`    | So that `useFrame` and `useThree` work.                                              |
-| `createRenderer`               | `(defaults) => renderer`       | Without it, `new WebGPURenderer(defaults)`.                                          |
-| `fallback`                     | `"webgl2"`                     | As on `<Canvas>`.                                                                    |
-| `powerPreference`              | `"high-performance"`           | What to ask of the browser.                                                          |
-| `onCreated`, `onPointerMissed` | functions                      | As on `<Canvas>`.                                                                    |
-| `disposableCanvas`             | `false`                        | `true` gives the WebGL context back at once. The element cannot be used again.       |
-| `resetLog`                     | in memory                      | Where GPU crashes are noted. `storageGpuResetLog()` keeps them over a reload.        |
+| Option                         | Type                           | What it is                                                                               |
+| ------------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------- |
+| `canvas`                       | `HTMLCanvasElement`            | Where to draw. Required.                                                                 |
+| `adapter`                      | an adapter                     | `createWebAdapter(canvas)`: size, pointer and frames from the browser. Required.         |
+| `gpu`                          | `navigator.gpu` or `undefined` | `undefined` skips WebGPU. Required.                                                      |
+| `scene`, `camera`              | three.js objects               | `camera` may be a function. Required.                                                    |
+| `size`                         | `() => { width, height, dpr }` | In CSS pixels. Required.                                                                 |
+| `onError`                      | `(error) => void`              | Start-up failed, the GPU was lost, or a frame threw. The loop has stopped. Required.     |
+| `loop`, `state`                | from `createCanvasSettings`    | So that `useFrame` and `useThree` work.                                                  |
+| `createRenderer`               | `(defaults) => renderer`       | Without it, `new WebGPURenderer(defaults)`.                                              |
+| `fallback`                     | `"webgl2"`                     | As on `<Canvas>`.                                                                        |
+| `powerPreference`              | `"high-performance"`           | What to ask of the browser.                                                              |
+| `onCreated`, `onPointerMissed` | functions                      | As on `<Canvas>`.                                                                        |
+| `disposableCanvas`             | `false`                        | `true` gives the WebGL context back at once. The element cannot be used again.           |
+| `resetLog`                     | in memory                      | Where GPU crashes are noted. `storageGpuResetLog()` keeps them over a reload.            |
+| `page`                         | a random name                  | Names this page in `resetLog`, so two canvases on it do not take each other for a crash. |
 
 It returns a function that stops the loop and frees the renderer.
 
