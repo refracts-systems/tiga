@@ -1,7 +1,7 @@
 # Tiga site
 
 Astro generates static pages in `site/dist`. The workspace catalog pins the
-site to the published `0.3.1` versions of `solid-tiga`, `@solid-tiga/web` and
+site to the published `0.3.2` versions of `solid-tiga`, `@solid-tiga/web` and
 `@solid-tiga/vite`. The Vite plugin compiles client-only JSX. The reading
 surface, code and navigation are static HTML.
 

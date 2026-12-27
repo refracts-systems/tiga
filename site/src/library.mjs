@@ -1,6 +1,6 @@
 import { demos, groups as demoGroups } from "./demos.mjs"
 
-export const release = "0.3.1"
+export const release = "0.3.2"
 
 export const site = "https://solid-tiga.xyz"
 
