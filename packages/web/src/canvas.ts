@@ -149,10 +149,16 @@ export interface StartCanvasOptions {
   now?: () => number
   /**
    * Calls the listener when the page goes away (a reload, a link). Default:
-   * the window's "pagehide" event. A start whose frames were still running
-   * then was healthy, so a reload in the first two seconds is not a reset.
+   * the window's "pagehide" event. A start that had drawn nothing yet, or whose
+   * frames were still running, did not hang, so a reload in the first two
+   * seconds is not a reset.
    */
   onPageHide?: (listener: () => void) => () => void
+  /**
+   * Names the page in the reset log, so two canvases that start together do not
+   * take each other for a crash. Default: a random name for this page.
+   */
+  page?: string
   /**
    * Whether the page is hidden, and a way to hear when that changes. Default:
    * the document's visibilityState. A hidden page runs no frames, so the reset
@@ -193,10 +199,13 @@ export function watchDeviceDpr(listener: () => void): () => void {
   return stop
 }
 
-// A start counts as running at a page exit when it ran this many frames and
-// the last one ended this recently. A GPU hang stalls frames within one or two.
-const healthyFrames = 10
+// At a page exit, frames count as running when the last one ended this recently.
+// A GPU hang stalls them.
 const healthyGapMs = 250
+
+// Not crypto.randomUUID(): it is missing on http pages other than localhost.
+const thisPage: string = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+let starts = 0
 
 export interface PageVisibility {
   hidden(): boolean
@@ -288,10 +297,14 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   let lastFrameAt = Number.NEGATIVE_INFINITY
   // Set while this start is in its first gpuSettleMs of frames.
   let starting: { adapter: string; firstFrame: number | undefined } | undefined
+  const page = options.page ?? thisPage
+  const id = ++starts
   const settle = (): void => {
     if (!starting) return
     starting = undefined
     const state = resetLog.load()
+    // Another canvas may have written its own start over this one.
+    if (state.starting?.page !== page || state.starting.id !== id) return
     delete state.starting
     resetLog.save(state)
   }
@@ -310,15 +323,16 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     }
     unguarded = undefined
     const state = resetLog.load()
-    state.starting = { adapter: name, time: clock() }
+    state.starting = { adapter: name, time: clock(), page, id }
     resetLog.save(state)
     starting = { adapter: name, firstFrame: undefined }
   }
-  // An adapter that reset recently, or a start the page never finished (it
-  // died while the GPU was busy), waits for the user.
+  // An adapter that reset recently, or a start another page never finished (it
+  // died while the GPU was busy), waits for the user. A start on this page is a
+  // second <Canvas>, not a crash: this code is still running.
   const admit = (name: string): void => {
     const state = resetLog.load()
-    if (state.starting) {
+    if (state.starting && state.starting.page !== page) {
       state.resets[state.starting.adapter] = state.starting.time
       delete state.starting
     }
@@ -363,8 +377,8 @@ export function startCanvas(options: StartCanvasOptions): () => void {
   // A page that leaves while its frames still run did not hang: a hung GPU
   // stalls them. So a reload in the first two seconds leaves no reset behind.
   const stopPageHide = (options.onPageHide ?? onWindowHide)(() => {
-    // While shaders compile no frame has run, and nothing was drawn that could hang.
-    if (compiling || (framesRun >= healthyFrames && clock() - lastFrameAt < healthyGapMs)) settle()
+    // Before the first frame, nothing was drawn that could hang.
+    if (framesRun === 0 || clock() - lastFrameAt < healthyGapMs) settle()
   })
   const stopPointer = adapter.onPointer((input) => {
     try {
