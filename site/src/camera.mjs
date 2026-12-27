@@ -25,6 +25,24 @@ export const portrait = {
   scrollScale: 0.52,
 }
 
+// The sky without its stars and aurora. The page paints it as a CSS gradient
+// before any script runs, and the sky canvas starts from the same colours.
+export function skyStops(portraitMode) {
+  const base = portraitMode ? 0.49 : 0.28
+  return [
+    [0, "#020b1e"],
+    [base * 0.66, "#071932"],
+    [base + 0.04, "#143661"],
+    [base + 0.21, "#74a7be"],
+    [1, "#243255"],
+  ]
+}
+
+export function skyStyle(portraitMode) {
+  const stops = skyStops(portraitMode).map(([at, hex]) => `${hex} ${(at * 100).toFixed(2)}%`)
+  return `linear-gradient(${stops.join(", ")})`
+}
+
 export function posterStyle(frame) {
   const { width, height, minWidth, minHeight, anchorX, anchorY } = frame
   const fill = `max(100cqw / ${width}, 100cqh / ${height})`

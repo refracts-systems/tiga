@@ -16,10 +16,9 @@ export function mountDocs() {
       for (const btn of tabs) btn.setAttribute("aria-pressed", String(btn.dataset.read === mode))
       document.querySelector("#original").setAttribute("points", path(samples))
       document.querySelector("#stroke").setAttribute("points", path(points))
-      document.querySelector("#handler").textContent =
-        mode === "all"
-          ? "for (const p of e.coalesced) stroke.push([p.x, p.y])"
-          : "stroke.push([e.x, e.y])"
+      for (const handler of document.querySelectorAll("[data-handler]")) {
+        handler.hidden = (handler.dataset.handler === "all") !== (mode === "all")
+      }
       document.querySelector("#summary").textContent =
         `32 moves  ·  ${calls} handler calls  ·  ${kept} points saved`
     }

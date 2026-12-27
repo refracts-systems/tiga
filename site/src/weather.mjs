@@ -1,5 +1,5 @@
 import { snowPainter } from "./snow.mjs"
-import { cachedView, damp } from "./camera.mjs"
+import { cachedView, damp, skyStops } from "./camera.mjs"
 
 // The sky is behind the GLB. Falling snow is composited in front of it.
 const tau = Math.PI * 2
@@ -86,11 +86,10 @@ function skyPainter(canvas) {
     { color: [10, 237, 142], lift: -0.002, power: 0.65, scale: 0.94, slant: 1 },
     { color: [100, 221, 96], lift: 0.002, power: 0.22, scale: 0.59, slant: 1 },
   ]
-  const stars = Array.from({ length: 1000 }, () => [
-    Math.random(),
-    Math.random(),
-    Math.random() ** 5,
-  ])
+  // The same stars on every load, so a reload returns to the same sky.
+  let seed = 347
+  const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
+  const stars = Array.from({ length: 1000 }, () => [random(), random(), random() ** 5])
   return function draw(t, dx, dy, brightness, portrait, insetY = 0) {
     const w = canvas.width,
       h = canvas.height
@@ -109,11 +108,7 @@ function skyPainter(canvas) {
       ctx.globalCompositeOperation = "source-over"
       ctx.globalAlpha = 1
       const gradient = ctx.createLinearGradient(0, 0, 0, h)
-      gradient.addColorStop(0, "#020b1e")
-      gradient.addColorStop(base * 0.66, "#071932")
-      gradient.addColorStop(base + 0.04, "#143661")
-      gradient.addColorStop(base + 0.21, "#74a7be")
-      gradient.addColorStop(1, "#243255")
+      for (const [at, hex] of skyStops(portrait)) gradient.addColorStop(at, hex)
       ctx.fillStyle = gradient
       ctx.fillRect(0, 0, w, h)
       ctx.globalCompositeOperation = "lighter"
@@ -283,7 +278,7 @@ export function weather() {
     update: null,
     setLevel: null,
     fallback(error) {
-      model.classList.remove("live")
+      model.classList.remove("drawn", "live")
       model.dataset.error = String(error)
       slider.disabled = true
       lights.disabled = true
@@ -317,6 +312,11 @@ export function weather() {
     if (active && !request) request = requestAnimationFrame(frame)
   }
   scene.redraw = redraw
+  function drawSky() {
+    const dy = tilt.value - dolly.value
+    paintSky(clock, pan.value * 0.48, dy * 0.42, enabled(aurora) ? 1 : 0, scene.portrait, insetY)
+    skyTime = clock
+  }
   function frame(now) {
     request = 0
     if (!active) return
@@ -347,15 +347,7 @@ export function weather() {
       scroll = dolly.value
     if (live && !lightweight) scene.update(dx, dy, scroll)
     if (skyTime < 0 || (enabled(aurora) && clock - skyTime > (lightweight ? 0.2 : 0.1))) {
-      paintSky(
-        clock,
-        dx * 0.48,
-        (dy - scroll) * 0.42,
-        enabled(aurora) ? 1 : 0,
-        scene.portrait,
-        insetY,
-      )
-      skyTime = clock
+      drawSky()
     }
     const changed =
       dirty || view.dx !== dx || view.dy !== dy || view.scroll !== scroll || view.offset !== offset
@@ -389,8 +381,14 @@ export function weather() {
     w = host.clientWidth
     h = host.clientHeight
     const dpr = Math.min(1.6, window.devicePixelRatio)
-    sky.width = Math.min(1600, Math.round(w * dpr))
-    sky.height = Math.round((h * sky.width) / w)
+    const width = Math.min(1600, Math.round(w * dpr))
+    const height = Math.round((h * width) / w)
+    // Setting either side clears the canvas to black, even to the same value.
+    const cleared = sky.width !== width || sky.height !== height
+    if (cleared) {
+      sky.width = width
+      sky.height = height
+    }
     scene.portrait = mobile.matches
     Object.assign(view, { w, h, dpr, portrait: scene.portrait })
     view.layout++
@@ -402,6 +400,9 @@ export function weather() {
     })
     insetY =
       scene.portrait && h > 0 ? auroraInset(actions.getBoundingClientRect().bottom - origin, h) : 0
+    // A resize observer runs after this frame's callbacks and before its
+    // paint. Waiting for the next one would show the empty canvas.
+    if (cleared) drawSky()
     redraw()
   }
   function setLight(v) {
@@ -455,5 +456,9 @@ export function weather() {
   for (const element of reading) observer.observe(element)
   size()
   motion(paused)
+  // The gradient behind the canvases is already this sky. Bring the stars, the
+  // aurora and the snow up over it once the text has its final size.
+  const settled = new Promise((resolve) => setTimeout(resolve, 600))
+  Promise.race([document.fonts.ready, settled]).then(() => host.classList.add("awake"))
   return scene
 }

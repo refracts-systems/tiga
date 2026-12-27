@@ -8,9 +8,11 @@ import {
   desktop,
   frameCamera,
   portrait as tallFrame,
+  skyStops,
   softwareRendering,
 } from "../src/camera.mjs"
 import { pages, release } from "../src/library.mjs"
+import { blueHour } from "../src/nord.mjs"
 import { install, stroke } from "../src/lessons.mjs"
 import { height, mapUV, rangeProfile, texelX, width } from "../scene/alpine.mjs"
 import { winterLut } from "../src/film.mjs"
@@ -31,6 +33,14 @@ function glBackend(name) {
       getParameter: (key) => (key === 37446 ? name : "WebGL 2"),
     },
   }
+}
+
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 test("software renderers can cache the first still before the first pointer move", () => {
@@ -558,6 +568,36 @@ test("a narrow ledge cuts across the snow on the visible pitch", () => {
       ledge.add(Math.round(a.depth * 10))
   }
   assert.ok(ledge.size >= 4, "The fracture should extend over multiple cross sections")
+})
+
+test("every code block of every page uses the Nord theme in the site's palette", () => {
+  const palette = new Set(Object.values(blueHour))
+  for (const href of ["/", ...pages.map((p) => p.href)]) {
+    const html = readFileSync("dist" + href + "index.html", "utf8")
+    for (const [tag] of html.matchAll(/<pre[^>]*>/g)) {
+      assert.match(tag, /class="astro-code nord"/, href)
+      assert.match(tag, new RegExp("background-color:" + blueHour["#2e3440"]), href)
+    }
+    for (const [, hex] of html.matchAll(/<span style="color:(#\w+)/g)) {
+      assert.ok(palette.has(hex), href + hex)
+    }
+  }
+})
+
+test("the code palette stays readable on its background", () => {
+  const { "#2e3440": background, ...inks } = blueHour
+  for (const ink of Object.values(inks)) {
+    assert.ok((luminance(ink) + 0.05) / (luminance(background) + 0.05) >= 4.5, ink)
+  }
+})
+
+test("the page paints the same sky as the canvas before any script runs", () => {
+  const html = readFileSync("dist/index.html", "utf8")
+  for (const portraitMode of [false, true]) {
+    for (const [at, hex] of skyStops(portraitMode)) {
+      assert.ok(html.includes(`${hex} ${(at * 100).toFixed(2)}%`), hex)
+    }
+  }
 })
 
 test("the built guides, article anchors and local assets resolve", () => {

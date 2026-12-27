@@ -1,6 +1,8 @@
 ---
 import Layout from "../Layout.astro"
 import Icon from "../Icon.astro"
+import Code from "../Code.astro"
+import { language } from "../nord.mjs"
 import { pages,release } from "../library.mjs"
 import { lessons } from "../lessons.mjs"
 import { readFileSync } from "node:fs"
@@ -48,7 +50,8 @@ const control={
         <svg viewBox="0 0 660 145" role="img" aria-label="Original dashed stroke and saved points">
           <polyline id="original"/><polyline id="stroke"/>
         </svg>
-        <pre><code id="handler"></code></pre>
+        <div data-handler="each"><Code code="stroke.push([e.x, e.y])" lang="js" /></div>
+        <div data-handler="all" hidden><Code code="for (const p of e.coalesced) stroke.push([p.x, p.y])" lang="js" /></div>
         <output id="summary" aria-live="polite"></output>
       </div> :
       <div class="lab" data-demo={demo}>
@@ -57,7 +60,7 @@ const control={
             {["signals","uniform"].includes(demo) && <label>{demo==="uniform"?"heat":"lift"} <output id="current">{demo==="uniform"?"0.50":"0.75"}</output><input aria-label={demo==="uniform"?"Heat":"Lift"} type="range" min="0" max={demo==="uniform"?1:1.5} step={demo==="uniform"?.01:.05} value={demo==="uniform"?.5:.75}/></label>}
             {control[demo] && <button id="trigger">{control[demo]}</button>}
           </div>
-          <pre><code>{{
+          <Code code={{
             first:`<mesh position={[x(), 0, 0]}>
   <boxGeometry />
 </mesh>`,
@@ -65,14 +68,16 @@ const control={
   <Slab />
 </Show>`,
             signals:`<Slab position={[-1.6, 0, 0]} />
-<Slab position={[0, 0, 0]} />\n`,
-            uniform:`const level = useUniform(heat)\n`,
+<Slab position={[0, 0, 0]} />
+<Slab position={[1.6, lift(), 0]} />`,
+            uniform:`const level = useUniform(heat)
+mix(cold, hot, level)`,
             frames:`useFrame(({ delta }) => {
   setLift(y => Math.min(1.5, y + delta))
 }, { running })`,
             compute:`const positions =
   useStorage(20_000, "vec3")`
-          }[demo]}{demo==="signals" && <mark>{'<Slab position={[1.6, lift(), 0]} />'}</mark>}{demo==="uniform" && <mark>mix(cold, hot, level)</mark>}</code></pre>
+          }[demo]} mark={{signals:"<Slab position={[1.6, lift(), 0]} />",uniform:"mix(cold, hot, level)"}[demo]} />
         </div>
         <div id="viewport"></div>
         {["signals","uniform"].includes(demo) && <svg class="wire" aria-hidden="true"><path/><circle r="4"/></svg>}
@@ -87,14 +92,14 @@ const control={
       <h2>{title}</h2>
       <div>
         <p>{body}</p>
-        {code && <div class="snippet"><pre><code>{code}</code></pre><button data-copy>Copy</button></div>}
+        {code && <div class="snippet"><Code code={code} lang={language(code)} /><button data-copy>Copy</button></div>}
       </div>
     </section>)}
     {["/demos/winter/","/reference/compute/"].includes(page.href) && <section id="source">
       <h2>Scene source</h2>
       {files.map(name=><details>
         <summary>{name}<Icon name="caret-down" size={16}/></summary>
-        <div class="snippet"><pre><code>{readFileSync(name,"utf8")}</code></pre><button data-copy>Copy</button></div>
+        <div class="snippet"><Code code={readFileSync(name,"utf8")} lang={language(name)} /><button data-copy>Copy</button></div>
       </details>)}
     </section>}
     {next && <a class="next" href={next.href}>Next · {next.title} <Icon name="arrow-right"/></a>}

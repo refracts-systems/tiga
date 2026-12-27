@@ -293,7 +293,10 @@ pre {
 pre {
   overflow: auto;
   padding: 24px;
-  background: #e9f2f7;
+  background: #0e1f35;
+  color: #dbe5f1;
+  scrollbar-color: #4a6a8f #0e1f35;
+  scrollbar-width: thin;
   tab-size: 2;
   font-size: 15px;
 }
@@ -301,8 +304,13 @@ pre code {
   font: inherit;
 }
 mark {
-  background: var(--ice);
-  color: var(--ink);
+  background: #8fd2e829;
+  color: inherit;
+  box-shadow: 0 2px #f2cf8d;
+}
+pre ::selection {
+  background: #3f6796;
+  color: #fff;
 }
 @media (max-width: 870px) {
   :root {

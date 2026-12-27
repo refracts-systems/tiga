@@ -2,13 +2,18 @@
 import Layout from "../Layout.astro"
 import Icon from "../Icon.astro"
 import { release } from "../library.mjs"
-import { desktop, portrait, posterStyle } from "../camera.mjs"
+import Code from "../Code.astro"
+import { desktop, portrait, posterStyle, skyStyle } from "../camera.mjs"
 // oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the landing page styles.
 import "../home.css"
 ---
 <Layout title="three.js for Solid 2" home>
+  <Fragment slot="head">
+    <link rel="preload" as="image" href="/winter.webp" fetchpriority="high" media="(min-width: 710.02px) and (min-aspect-ratio: 4/5)" />
+    <link rel="preload" as="image" href="/winter-small.webp" fetchpriority="high" media="(max-width: 710px), (max-aspect-ratio: 4/5)" />
+  </Fragment>
   <section class="winter" aria-labelledby="headline">
-    <div id="landscape" aria-hidden="true">
+    <div id="landscape" aria-hidden="true" style={{ "--wide-sky": skyStyle(false), "--tall-sky": skyStyle(true) }}>
       <canvas id="sky"></canvas>
       <div id="model" style={{ "--wide-crop": posterStyle(desktop), "--tall-crop": posterStyle(portrait) }}></div>
       <canvas id="weather"></canvas>
@@ -42,10 +47,10 @@ import "../home.css"
       <input type="range" id="brightness" min="0" max="1.5" step=".01" value="1"/>
     </div>
     <div>
-      <pre><code>const [light, setLight] = createSignal(1)
-const intensity = <mark>useUniform(light)</mark>
+      <Code mark="useUniform(light)" code={`const [light, setLight] = createSignal(1)
+const intensity = useUniform(light)
 const firelight = vertexColor().rgb
-  .mul(intensity)</code></pre>
+  .mul(intensity)`} />
       <div class="actions"><a href="/reference/use-uniform/">How useUniform works <Icon name="arrow-right"/></a><a href="/demos/winter/"><Icon name="code"/> Scene source</a></div>
     </div>
   </section>

@@ -1,0 +1,6 @@
+---
+import { Code } from "astro:components"
+import { nordTransformer } from "./nord.mjs"
+const { code, lang = "jsx", mark } = Astro.props
+---
+<Code code={code} lang={lang} theme="nord" transformers={[nordTransformer(mark)]} />
