@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import { pages, tabName } from "../library.mjs"
+import { brand, pages, tabName } from "../library.mjs"
 
 const written = import.meta.glob("../content/**/*.{md,mdx}", { eager: true })
 
@@ -48,8 +48,16 @@ function entriesOf(page) {
   return entries
 }
 
+const about = {
+  kind: "page",
+  title: brand.title,
+  place: "solid-tiga",
+  href: brand.href,
+  text: `${brand.keywords} ${brand.summary}`,
+}
+
 export function GET() {
-  return new Response(JSON.stringify(pages.flatMap(entriesOf)), {
+  return new Response(JSON.stringify([...pages.flatMap(entriesOf), about]), {
     headers: { "content-type": "application/json" },
   })
 }

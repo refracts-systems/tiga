@@ -257,6 +257,14 @@ export const pages = [
   ),
 ]
 
+/** A page outside the docs: the logo opens it on a right click, and the footer links to it. */
+export const brand = {
+  href: "/brand/",
+  title: "Brand",
+  summary: "The logo, colours and type of solid-tiga, to download, and how to use them.",
+  keywords: "logo mark svg png colours colors font geist press assets guidelines name",
+}
+
 /** The picker's columns for a tab: `[group, links]`. */
 export function columns(tab) {
   const links = pages.filter((p) => p.tab === tab && p.group)
