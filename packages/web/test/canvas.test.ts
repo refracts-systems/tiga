@@ -54,6 +54,9 @@ function fakeRenderer(webgpu = true): FakeRenderer {
 const gpuWith = (adapter: object | null): GPU =>
   ({ requestAdapter: async () => adapter }) as unknown as GPU
 
+let pages = 0
+
+/** One canvas, on a page of its own unless `page` says otherwise. */
 function setup(overrides: Partial<StartCanvasOptions> & { renderer?: FakeRenderer } = {}) {
   const adapter = createTestAdapter()
   const renderer = overrides.renderer ?? fakeRenderer()
@@ -71,6 +74,7 @@ function setup(overrides: Partial<StartCanvasOptions> & { renderer?: FakeRendere
     createRenderer: () => renderer as unknown as WebGPURenderer,
     onCreated: (state) => created.push(state),
     onError: (error) => errors.push(error),
+    page: `page ${++pages}`,
     ...overrides,
   })
   const resize = (next: typeof size): void => {
@@ -596,6 +600,54 @@ describe("GPU reset guard", () => {
     await settle()
     expect(next.errors).toEqual([])
     next.stop()
+  })
+
+  it("leaves no reset behind when pages reload before or during their first frames", async () => {
+    const resetLog = memoryGpuResetLog()
+    let now = 1_000_000
+    // A dev server that reloads twice, or a reader who clicks through pages.
+    for (const frames of [0, 1, 9, 0]) {
+      const { onPageHide, hide } = pageHide()
+      const t = setup({ gpu: gpuWith(amd), resetLog, now: () => now, onPageHide })
+      // oxlint-disable-next-line no-await-in-loop -- one page after the other.
+      await settle()
+      expect(t.errors).toEqual([])
+      now += 400 // slow to start, with nothing drawn yet
+      for (let i = 0; i < frames; i++) {
+        now += 16
+        t.adapter.advance()
+      }
+      hide()
+    }
+    expect(resetLog.load()).toEqual({ resets: {} })
+  })
+
+  it("counts a hang at the first frame, when the user reloads the page", async () => {
+    const resetLog = memoryGpuResetLog()
+    let now = 1_000_000
+    const { onPageHide, hide } = pageHide()
+    const first = setup({ gpu: gpuWith(amd), resetLog, now: () => now, onPageHide })
+    await settle()
+    first.adapter.advance()
+    now += 1000
+    hide()
+    const next = setup({ gpu: gpuWith(amd), resetLog, now: () => now })
+    await settle()
+    expect(next.errors.map(codeOf)).toEqual(["TIGA_E015"])
+  })
+
+  it("starts two canvases on one page, and guards each on its own", async () => {
+    const resetLog = memoryGpuResetLog()
+    const first = setup({ gpu: gpuWith(amd), resetLog, page: "one" })
+    const second = setup({ gpu: gpuWith(amd), resetLog, page: "one" })
+    await settle()
+    expect([...first.errors, ...second.errors]).toEqual([])
+    first.stop()
+    expect(resetLog.load().starting).toBeDefined()
+    // The page dies before the second one ran two seconds.
+    const next = setup({ gpu: gpuWith(amd), resetLog, page: "two" })
+    await settle()
+    expect(next.errors.map(codeOf)).toEqual(["TIGA_E015"])
   })
 
   it("still counts a start whose frames stalled before the page went away", async () => {

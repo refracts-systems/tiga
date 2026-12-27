@@ -9,12 +9,21 @@
 //   dispose), and
 // - a start that never got through its first two seconds of frames: the page
 //   or the browser died while the GPU was busy, so nothing reported the loss.
+//   A page that left while its frames ran did not die, and neither did another
+//   canvas that is starting on this page.
 
 /** Adapter name → when it last reset, in ms since the epoch. */
 export interface GpuResetState {
   resets: Record<string, number>
   /** A start still in its first two seconds, if any. */
-  starting?: { adapter: string; time: number }
+  starting?: {
+    adapter: string
+    time: number
+    /** The page it is on. Absent in records from 0.3.0 and before. */
+    page?: string
+    /** Which start on that page, so one canvas does not clear another's record. */
+    id?: number
+  }
 }
 
 /** Where the record lives. <Canvas> uses localStorage; tests use memory. */
