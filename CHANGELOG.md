@@ -9,6 +9,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `useThree().viewport().dpr` changes together with the `dpr` prop of `<Canvas>`. It came one flush
   late, and Solid warned about it in development (`EFFECT_RELAY_TEAR`).
 - `TIGA_E026` names three's `WebGLRenderer` in a production build too, where the class has another name.
+- With `tiga({ editor: true })`, deleting a file in the project no longer shows an `ENOENT` error over
+  the page.
 
 ## 0.3.0 (2026-12-27)
 
