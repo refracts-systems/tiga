@@ -23,7 +23,8 @@ button.addEventListener("click", () => {
 })
 ```
 
-The same single object moves over. You also have to remember who removes it, and frees it, at the end.
+Here one object moves over. You have to ask for the frame, and to remember who removes and frees it at the
+end.
 
 </Three>
 
@@ -42,7 +43,8 @@ function Ball(props) {
 The ball is written in `Ball`, and is there as long as `Ball` is. But its parent in the scene is the stand,
 so its `position` counts from the stand, and it moves and turns with it.
 
-When `props.on` changes, the ball moves to the new parent. It is not built again.
+When `props.on` changes, the ball is built again under the new parent. A signal inside it starts over, so
+keep what has to survive the move in `Ball`.
 
 ## Get hold of the other object
 

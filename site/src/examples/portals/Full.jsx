@@ -33,7 +33,13 @@ function Ride(props) {
       <Sled at={way()}>
         <primitive object={hook} position={[-0.3, 0.6, 0]} />
       </Sled>
-      <primitive object={post} position={[2.9, 0, 0.9]} />
+      <primitive object={post} position={[2.9, 0, 0.9]}>
+        {/* A stone holds the string while the sled is away. */}
+        <mesh visible={!props.aboard} position={[0, 0.1, 0]}>
+          <boxGeometry args={[0.34, 0.2, 0.34]} />
+          <meshStandardMaterial color="#c98d5a" />
+        </mesh>
+      </primitive>
     </Hill>
   )
 }
