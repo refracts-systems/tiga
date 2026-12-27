@@ -11,6 +11,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
 - `TIGA_E026` names three's `WebGLRenderer` in a production build too, where the class has another name.
 - With `tiga({ editor: true })`, deleting a file in the project no longer shows an `ENOENT` error over
   the page.
+- `createPortal()` asks a `frameloop="demand"` canvas for a frame when its children move to another
+  container, change or go. Until now they showed with the next frame that something else asked for.
 
 ## 0.3.0 (2026-12-27)
 
