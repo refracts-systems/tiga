@@ -654,7 +654,9 @@ test("the built guides, article anchors and local assets resolve", () => {
         const file = "dist" + path + (path.endsWith("/") ? "index.html" : "")
         assert.ok(existsSync(file), href + " links to " + target)
         if (anchor && !path.startsWith("/demos/")) {
-          assert.ok(readFileSync(file, "utf8").includes(`id="${anchor}"`), href + " to " + target)
+          // The editor's addresses end in a version of the example.
+          const id = path.startsWith("/play/") ? `"id":"${anchor}"` : `id="${anchor}"`
+          assert.ok(readFileSync(file, "utf8").includes(id), href + " to " + target)
         }
       }
     }

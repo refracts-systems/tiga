@@ -26,6 +26,7 @@ const levels = ids.map((id) => ({
         <button data-level-button={id} aria-pressed={String(id === first)}>{names[id]} <small>{count} lines</small></button>
       ))}
     </div> : <span class="count">{levels[0].count} lines</span>}
+    <a data-edit href={`/play/${example}/#${first}`}>Edit code</a>
     <button data-again>Run again</button>
   </div>
   <div class="stage-body">

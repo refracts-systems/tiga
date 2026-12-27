@@ -541,6 +541,20 @@ aside a[aria-current]:before {
   justify-content: space-between;
   padding: 16px;
 }
+.stage-bar [data-edit] {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  font: 550 15px Geist;
+  text-decoration: none;
+}
+.steps .edit {
+  margin: 0;
+  padding: 12px 16px;
+}
 .levels {
   display: flex;
   border: 1px solid var(--blue);

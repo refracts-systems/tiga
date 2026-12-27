@@ -1,0 +1,63 @@
+---
+import { readdirSync } from "node:fs"
+import { tigaSolidOptions } from "@solid-tiga/vite"
+import Layout from "../../Layout.astro"
+import Icon from "../../Icon.astro"
+import { demos } from "../../demos.mjs"
+import { usedOn } from "../../stage/used.mjs"
+import { filesOf, read } from "../../stage/code.mjs"
+// oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the article styles.
+import "../../docs.css"
+// oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the editor's styles.
+import "../../play/play.css"
+
+export function getStaticPaths() {
+  return readdirSync("src/examples").map((example) => ({ params: { example } }))
+}
+const { example } = Astro.params
+const own = readdirSync(`src/examples/${example}`).map((file) => file.slice(0, -4))
+const shared = own.includes("App")
+const names = { Start: "Start", Full: "Full scene" }
+const ids = own.filter((id) => id !== "App").toSorted((a, b) => (a === "Start" ? -1 : b === "Start" ? 1 : a < b ? -1 : 1))
+const { page: home, needs } = usedOn(example)
+const levels = ids.map((id) => {
+  const file = `examples/${example}/${id}.jsx`
+  return {
+    id,
+    needsGpu: needs.includes(id),
+    app: shared ? `examples/${example}/App.jsx` : file,
+    scene: shared ? file : undefined,
+    files: Object.fromEntries(filesOf(example, id).map((path) => [path, `${read(path)}\n`])),
+  }
+})
+const title = home?.title ?? demos.find((demo) => demo.example === example)?.title ?? example
+const data = JSON.stringify({ example, levels, options: tigaSolidOptions() }).replaceAll("<", "\\u003c")
+---
+<Layout title={`Edit: ${title}`} summary={`Change the code of the example on the page ${title}, and see it run.`} tab={home?.tab} quiet>
+  <div class="play">
+    <div class="play-bar">
+      {home && <a href={home.href}><Icon name="arrow-left" size={16} /> {title}</a>}
+      {levels.length > 1 && <div class="levels" role="group" aria-label="Version of the example">
+        {levels.map(({ id }) => <button data-level-button={id} aria-pressed="false">{names[id] ?? `Step ${id}`}</button>)}
+      </div>}
+      <button data-reset>Start over</button>
+      <button data-run title="Ctrl + Enter">Run</button>
+    </div>
+    <div class="play-body">
+      <div class="editor">
+        <div class="file-tabs" role="group" aria-label="Files"></div>
+        <div class="code"><noscript>The editor needs JavaScript.</noscript></div>
+        <div class="problem" role="alert" hidden><span></span><button hidden>Go to the line</button></div>
+      </div>
+      <div class="scene">
+        <div class="view"></div>
+        <div class="readouts"><span data-out="status" aria-live="polite">Loading the editor</span><span data-out="frames"></span><span data-out="backend"></span></div>
+      </div>
+    </div>
+    <script type="application/json" set:html={data} is:inline></script>
+  </div>
+  <script>
+    import { mountEditor } from "../../play/editor.js"
+    mountEditor(document.querySelector(".play"))
+  </script>
+</Layout>

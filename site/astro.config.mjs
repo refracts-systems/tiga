@@ -1,8 +1,10 @@
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { defineConfig } from "astro/config"
 import mdx from "@astrojs/mdx"
 import { tiga } from "@solid-tiga/vite"
 import typegpu from "unplugin-typegpu/vite"
+import { build } from "vite"
 import { nordTransformer } from "./src/nord.mjs"
 
 // The examples in src/examples import Canvas from @solid-tiga/web, as a
@@ -22,11 +24,47 @@ const guardedCanvas = {
 // is compiled.
 const shaders = typegpu({ include: [/examples[\\/]typegpu[\\/]/, /scenes[\\/]flock[\\/]/] })
 
+const at = (path) => fileURLToPath(new URL(path, import.meta.url))
+
+// Babel loads two of Node's modules, and needs next to nothing of them in a browser.
+const nothing = at("./src/play/nothing.cjs")
+const alias = { assert: nothing, path: nothing }
+
+// The page that draws what you type at /play/. It offers whole packages, all of
+// three among them, so it is a build of its own: in the site's build, the other
+// pages would share those chunks and load far more than they use.
+const playFrame = {
+  name: "site:play-frame",
+  hooks: {
+    "astro:config:setup"({ command, injectRoute }) {
+      if (command !== "dev") return
+      injectRoute({ pattern: "/play/frame", entrypoint: "./src/play/frame.astro" })
+    },
+    async "astro:build:done"({ dir }) {
+      await build({
+        configFile: false,
+        root: at("./src/play"),
+        base: "/play/frame/",
+        publicDir: false,
+        logLevel: "warn",
+        plugins: [tiga({ devtools: false })],
+        build: {
+          target: "es2023",
+          outDir: join(fileURLToPath(dir), "play/frame"),
+          emptyOutDir: true,
+          chunkSizeWarningLimit: 2000,
+        },
+      })
+    },
+  },
+}
+
 export default defineConfig({
   devToolbar: { enabled: false },
-  integrations: [mdx()],
+  integrations: [mdx(), playFrame],
   markdown: { shikiConfig: { theme: "nord", transformers: [nordTransformer()] } },
   vite: {
+    resolve: { alias },
     plugins: [guardedCanvas, shaders, tiga({ devtools: false })],
     build: { target: "es2023", chunkSizeWarningLimit: 1300 },
   },

@@ -15,6 +15,7 @@ const fresh = n > 1 ? added(read(`examples/first-scene/${n - 1}.jsx`), code) : [
   {n > 1 && <details>
     <summary>The whole file, {lines(code)} lines <Icon name="caret-down" size={16} /></summary>
     <div class="snippet"><Code code={code} added={fresh} /><button data-copy>Copy</button></div>
+    <p class="edit"><a href={`/play/first-scene/#${n}`}>Edit this step</a></p>
   </details>}
   {Astro.slots.has("three") && <details>
     <summary>In plain three.js <Icon name="caret-down" size={16} /></summary>

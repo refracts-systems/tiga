@@ -7,12 +7,11 @@
 //   node scripts/sweep.mjs --stills   also save public/stills/*.webp
 //   node scripts/sweep.mjs --phone    a 390 pixel wide window
 //   node scripts/sweep.mjs signals    only addresses with this in them
-import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs"
-import { createServer } from "node:http"
-import { extname, join } from "node:path"
+import { mkdirSync, writeFileSync } from "node:fs"
 import { setTimeout as sleep } from "node:timers/promises"
 import { pages } from "../src/library.mjs"
 import { openChrome, until } from "./chrome.mjs"
+import { serve } from "./serve.mjs"
 
 const args = process.argv.slice(2)
 const has = (flag) => args.includes(flag)
@@ -21,24 +20,7 @@ const webgl = has("--webgl")
 const phone = has("--phone")
 const outAt = args.find((arg) => arg.startsWith("--shots="))?.slice(8)
 
-const types = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".svg": "image/svg+xml",
-  ".wasm": "application/wasm",
-}
-const server = createServer((request, response) => {
-  let file = join("dist", decodeURIComponent(new URL(request.url, "http://x").pathname))
-  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html")
-  if (!existsSync(file)) return response.writeHead(404).end()
-  response.writeHead(200, {
-    "content-type": types[extname(file)] ?? "application/octet-stream",
-  })
-  createReadStream(file).pipe(response)
-})
-await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve))
-const base = `http://127.0.0.1:${server.address().port}`
+const { base, server } = await serve()
 
 // The still is the whole view, without its controls.
 const still = { w: 1200, h: 500 }

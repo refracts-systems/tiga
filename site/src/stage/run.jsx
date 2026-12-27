@@ -1,39 +1,10 @@
-import { render } from "@solidjs/web"
-import { createSignal, Errored, For } from "solid-js"
 import { hasWebGPU } from "../surface.mjs"
-import { connect } from "./canvas.jsx"
+import { draw } from "./draw.jsx"
 
 const examples = import.meta.glob("../examples/*/*.jsx")
 const load = async (name) => (await examples[`../examples/${name}.jsx`]()).default
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)")
-
-/** Draws `App`, with `Scene` inside when there is one, into `view`. Returns a stop function. */
-async function draw(view, App, Scene, on) {
-  await connect(on)
-  const [run, setRun] = createSignal(0)
-  // Solid empties the element it rendered into, and the still has to stay.
-  const place = document.createElement("div")
-  view.append(place)
-  const unmount = render(
-    () => (
-      <Errored
-        fallback={(error) => {
-          on.fail(String(error()))
-          return null
-        }}
-      >
-        <App>{Scene && <For each={[run()]}>{() => <Scene />}</For>}</App>
-      </Errored>
-    ),
-    place,
-  )
-  const stop = () => {
-    unmount()
-    place.remove()
-  }
-  return { stop, again: () => setRun((n) => n + 1) }
-}
 
 /**
  * Shows one example at a time in `view`. The still behind the canvas stays
@@ -130,6 +101,7 @@ export function mountStage(stage) {
       files.hidden = files.dataset.levelFiles !== next
     }
     view.querySelector("img").src = `/stills/${name}-${next}.webp`
+    stage.querySelector("[data-edit]").hash = next
     start()
   }
   for (const button of stage.querySelectorAll("[data-level-button]")) {
