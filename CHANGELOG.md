@@ -2,6 +2,13 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
+## Unreleased
+
+### Changed
+
+- The docs site is now [solid-tiga.xyz](https://solid-tiga.xyz). Each package's `homepage`, README and
+  the skill point there.
+
 ## 0.3.1 (2026-12-27)
 
 Fixes only. Nothing to change in your app.

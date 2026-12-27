@@ -1,6 +1,17 @@
+<p align="center">
+  <a href="https://solid-tiga.xyz"><img src="https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/assets/web.svg" width="960" alt="@solid-tiga/web: a canvas standing in a page, with an orange box under the pointer." /></a>
+</p>
+
+<p align="center">
+  <a href="https://solid-tiga.xyz/docs/web/">Docs</a> ·
+  <a href="https://solid-tiga.xyz/docs/troubleshooting/">Troubleshooting</a> ·
+  <a href="https://www.npmjs.com/package/solid-tiga">solid-tiga</a> ·
+  <a href="https://github.com/refracts-systems/tiga/blob/main/CHANGELOG.md">Changelog</a>
+</p>
+
 # @solid-tiga/web
 
-The browser side of [Tiga](https://tiga.rickyraz.com), a three.js renderer for Solid 2. It gives
+The browser side of [Tiga](https://solid-tiga.xyz), a three.js renderer for Solid 2. It gives
 you `<Canvas>`: drop your Tiga JSX inside it and you get three's `WebGPURenderer`, a scene, a
 camera, a frame loop and pointer events.
 
@@ -53,14 +64,14 @@ These follow React Three Fiber:
   changed, a node came or went, the canvas resized, a pointer handler ran, the device pixel ratio
   changed, or a `useFrame` is mounted and running. After changing a three object anywhere else,
   call `useThree().invalidate()`, or `invalidateOn(controls)` for controls. The cases Tiga can't see are listed in
-  [docs/r3f-port.md](../../docs/r3f-port.md#demand-mode-what-tiga-cant-see).
+  [the port guide](https://github.com/refracts-systems/tiga/blob/main/docs/r3f-port.md#demand-mode-what-tiga-cant-see).
 - The children sit in a `<Loading>` boundary, as R3F wraps them in `<Suspense>`: a model loading
   in the scene never holds the page around the canvas. `loading={<mesh />}` is shown in the scene
   until the first files land.
 - `onCreated({ renderer, scene, camera, backend })` runs once the renderer is ready. The first
   frame follows when its shaders are compiled, which on WebGPU doesn't block the page. Shadow maps and
   objects added later compile when they are drawn; see
-  [docs/architecture.md](../../docs/architecture.md#frame-loop-l1).
+  [Architecture](https://github.com/refracts-systems/tiga/blob/main/docs/architecture.md#frame-loop-l1).
 - `onPointerMissed` fires when a click hits nothing.
 
 Tiga adds:
@@ -82,10 +93,12 @@ parent itself (`height: 60vh`, `aspect-ratio: 16 / 10`) or keep it out of the st
 ## When WebGPU fails
 
 `<Canvas fallback="webgl2">` draws with three's WebGL 2 backend when the browser has no WebGPU,
-or has it but the GPU gives no device, instead of throwing. Your scene, TSL materials included, works on both. Compute shaders and
-storage buffers need WebGPU, and `useStorage()` and `useCompute()` throw `TIGA_E024` without it. To
+or has it but the GPU gives no device, instead of throwing. It is opt-in: without it, `<Canvas>`
+stays WebGPU only.
+
+Your scene, TSL materials included, works on both. Compute shaders and storage buffers need WebGPU, and `useStorage()` and `useCompute()` throw `TIGA_E024` without it. To
 mount them only on WebGPU, set a signal in `onCreated` from `state.backend` (`"webgpu"` or
-`"webgl2"`) and wrap them in `<Show>`. It's opt-in: without it, `<Canvas>` stays WebGPU only.
+`"webgl2"`) and wrap them in `<Show>`.
 
 `<Canvas>` throws to the nearest `<Errored>`:
 
@@ -96,7 +109,7 @@ mount them only on WebGPU, set a signal in `onCreated` from `state.backend` (`"w
   reload doesn't hang a broken driver again. Call `clearGpuResets()` before `reset()` to let the
   user try anyway.
 
-The [troubleshooting page](https://tiga.rickyraz.com/docs/troubleshooting/) covers each case.
+The [troubleshooting page](https://solid-tiga.xyz/docs/troubleshooting/) covers each case.
 
 ## Editing the scene in the browser
 
@@ -161,7 +174,7 @@ With `tiga({ mcp: true })` in your Vite config, the dev server serves an MCP ser
 scene tree, one object's props and values, what asked for each frame, leaks and renderer
 stats. The Vite option loads the page module before your app; without it, call
 `connectMcp(import.meta.hot)` yourself before the first `<Canvas>` mounts. See the
-[`@solid-tiga/vite` README](../vite/README.md#tiga-mcp) for the tools.
+[`@solid-tiga/vite` README](https://github.com/refracts-systems/tiga/blob/main/packages/vite/README.md#tiga-mcp) for the tools.
 
 ## Without `<Canvas>`
 

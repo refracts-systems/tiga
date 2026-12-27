@@ -304,7 +304,7 @@ signal the scene reads from a trace listener: that asks for the next frame itsel
 
 ## Errors
 
-Every Tiga error has a `TIGA_E0xx` code, a fix and a section in [Errors](https://tiga.rickyraz.com/docs/errors/). Do not catch and
+Every Tiga error has a `TIGA_E0xx` code, a fix and a section in [Errors](https://solid-tiga.xyz/docs/errors/). Do not catch and
 ignore one. `TIGA_E001` (unknown tag) names the nearest tag or the `extend()` call to add.
 Errors name a `<T>` element as `<T is={PointLight}>`, even after `@solid-tiga/vite` compiled it
 to a plain tag.
@@ -313,12 +313,12 @@ to a plain tag.
 
 This file ships inside the npm package, so the links below point to the web, not to repo paths.
 
-- [llms.txt](https://tiga.rickyraz.com/llms.txt): the whole API in one page.
-- [Docs](https://tiga.rickyraz.com/docs/getting-started/): getting started, the R3F port guide,
+- [llms.txt](https://solid-tiga.xyz/llms.txt): the whole API in one page.
+- [Docs](https://solid-tiga.xyz/docs/getting-started/): getting started, the R3F port guide,
   errors, troubleshooting.
 - [AGENTS.md](https://github.com/refracts-systems/tiga/blob/main/AGENTS.md), "Writing a Tiga app with Solid 2": each rule with the failure it
   prevents.
-- [Architecture](https://tiga.rickyraz.com/docs/architecture/): the frame loop, demand mode and the
+- [Architecture](https://solid-tiga.xyz/docs/architecture/): the frame loop, demand mode and the
   renderer.
 - [Tests](https://github.com/refracts-systems/tiga/blob/main/packages/tiga/test): every behavior above, as a test. `renderTest()` from
   `@solid-tiga/test` draws on Dawn and reads pixels back, so you can test your own scenes the same

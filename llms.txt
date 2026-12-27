@@ -2,7 +2,7 @@
 
 > Tiga is a three.js renderer for Solid 2, built on Solid's universal renderer (`@solidjs/universal`), WebGPU first. You write three.js scenes as Solid JSX (`<mesh>`, `<boxGeometry>`, `<meshStandardMaterial>`). A signal updates the one three property that reads it, with no diffing, and Tiga disposes what it built when it leaves the tree. The API follows React Three Fiber where it can. This file describes 0.3, npm's `latest`: `solid-tiga/tsl` and `event.coalesced` need it.
 
-Docs site: https://tiga.rickyraz.com/docs/getting-started/
+Docs site: https://solid-tiga.xyz/docs/getting-started/
 
 **Setup**
 

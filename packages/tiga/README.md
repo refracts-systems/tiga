@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="https://solid-tiga.xyz"><img src="https://raw.githubusercontent.com/refracts-systems/tiga/main/docs/assets/solid-tiga.svg" width="960" alt="solid-tiga: a field of ice blocks, one of them orange and lifted out. Write three.js as Solid 2 JSX. A signal moves one object. Nothing else runs." /></a>
+</p>
+
+<p align="center">
+  <a href="https://solid-tiga.xyz">Docs</a> ·
+  <a href="https://solid-tiga.xyz/docs/r3f-port/">Coming from React Three Fiber</a> ·
+  <a href="https://solid-tiga.xyz/docs/errors/">Errors</a> ·
+  <a href="https://github.com/refracts-systems/tiga/blob/main/CHANGELOG.md">Changelog</a>
+</p>
+
 # solid-tiga
 
 Write three.js scenes as [Solid 2](https://github.com/solidjs/solid) JSX. Tiga is built on Solid's
@@ -6,8 +17,6 @@ one property that reads it, with no diffing.
 
 The API follows React Three Fiber where it can. 0.3 is stable: 0.3.x releases only fix bugs and
 performance.
-
-**Docs and a live demo:** [tiga.rickyraz.com](https://tiga.rickyraz.com)
 
 ## Install
 
@@ -59,14 +68,21 @@ render(() => <mesh />, rootOf(scene))
 - A component body runs once. Props are live bindings, so signals do the updating.
 - A `ref` gets Tiga's node: the three object is `node.object`.
 - Classes outside the built-in list work through `<T is={OrbitControls} args={[camera, canvas]} />`,
-  typed from the class, or through `extend({ OrbitControls })` and `<orbitControls />`. Objects you built yourself go in `<primitive object={...} />`, and Tiga never
-  disposes them.
+  typed from the class, or through `extend({ OrbitControls })` and `<orbitControls />`.
+- Objects you built yourself go in `<primitive object={...} />`. Tiga never disposes them.
 - `useLoader`, `useGraph`, `createPortal`, `dispose={null}` and dashed props (`position-x`) work as
   in R3F.
 - For thousands of similar objects, use one `InstancedMesh` and write its matrices in `useFrame`,
   rather than thousands of `<mesh>` elements.
 - `<Plugins use={[...]}>` runs a plugin for every element inside it, with props of its own
-  (`<mesh rigidBody="dynamic">`). See [Architecture](https://tiga.rickyraz.com/docs/architecture/).
+  (`<mesh rigidBody="dynamic">`). See [Architecture](https://solid-tiga.xyz/docs/architecture/).
+
+The [port guide](https://solid-tiga.xyz/docs/r3f-port/) lists every line that changes.
+
+## When something is wrong
+
+- Every error is a `TigaError` with a `TIGA_E###` code and a fix. Look codes up on the
+  [errors page](https://solid-tiga.xyz/docs/errors/).
 - A demand scene that won't stop drawing: `useThree().loop.trace()` says why each frame ran, and
   `watchWastedFrames()` names a `useFrame` that keeps the loop drawing the same picture.
 - In dev, `watchLeaks({ scene }).check()` names geometries, materials and textures that left the scene
@@ -75,14 +91,18 @@ render(() => <mesh />, rootOf(scene))
   made it, and its props and current values, for a devtools panel or a coding agent. Each
   `useUniform()` is under the material that uses it, and `inspector.preview(id, prop, value)` edits
   the page live.
-- Every error is a `TigaError` with a `TIGA_E###` code and a fix. Look codes up on the
-  [errors page](https://tiga.rickyraz.com/docs/errors/).
 
-The [R3F port guide](https://tiga.rickyraz.com/docs/r3f-port/) lists every line that changes.
+## The other packages
+
+| Package                                                              | What it does                               |
+| -------------------------------------------------------------------- | ------------------------------------------ |
+| [`@solid-tiga/web`](https://www.npmjs.com/package/@solid-tiga/web)   | `<Canvas>` for the browser                 |
+| [`@solid-tiga/vite`](https://www.npmjs.com/package/@solid-tiga/vite) | compiles DOM and three.js tags in one file |
+| [`@solid-tiga/test`](https://www.npmjs.com/package/@solid-tiga/test) | draws a scene in Node and reads its pixels |
 
 ## For coding agents
 
-- [llms.txt](https://tiga.rickyraz.com/llms.txt): the whole API in one page.
+- [llms.txt](https://solid-tiga.xyz/llms.txt): the whole API in one page.
 - The Tiga skill ships in this package at `node_modules/solid-tiga/skills/solid-tiga/SKILL.md`:
   what each prop does inside the renderer, and the R3F habits that break.
 
