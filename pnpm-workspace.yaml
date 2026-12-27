@@ -8,6 +8,11 @@ packages:
 # One version per dependency across the repo. Solid's packages and three move
 # together, so they are pinned exactly and bumped in one commit.
 catalog:
+  astro: 7.5.3
+  "@phosphor-icons/core": 2.1.1
+  solid-tiga: 0.3.0
+  "@solid-tiga/vite": 0.3.0
+  "@solid-tiga/web": 0.3.0
   solid-js: 2.0.6
   "@solidjs/universal": 2.0.6
   "@solidjs/web": 2.0.6
@@ -16,6 +21,8 @@ catalog:
   "@solidjs/start-devtools": 1.0.1
   "@modelcontextprotocol/sdk": 1.32.2
   three: 0.187.0
+  lygia: 1.4.1
+  postprocessing: 6.39.6
   "@types/three": 0.187.0
   "@types/node": ^24.0.0
   "@webgpu/types": 0.1.74
@@ -51,11 +58,12 @@ catalogs:
 minimumReleaseAgeExclude:
   - rolldown-plugin-dts@0.30.3
   - tsdown@0.23.8
+  - "@solid-tiga/vite@0.3.0"
+  - "@solid-tiga/web@0.3.0"
+  - solid-tiga@0.3.0
 
 # webgpu runs one postinstall: it removes the macOS quarantine flag from dawn.node.
-# esbuild and workerd (from wrangler, in site/) ship their binaries as optional
-# dependencies; their postinstall checks are not needed.
+# esbuild ships its binary as an optional dependency.
 allowBuilds:
   webgpu: true
   esbuild: false
-  workerd: false

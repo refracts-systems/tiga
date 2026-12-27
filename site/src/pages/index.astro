@@ -1,0 +1,58 @@
+---
+import Layout from "../Layout.astro"
+import Icon from "../Icon.astro"
+import { release } from "../library.mjs"
+import { desktop, portrait, posterStyle } from "../camera.mjs"
+// oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the landing page styles.
+import "../home.css"
+---
+<Layout title="three.js for Solid 2" home>
+  <section class="winter" aria-labelledby="headline">
+    <div id="landscape" aria-hidden="true">
+      <canvas id="sky"></canvas>
+      <div id="model" style={{ "--wide-crop": posterStyle(desktop), "--tall-crop": posterStyle(portrait) }}></div>
+      <canvas id="weather"></canvas>
+    </div>
+    <div class="wrap hero">
+      <div class="intro">
+        <a class="version" href="/learn/upgrading/"><i></i>v{release} <span>What's new</span> <Icon name="arrow-up-right" size={16}/></a>
+        <h1 id="headline">three.js for<br/><strong>Solid 2</strong></h1>
+        <p>Build reactive 3D scenes with JSX. A WebGPU-first renderer for Solid.</p>
+        <div class="actions">
+          <a class="action primary" href="/learn/">Get started <Icon name="arrow-right" size={21} weight="bold"/></a>
+          <a class="action secondary" href="/demos/"><Icon name="play" weight="fill" size={16}/> View demos</a>
+        </div>
+      </div>
+      <div class="scene-bar">
+        <a href="#experiment"><Icon name="arrow-down" size={19}/> Explore Tiga</a>
+        <div class="switches" role="group" aria-label="Winter scene">
+          <button id="snow" aria-pressed="true"><Icon name="snowflake"/>Snow</button>
+          <button id="aurora" aria-pressed="true"><Icon name="waves"/>Aurora</button>
+          <button id="lamps" aria-pressed="true"><Icon name="lightbulb-filament"/>Lights</button>
+          <button id="pause" aria-label="Pause motion"><Icon name="pause" weight="fill" size={17}/><Icon name="play" weight="fill" size={17}/></button>
+        </div>
+      </div>
+    </div>
+  <section id="experiment" class="wrap experiment">
+    <div>
+      <a class="version" href="/reference/use-uniform/"><i></i> solid-tiga/tsl <Icon name="arrow-up-right" size={16}/></a>
+      <h2>Light the cabin.</h2>
+      <p>Drag the slider to change the windows and lanterns. One signal writes the brightness into the shader without recompiling the material.</p>
+      <label for="brightness">Light intensity <output for="brightness">1.00</output></label>
+      <input type="range" id="brightness" min="0" max="1.5" step=".01" value="1"/>
+    </div>
+    <div>
+      <pre><code>const [light, setLight] = createSignal(1)
+const intensity = <mark>useUniform(light)</mark>
+const firelight = vertexColor().rgb
+  .mul(intensity)</code></pre>
+      <div class="actions"><a href="/reference/use-uniform/">How useUniform works <Icon name="arrow-right"/></a><a href="/demos/winter/"><Icon name="code"/> Scene source</a></div>
+    </div>
+  </section>
+  </section>
+  <script>
+    import { weather } from "../weather.mjs"
+    const scene = weather()
+    import("../winter.jsx").then(m=>m.mountWinter(scene)).catch(scene.fallback)
+  </script>
+</Layout>

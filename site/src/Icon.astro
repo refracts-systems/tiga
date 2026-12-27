@@ -1,0 +1,10 @@
+---
+import { readFileSync } from "node:fs"
+import { createRequire } from "node:module"
+
+const { name, weight = "regular", size = 20 } = Astro.props
+const require = createRequire(import.meta.url)
+const suffix = weight === "regular" ? "" : "-" + weight
+const svg = readFileSync(require.resolve(`@phosphor-icons/core/assets/${weight}/${name}${suffix}.svg`), "utf8")
+---
+<span aria-hidden="true" class="icon" style={{width:size+"px",height:size+"px"}} set:html={svg} />
