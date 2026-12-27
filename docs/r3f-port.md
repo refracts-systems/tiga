@@ -116,7 +116,9 @@ function LateBall(props: { material: Material }) {
 ```
 
 Give `stand` the same kind of geometry as the object you show. An object whose material is already on
-screen needs none of this.
+screen needs none of this. On WebGL 2 the promise never ends if the material is disposed while it
+compiles, so with `fallback="webgl2"` skip the wait there: `if (three.backend === "webgpu")`.
+
 Lights are different. One that mounts later changes the shader of every lit material, so the whole
 scene compiles again, and `compileAsync()` does not prepare shadow maps. In a city of 196 blocks, a
 second shadow light held the page for 2.8 s on an NVIDIA Ampere laptop GPU, in Tiga and in plain

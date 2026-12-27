@@ -82,15 +82,16 @@ parent itself (`height: 60vh`, `aspect-ratio: 16 / 10`) or keep it out of the st
 ## When WebGPU fails
 
 `<Canvas fallback="webgl2">` draws with three's WebGL 2 backend when the browser has no WebGPU,
-instead of throwing. Your scene, TSL materials included, works on both. Compute shaders and
+or has it but the GPU gives no device, instead of throwing. Your scene, TSL materials included, works on both. Compute shaders and
 storage buffers need WebGPU, and `useStorage()` and `useCompute()` throw `TIGA_E024` without it. To
 mount them only on WebGPU, set a signal in `onCreated` from `state.backend` (`"webgpu"` or
 `"webgl2"`) and wrap them in `<Show>`. It's opt-in: without it, `<Canvas>` stays WebGPU only.
 
 `<Canvas>` throws to the nearest `<Errored>`:
 
-- `TIGA_E009`: the browser has no WebGPU, and `fallback` is not set.
-- `TIGA_E010`: the GPU device was lost.
+- `TIGA_E009`: the browser has no WebGPU, and `fallback` is not set or WebGL 2 is missing too.
+- `TIGA_E010`: the GPU device or the WebGL context was lost. Phones take WebGL contexts from pages in
+  the background, so offer a retry: `reset()` starts again on a new canvas.
 - `TIGA_E015`: this GPU adapter lost its device recently. `<Canvas>` refuses it for an hour, so a
   reload doesn't hang a broken driver again. Call `clearGpuResets()` before `reset()` to let the
   user try anyway.

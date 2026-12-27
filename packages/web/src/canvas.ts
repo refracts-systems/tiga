@@ -105,6 +105,13 @@ export interface CanvasProps extends CanvasSettingsProps {
 
 export interface StartCanvasOptions {
   canvas: HTMLCanvasElement
+  /**
+   * The canvas is thrown away with its renderer, so give its WebGL context back
+   * at once. A page has about 16; past that the browser takes the oldest away,
+   * which may be one still in use. Default false: a canvas whose context was
+   * given back cannot draw again.
+   */
+  disposableCanvas?: boolean
   adapter: Pick<
     PlatformAdapter,
     "requestFrame" | "onResize" | "onPointer" | "capturePointer" | "releasePointer"
@@ -123,8 +130,8 @@ export interface StartCanvasOptions {
   /** Asked of navigator.gpu.requestAdapter() and the renderer. Default `"high-performance"`. */
   powerPreference?: GPUPowerPreference
   /**
-   * `"webgl2"`: when the browser has no WebGPU (no navigator.gpu, or no
-   * adapter), build the renderer on three's WebGL 2 backend instead of
+   * `"webgl2"`: when the browser has no WebGPU (no navigator.gpu, no
+   * adapter, or no device), draw with three's WebGL 2 backend instead of
    * throwing TIGA_E009. Unset: TIGA_E009.
    */
   fallback?: "webgl2" | undefined
@@ -208,6 +215,9 @@ function documentVisibility(): PageVisibility {
     },
   }
 }
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error)
 
 /** "40 s ago", "12 min ago". */
 function ago(ms: number): string {
@@ -304,6 +314,22 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     resetLog.save(state)
     starting = { adapter: name, firstFrame: undefined }
   }
+  // An adapter that reset recently, or a start the page never finished (it
+  // died while the GPU was busy), waits for the user.
+  const admit = (name: string): void => {
+    const state = resetLog.load()
+    if (state.starting) {
+      state.resets[state.starting.adapter] = state.starting.time
+      delete state.starting
+    }
+    resetLog.save(state)
+    const last = state.resets[name]
+    const time = clock()
+    if (last !== undefined && time - last < gpuResetBlockMs) {
+      throw new TigaError("TIGA_E015", `${name} reset ${ago(time - last)}`)
+    }
+    guard(name)
+  }
   const stopVisibility = visibility.onChange(() => {
     if (visibility.hidden()) {
       if (!starting) return
@@ -348,6 +374,14 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     }
   })
 
+  const discard = (unwanted: WebGPURenderer): void => {
+    unwanted.dispose()
+    if (!options.disposableCanvas || unwanted.domElement !== canvas) return
+    if ((unwanted.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) return
+    const gl = unwanted.getContext() as WebGL2RenderingContext | null
+    if (gl && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext()
+  }
+
   const stop = (): void => {
     // A clean stop, or a failure that was not a reset: not a hang.
     settle()
@@ -360,7 +394,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     stopVisibility()
     stopInvalidate()
     // three has no way to stop a compile: precompile() disposes once it ends.
-    if (!compiling) renderer?.dispose()
+    if (!compiling && renderer) discard(renderer)
     renderer = undefined
   }
 
@@ -451,7 +485,7 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     const done = (): void => {
       compiling = false
       freeAgain()
-      if (stopped) target.dispose()
+      if (stopped) discard(target)
       else schedule()
     }
     // A scene that fails to compile fails again in the draw, which reports it.
@@ -495,34 +529,23 @@ export function startCanvas(options: StartCanvasOptions): () => void {
     // then fails on a canvas that already has a WebGPU context. So the
     // choice is made here, before any renderer touches the canvas.
     const powerPreference = options.powerPreference ?? "high-performance"
-    const gpuAdapter = options.gpu ? await options.gpu.requestAdapter({ powerPreference }) : null
-    let webgl = false
-    if (!gpuAdapter) {
-      const why = options.gpu
-        ? "navigator.gpu.requestAdapter() returned null, so the GPU is blocked or unavailable"
-        : "this browser has no navigator.gpu"
-      if (options.fallback !== "webgl2") throw new TigaError("TIGA_E009", why)
-      webgl = true
+    let gpuAdapter: GPUAdapter | null = null
+    let why = "this browser has no navigator.gpu"
+    if (options.gpu) {
+      why = "navigator.gpu.requestAdapter() returned null, so the GPU is blocked or unavailable"
+      try {
+        gpuAdapter = await options.gpu.requestAdapter({ powerPreference })
+      } catch (error) {
+        why = `navigator.gpu.requestAdapter() failed: ${messageOf(error)}`
+      }
     }
     if (stopped) return
+    const webgl = !gpuAdapter
+    if (webgl && options.fallback !== "webgl2") throw new TigaError("TIGA_E009", why)
     // A WebGL 2 start uses the same GPU, so it goes through the same reset
     // guard, under one name: WebGL gives no adapter to tell GPUs apart.
-    const name = gpuAdapter ? adapterName(gpuAdapter) : webglAdapterName
-    // An adapter that reset recently, or a start the page never finished
-    // (it died while the GPU was busy), waits for the user.
-    const state = resetLog.load()
-    if (state.starting) {
-      state.resets[state.starting.adapter] = state.starting.time
-      delete state.starting
-    }
-    const last = state.resets[name]
-    const time = clock()
-    if (last !== undefined && time - last < gpuResetBlockMs) {
-      resetLog.save(state)
-      throw new TigaError("TIGA_E015", `${name} reset ${ago(time - last)}`)
-    }
-    resetLog.save(state)
-    guard(name)
+    let name = gpuAdapter ? adapterName(gpuAdapter) : webglAdapterName
+    admit(name)
     const defaults: RendererDefaults = {
       canvas,
       antialias: true,
@@ -531,23 +554,22 @@ export function startCanvas(options: StartCanvasOptions): () => void {
       ...(webgl ? { forceWebGL: true } : {}),
     }
     const next = await (options.createRenderer?.(defaults) ?? new WebGPURenderer(defaults))
-    // A no-op when a factory already awaited it.
-    await next.init()
-    // Disposed only once init() is done: stop() during init() leaves it to here.
-    if (stopped) return next.dispose()
-    // Only the fallback above may draw with WebGL. three falling back on its
-    // own, with an adapter, fails later on this canvas's WebGPU context.
-    if (!webgl && !(next.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) {
-      next.dispose()
-      throw new TigaError("TIGA_E009", `three's WebGPURenderer fell back to WebGL on ${name}`)
+    if (typeof (next as WebGPURenderer | undefined)?.init !== "function") {
+      const made = (next as object | undefined)?.constructor.name ?? String(next)
+      throw new TigaError("TIGA_E026", made)
     }
-    renderer = next
-    // A new renderer has no size yet, whatever the last one was fitted to.
-    sizedTo = ""
-    // A driver reset (a Windows TDR, say) loses the device and the canvas goes blank.
+    const drawsWebGPU = (): boolean =>
+      (next.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true
+    // A driver reset (a Windows TDR, say) loses the device and the canvas goes
+    // blank. Set before init(), because a device can be lost while it is made.
     next.onDeviceLost = (info) => {
-      // "destroyed" is a dispose() or device.destroy(), not the driver.
-      if (info.reason !== "destroyed") {
+      // Nothing of a stopped canvas may hold back the next start.
+      if (stopped) return
+      // "destroyed" is a dispose() or device.destroy(), not the driver. And a
+      // browser takes WebGL contexts away for its own reasons (a phone's page
+      // in the background, too many canvases), so there only a loss in the
+      // first seconds, when a hang shows, counts as a reset.
+      if (info.reason !== "destroyed" && (drawsWebGPU() || starting)) {
         const lost = resetLog.load()
         lost.resets[name] = clock()
         delete lost.starting
@@ -561,13 +583,43 @@ export function startCanvas(options: StartCanvasOptions): () => void {
         ),
       )
     }
+    try {
+      // A no-op when a factory already awaited it.
+      await next.init()
+    } catch (error) {
+      // three falls back to WebGL when it gets no device. No WebGL either: its
+      // error is a TypeError about null, which says nothing.
+      if (drawsWebGPU()) throw error
+      if (gpuAdapter) why = `${name} gave no device`
+      throw new TigaError("TIGA_E009", `${why}; WebGL 2 did not start either: ${messageOf(error)}`)
+    }
+    // Disposed only once init() is done: stop() during init() leaves it to here.
+    if (stopped) return discard(next)
+    if (!webgl && !drawsWebGPU()) {
+      // An adapter answered but gave no device, so three moved to WebGL by itself.
+      if (options.fallback !== "webgl2") {
+        discard(next)
+        throw new TigaError("TIGA_E009", `three's WebGPURenderer fell back to WebGL on ${name}`)
+      }
+      settle()
+      name = webglAdapterName
+      try {
+        admit(name)
+      } catch (error) {
+        discard(next)
+        throw error
+      }
+    }
+    renderer = next
+    // A new renderer has no size yet, whatever the last one was fitted to.
+    sizedTo = ""
     stopResize = adapter.onResize(resize)
     resize()
     options.onCreated?.({
       renderer: next,
       scene,
       camera: cameraOf(),
-      backend: webgl ? "webgl2" : "webgpu",
+      backend: drawsWebGPU() ? "webgpu" : "webgl2",
     })
     // The first frame, whatever the mode: changes made before the renderer
     // existed asked for frames that could not run.
@@ -595,28 +647,32 @@ export function startCanvas(options: StartCanvasOptions): () => void {
  * frame callbacks, go to the nearest `<Errored>`, which also unmounts the canvas.
  */
 export function Canvas(props: CanvasProps): SolidElement {
-  const canvas = document.createElement("canvas")
-  canvas.style.display = "block"
-  canvas.style.width = "100%"
-  canvas.style.height = "100%"
-  // Pointer and touch input goes to the scene, not to page scrolling.
-  canvas.style.touchAction = "none"
+  let background = ""
+  let attributes: readonly (string | undefined)[] = []
+  const dress = (): void => {
+    const [className, id, label] = attributes
+    canvas.style.background = background
+    canvas.className = className ?? ""
+    setAttribute(canvas, "id", id)
+    setAttribute(canvas, "aria-label", label)
+  }
+  let canvas = makeCanvas()
 
   // The background shows through the transparent clear, before the first
   // frame too, so a reload does not flash a second colour.
   createRenderEffect(
     () => props.background,
-    (background) => {
-      canvas.style.background = backgroundStyle(background)
+    (value) => {
+      background = backgroundStyle(value)
+      dress()
     },
   )
 
   createRenderEffect(
     () => [props.class, props.id, props["aria-label"]] as const,
-    ([className, id, label]) => {
-      canvas.className = className ?? ""
-      setAttribute(canvas, "id", id)
-      setAttribute(canvas, "aria-label", label)
+    (values) => {
+      attributes = values
+      dress()
     },
   )
 
@@ -661,6 +717,7 @@ export function Canvas(props: CanvasProps): SolidElement {
     const adapter = createWebAdapter(canvas)
     stopStart = startCanvas({
       canvas,
+      disposableCanvas: true,
       adapter,
       gpu: "gpu" in navigator ? navigator.gpu : undefined,
       scene,
@@ -695,8 +752,9 @@ export function Canvas(props: CanvasProps): SolidElement {
     }
   })
 
-  // <Errored>'s reset() runs this again on the same canvas, with the failure
-  // still set: that is the retry ("Try anyway"), so start again.
+  // <Errored>'s reset() runs this again with the failure still set: that is
+  // the retry ("Try anyway"), so start again. On a new canvas: the old one
+  // keeps the context it had, and gives neither another kind nor a lost one back.
   let thrown: { error: unknown } | undefined
   const view = (): HTMLCanvasElement => {
     const failed = failure()
@@ -705,6 +763,8 @@ export function Canvas(props: CanvasProps): SolidElement {
       throw failed.error
     }
     if (failed) {
+      canvas = makeCanvas()
+      dress()
       queueMicrotask(() => {
         setFailure(undefined)
         begin()
@@ -714,6 +774,16 @@ export function Canvas(props: CanvasProps): SolidElement {
   }
   // Solid calls a function it is given as an element; its Element type leaves functions out.
   return view as unknown as SolidElement
+}
+
+function makeCanvas(): HTMLCanvasElement {
+  const made = document.createElement("canvas")
+  made.style.display = "block"
+  made.style.width = "100%"
+  made.style.height = "100%"
+  // Pointer and touch input goes to the scene, not to page scrolling.
+  made.style.touchAction = "none"
+  return made
 }
 
 function setAttribute(element: Element, name: string, value: string | undefined): void {

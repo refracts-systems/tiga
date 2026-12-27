@@ -277,6 +277,39 @@ describe("startCanvas", () => {
     expect(t.renderer.log.at(-1)).toBe("dispose")
   })
 
+  it("throws TIGA_E010 when the device is lost while the renderer starts", async () => {
+    const renderer = fakeRenderer()
+    renderer.init = async () => renderer.onDeviceLost({ reason: "unknown", message: "at once" })
+    const t = setup({ renderer })
+    await settle()
+    expect(t.errors.map(codeOf)).toEqual(["TIGA_E010"])
+    expect(t.created).toEqual([])
+    expect(t.renderer.log).toEqual(["dispose"])
+  })
+
+  it("takes no notice of a device lost after stop()", async () => {
+    const resetLog = memoryGpuResetLog()
+    const t = setup({ resetLog })
+    await settle()
+    t.stop()
+    t.renderer.onDeviceLost({ reason: "unknown", message: "late" })
+    expect(t.errors).toEqual([])
+    expect(resetLog.load().resets).toEqual({})
+  })
+
+  it("throws TIGA_E026 when the gl prop makes three's WebGLRenderer", async () => {
+    class WebGLRenderer {
+      render(): void {}
+    }
+    const t = setup({ createRenderer: () => new WebGLRenderer() as unknown as WebGPURenderer })
+    await settle()
+    expect(t.errors.map(codeOf)).toEqual(["TIGA_E026"])
+    expect(String(t.errors[0])).toContain("made WebGLRenderer")
+    const none = setup({ createRenderer: async () => undefined as unknown as WebGPURenderer })
+    await settle()
+    expect(none.errors.map(codeOf)).toEqual(["TIGA_E026"])
+  })
+
   it("passes on what init() throws", async () => {
     const renderer = fakeRenderer()
     renderer.init = async () => {
@@ -689,11 +722,84 @@ describe('fallback="webgl2"', () => {
     t.stop()
   })
 
-  it("still throws TIGA_E009 when three falls back by itself with an adapter", async () => {
+  it("draws when the adapter gives no device and three moves to WebGL by itself", async () => {
     const t = fallbackSetup({ renderer: fakeRenderer(false) })
     await settle()
+    expect(t.errors).toEqual([])
+    expect(t.created.map((state) => (state as { backend: string }).backend)).toEqual(["webgl2"])
+    t.stop()
+  })
+
+  it.each([
+    ["rejects", async () => Promise.reject(new Error("blocked"))],
+    [
+      "throws",
+      () => {
+        throw new Error("blocked")
+      },
+    ],
+  ])("builds on WebGL 2 when requestAdapter() %s, or says so without it", async (_, ask) => {
+    const gpu = { requestAdapter: ask } as unknown as GPU
+    const t = fallbackSetup({ gpu })
+    await settle()
+    expect(t.errors).toEqual([])
+    expect(t.asked[0]?.forceWebGL).toBe(true)
+    t.stop()
+    const without = setup({ gpu })
+    await settle()
+    expect(without.errors.map(codeOf)).toEqual(["TIGA_E009"])
+    expect(String(without.errors[0])).toContain("requestAdapter() failed: blocked")
+  })
+
+  it("throws TIGA_E009 when WebGL 2 does not start either", async () => {
+    const renderer = fakeRenderer(false)
+    renderer.init = async () => {
+      throw new TypeError("Cannot read properties of null")
+    }
+    const t = fallbackSetup({ gpu: undefined, renderer })
+    await settle()
     expect(t.errors.map(codeOf)).toEqual(["TIGA_E009"])
-    expect(String(t.errors[0])).toContain("fell back to WebGL")
+    expect(String(t.errors[0])).toContain("no navigator.gpu; WebGL 2 did not start either")
+  })
+
+  it("names the backend that draws, not the one that was asked for", async () => {
+    // A gl factory that leaves forceWebGL out.
+    const t = fallbackSetup({ gpu: undefined, renderer: fakeRenderer(true) })
+    await settle()
+    expect(t.created.map((state) => (state as { backend: string }).backend)).toEqual(["webgpu"])
+    t.stop()
+  })
+
+  it("does not hold back the next start for a context lost later on", async () => {
+    // A browser takes contexts away for its own reasons: a phone's page in the background.
+    const resetLog = memoryGpuResetLog()
+    const first = fallbackSetup({ gpu: undefined, resetLog })
+    await settle()
+    first.adapter.advance(200)
+    first.renderer.onDeviceLost({ reason: null, message: "context lost" })
+    expect(first.errors.map(codeOf)).toEqual(["TIGA_E010"])
+    const second = fallbackSetup({ gpu: undefined, resetLog })
+    await settle()
+    expect(second.errors).toEqual([])
+    second.stop()
+  })
+
+  it("gives the WebGL context back only when the canvas is thrown away", async () => {
+    for (const disposableCanvas of [true, false]) {
+      let lost = 0
+      const canvas = {} as HTMLCanvasElement
+      const renderer = Object.assign(fakeRenderer(false), {
+        domElement: canvas,
+        getContext: () => ({
+          isContextLost: () => false,
+          getExtension: () => ({ loseContext: () => lost++ }),
+        }),
+      })
+      const t = fallbackSetup({ canvas, gpu: undefined, renderer, disposableCanvas })
+      await settle()
+      t.stop()
+      expect(lost).toBe(disposableCanvas ? 1 : 0)
+    }
   })
 
   it("reports a lost WebGL context as TIGA_E010, and guards the next WebGL start", async () => {

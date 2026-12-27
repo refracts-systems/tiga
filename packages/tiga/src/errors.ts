@@ -35,6 +35,7 @@ export type ErrorCode =
   | "TIGA_E023"
   | "TIGA_E024"
   | "TIGA_E025"
+  | "TIGA_E026"
 
 export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E001: (tag) => ({
@@ -137,6 +138,10 @@ export const errors: Record<ErrorCode, (detail: string) => ErrorInfo> = {
   TIGA_E025: (got) => ({
     message: `${got}, not a compute node`,
     fix: "Return Fn(() => { ... })().compute(count) from the function you give useCompute().",
+  }),
+  TIGA_E026: (got) => ({
+    message: `the gl prop of <Canvas> made ${got}, not a WebGPURenderer`,
+    fix: 'Return a WebGPURenderer from three/webgpu: gl={(defaults) => new WebGPURenderer(defaults)}. For browsers without WebGPU, add fallback="webgl2": the same renderer then draws with WebGL 2.',
   }),
 }
 
