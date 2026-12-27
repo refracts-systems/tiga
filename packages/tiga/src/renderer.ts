@@ -720,12 +720,23 @@ function setArgs(node: Instance, value: unknown): void {
  * `args` that read something arrive as a function (@solid-tiga/vite wraps
  * them), so the first object already gets them. Follows them from then on.
  * While they still load, the object is built without them, then rebuilt.
+ * When they throw, that error goes on: Solid keeps it for the <Errored>, and a
+ * class built without its args would throw another one over it.
  */
 function constructLive(tag: string, read: () => unknown): Instance {
   let node: Instance | undefined
   let args: unknown
+  let failure: { error: unknown } | undefined
   createRenderEffect(
-    () => (args = read()),
+    () => {
+      failure = undefined
+      try {
+        return (args = read())
+      } catch (error) {
+        if (!(error instanceof NotReadyError)) failure = { error }
+        throw error
+      }
+    },
     (value) => {
       if (!node || node.props["args"] === value) return
       changed(node, "prop", "args")
@@ -733,6 +744,7 @@ function constructLive(tag: string, read: () => unknown): Instance {
     },
     { name: `${tag}.args` },
   )
+  if (failure) throw failure.error
   node = new Instance(tag, construct(tag, args))
   node.props["args"] = args
   return node

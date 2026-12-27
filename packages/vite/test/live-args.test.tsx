@@ -1,5 +1,5 @@
 import { wrapLiveArgs } from "@solid-tiga/vite"
-import { createMemo, createSignal, flush, Loading, Show, type Accessor } from "solid-js"
+import { createMemo, createSignal, Errored, flush, Loading, Show, type Accessor } from "solid-js"
 import { extend, render, rootOf, type ElementProps, type RendererNode } from "solid-tiga"
 import { BufferGeometry, PerspectiveCamera, Scene, type Mesh } from "three"
 import { afterEach, describe, expect, test } from "vitest"
@@ -133,6 +133,19 @@ describe("an element with live args", () => {
     await landed()
     expect(built).toEqual([[], [3]])
     expect((scene.children[0] as Mesh).geometry).toMatchObject({ size: 3 })
+  })
+
+  test("args that throw reach <Errored>, not what the class throws without them", () => {
+    const three = {} as { renderer?: { camera: PerspectiveCamera } }
+    const errors: string[] = []
+    mount(() => (
+      <Errored fallback={(error) => (errors.push(String(error())), (<group />))}>
+        <needy args={[three.renderer!.camera]} />
+      </Errored>
+    ))
+    expect(errors.join()).toContain("reading 'camera'")
+    expect(errors.join()).not.toContain("reading 'position'")
+    expect(built).toEqual([])
   })
 
   test("a class that needs args that still load goes inside <Show>", async () => {
