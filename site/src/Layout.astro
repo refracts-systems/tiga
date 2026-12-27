@@ -29,6 +29,10 @@ const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content={cardAlt} />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={summary} />
+<meta name="twitter:image" content={site + card} />
+<meta name="twitter:image:alt" content={cardAlt} />
 <meta name="theme-color" content={home ? "#071429" : "#ffffff"} />
 <link rel="canonical" href={site + here} />
 {pages.some(({ href }) => href === here) && <link rel="alternate" type="text/markdown" title="This page as Markdown" href={markdownOf(here)} />}
