@@ -2,21 +2,23 @@
 
 All packages release together at one version. Versions before 0.1 may break anything.
 
-## Unreleased
+## 0.3.1 (2026-12-27)
+
+Fixes only. Nothing to change in your app.
 
 ### Fixed
 
-- `useThree().viewport().dpr` changes together with the `dpr` prop of `<Canvas>`. It came one flush
-  late, and Solid warned about it in development (`EFFECT_RELAY_TEAR`).
-- `TIGA_E026` names three's `WebGLRenderer` in a production build too, where the class has another name.
-- With `tiga({ editor: true })`, deleting a file in the project no longer shows an `ENOENT` error over
-  the page.
 - Two `<Canvas>` on one page both start. The second one took the first for a crashed page and threw
   `TIGA_E015`, for an hour.
 - A page that reloads or moves on before its tenth frame no longer counts as a GPU reset, so quick
   reloads by a dev server don't block the canvas with `TIGA_E015`.
 - `createPortal()` asks a `frameloop="demand"` canvas for a frame when its children move to another
   container, change or go. Until now they showed with the next frame that something else asked for.
+- `useThree().viewport().dpr` changes together with the `dpr` prop of `<Canvas>`. It came one flush
+  late, and Solid warned about it in development (`EFFECT_RELAY_TEAR`).
+- `TIGA_E026` names three's `WebGLRenderer` in a production build too, where the class has another name.
+- With `tiga({ editor: true })`, deleting a file in the project no longer shows an `ENOENT` error over
+  the page.
 
 ## 0.3.0 (2026-12-27)
 
