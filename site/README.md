@@ -21,6 +21,9 @@ After a build, two scripts run the examples in headless Chrome, drawn on the CPU
 `node scripts/sweep.mjs` for every page, and `node scripts/sweep-play.mjs` for the
 code editor at `/play/`. Both take `--webgl`, `--phone` and words from an address.
 
+`node scripts/make-cards.mjs` draws the pictures a shared link shows, in `public/cards/`. Run it
+after a build when a still, a demo or the home page looks different.
+
 ## Deploy
 
 The site is files only: a Cloudflare Worker without code. `cloudflare.config.ts` names it,

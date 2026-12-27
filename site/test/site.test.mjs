@@ -15,7 +15,7 @@ import {
   skyStops,
   softwareRendering,
 } from "../src/camera.mjs"
-import { brand, install, markdownOf, moved, pages, release, site } from "../src/library.mjs"
+import { brand, cardOf, install, markdownOf, moved, pages, release, site } from "../src/library.mjs"
 import { demos } from "../src/demos.mjs"
 import { find } from "../src/search.mjs"
 import { errorsPage } from "../scripts/make-errors.mjs"
@@ -799,6 +799,20 @@ test("the scene the page loads is the one in public/, only smaller", async () =>
   for (const name of ["snow-light", "winter-grain"]) {
     const [before, after] = [`public/${name}.png`, `src/assets/${name}.webp`]
     assert.ok((await pixels(before)).equals(await pixels(after)), name)
+  }
+})
+
+test("a shared link shows a title, a text and a picture", async () => {
+  for (const { href } of [{ href: "/" }, brand, ...pages]) {
+    const html = readFileSync("dist" + href + "index.html", "utf8")
+    const said = (name) => new RegExp(`property="og:${name}" content="([^"]+)"`).exec(html)?.[1]
+    assert.ok(said("title") && said("description") && said("image:alt"), href)
+    assert.equal(said("url"), site + href)
+    assert.equal(said("image"), site + cardOf(href))
+  }
+  for (const href of ["/", ...demos.map((demo) => demo.href)]) {
+    const card = await sharp("dist" + cardOf(href)).metadata()
+    assert.deepEqual([card.width, card.height], [1200, 630], "Run node scripts/make-cards.mjs")
   }
 })
 

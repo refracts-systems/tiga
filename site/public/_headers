@@ -14,6 +14,8 @@
 # The name stays, and the content hardly changes.
 /brand/*.woff2
   Cache-Control: public, max-age=2592000
+/cards/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /stills/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /winter.webp
