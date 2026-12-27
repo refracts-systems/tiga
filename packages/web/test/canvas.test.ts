@@ -9,13 +9,15 @@ import {
   Texture,
 } from "three"
 import type { WebGPURenderer } from "three/webgpu"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { createTestAdapter } from "@solid-tiga/test"
 import {
   clearGpuResets,
   memoryGpuResetLog,
   startCanvas,
+  storageGpuResetLog,
   webglAdapterName,
+  type GpuResetLog,
   type RendererDefaults,
   type StartCanvasOptions,
 } from "@solid-tiga/web"
@@ -90,9 +92,9 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
   return { promise, resolve: () => resolve?.() }
 }
 
-// Start-up awaits requestAdapter() and init(); let those settle.
+// Start-up awaits requestAdapter(), the reset guard and init(); let those settle.
 const settle = async (): Promise<void> => {
-  for (let i = 0; i < 5; i++) await Promise.resolve()
+  for (let i = 0; i < 15; i++) await Promise.resolve()
 }
 
 const codeOf = (error: unknown): string | undefined =>
@@ -728,6 +730,221 @@ describe("GPU reset guard", () => {
     await settle()
     expect(second.errors).toEqual([])
     second.stop()
+  })
+})
+
+/** Several windows of one site: one log, and the locks each page holds. */
+function site() {
+  const locks = new Set<string>()
+  const log: GpuResetLog = {
+    ...memoryGpuResetLog(),
+    hold(key) {
+      let released = false
+      const ready = Promise.resolve().then(() => {
+        if (!released) locks.add(key)
+      })
+      return {
+        ready,
+        release: () => {
+          released = true
+          locks.delete(key)
+        },
+      }
+    },
+    alive: async (key) => locks.has(key),
+  }
+  /** The browser frees what a dead page held. */
+  const die = (page: string): void => {
+    for (const key of locks) if (key.startsWith(`${page}:`)) locks.delete(key)
+  }
+  return { log, locks, die }
+}
+
+describe("GPU reset guard across windows", () => {
+  it("starts two living pages that share a log", async () => {
+    const { log, locks } = site()
+    const first = setup({ gpu: gpuWith(amd), resetLog: log })
+    await settle()
+    first.adapter.advance(3)
+    expect(log.load().starting).toBeDefined()
+    const second = setup({ gpu: gpuWith(amd), resetLog: log })
+    await settle()
+    expect([...first.errors, ...second.errors]).toEqual([])
+    expect(second.created).toHaveLength(1)
+    first.adapter.advance(125)
+    second.adapter.advance(125)
+    expect(log.load()).toEqual({ resets: {} })
+    // Settled: nothing is held for the rest of the page's life.
+    expect(locks.size).toBe(0)
+    first.stop()
+    second.stop()
+  })
+
+  it("starts two pages that open at the same moment", async () => {
+    const { log } = site()
+    const both = [1, 2].map(() => setup({ gpu: gpuWith(amd), resetLog: log }))
+    await settle()
+    expect(both.flatMap((t) => t.errors)).toEqual([])
+    expect(log.load().resets).toEqual({})
+    for (const t of both) t.stop()
+  })
+
+  it("still refuses after a page that died in its first two seconds", async () => {
+    const { log, die } = site()
+    const first = setup({ gpu: gpuWith(amd), resetLog: log, page: "dead" })
+    await settle()
+    first.adapter.advance(3)
+    die("dead")
+    const next = setup({ gpu: gpuWith(amd), resetLog: log })
+    await settle()
+    expect(next.errors.map(codeOf)).toEqual(["TIGA_E015"])
+    expect(next.renderer.log).toEqual([])
+  })
+
+  it("still refuses after a reload while the frames had stalled", async () => {
+    const { log } = site()
+    let now = 1_000_000
+    const { onPageHide, hide } = pageHide()
+    const first = setup({ gpu: gpuWith(amd), resetLog: log, now: () => now, onPageHide })
+    await settle()
+    first.adapter.advance()
+    now += 1000
+    hide()
+    const next = setup({ gpu: gpuWith(amd), resetLog: log, now: () => now })
+    await settle()
+    expect(next.errors.map(codeOf)).toEqual(["TIGA_E015"])
+  })
+
+  it("counts no reset for a start that ended while its lock was looked up", async () => {
+    const { log } = site()
+    const first = setup({ gpu: gpuWith(amd), resetLog: log })
+    await settle()
+    const answer = deferred()
+    const second = setup({
+      gpu: gpuWith(amd),
+      resetLog: { ...log, alive: () => answer.promise.then(() => false) },
+    })
+    await settle()
+    expect(second.created).toEqual([])
+    first.stop()
+    answer.resolve()
+    await settle()
+    expect(second.errors).toEqual([])
+    expect(second.created).toHaveLength(1)
+    second.stop()
+  })
+
+  it("makes no renderer and leaves nothing behind when stopped before it was admitted", async () => {
+    const { log, locks } = site()
+    const answer = deferred()
+    const t = setup({
+      gpu: gpuWith(amd),
+      resetLog: {
+        ...log,
+        hold: (key) => ({ ...log.hold!(key), ready: answer.promise }),
+      },
+    })
+    await settle()
+    t.stop()
+    answer.resolve()
+    await settle()
+    expect(t.renderer.log).toEqual([])
+    expect(t.errors).toEqual([])
+    expect(log.load()).toEqual({ resets: {} })
+    expect(locks.size).toBe(0)
+  })
+
+  it("keeps its lock while hidden, for the guard it takes up when shown", async () => {
+    const { log, locks } = site()
+    const page = visibility(false)
+    const first = setup({ gpu: gpuWith(amd), resetLog: log, visibility: page })
+    await settle()
+    page.hide()
+    expect(log.load().starting).toBeUndefined()
+    expect(locks.size).toBe(1)
+    page.show()
+    expect(log.load().starting).toBeDefined()
+    const second = setup({ gpu: gpuWith(amd), resetLog: log })
+    await settle()
+    expect(second.errors).toEqual([])
+    first.stop()
+    second.stop()
+    expect(locks.size).toBe(0)
+  })
+
+  it("admits a start again when three moves to WebGL 2 by itself", async () => {
+    const { log } = site()
+    const t = setup({
+      gpu: gpuWith(amd),
+      resetLog: log,
+      fallback: "webgl2",
+      renderer: fakeRenderer(false),
+    })
+    await settle()
+    expect(t.errors).toEqual([])
+    expect(t.created).toHaveLength(1)
+    expect(log.load().starting?.adapter).toBe(webglAdapterName)
+    t.stop()
+  })
+})
+
+/** Web Locks as far as the log uses them. */
+const fakeLocks = () => {
+  const held = new Set<string>()
+  return {
+    query: async () => ({ held: [...held].map((name) => ({ name })) }),
+    request: async (name: string, run: () => Promise<void>) => {
+      held.add(name)
+      await run()
+      held.delete(name)
+    },
+  }
+}
+
+const refuse = async (): Promise<never> => {
+  throw new Error("SecurityError")
+}
+
+describe("storageGpuResetLog", () => {
+  const stored = new Map<string, string>()
+  const withLocks = (locks: unknown): GpuResetLog => {
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    })
+    vi.stubGlobal("navigator", { locks })
+    return storageGpuResetLog()
+  }
+  afterEach(() => {
+    stored.clear()
+    vi.unstubAllGlobals()
+  })
+
+  it("holds a start with a Web Lock until it is released", async () => {
+    const log = withLocks(fakeLocks())
+    const start = log.hold!("page:1")
+    await start.ready
+    expect(await log.alive!("page:1")).toBe(true)
+    expect(await log.alive!("page:2")).toBe(false)
+    start.release()
+    await settle()
+    expect(await log.alive!("page:1")).toBe(false)
+  })
+
+  it("starts when the browser refuses locks, and takes the other page for dead", async () => {
+    const log = withLocks({ query: refuse, request: refuse })
+    await log.hold!("page:1").ready
+    expect(await log.alive!("page:1")).toBe(false)
+  })
+
+  it("has no locks to offer on plain http, and still refuses after a dead page", async () => {
+    const log = withLocks(undefined)
+    expect(log.hold).toBeUndefined()
+    setup({ gpu: gpuWith(amd), resetLog: log })
+    await settle()
+    const next = setup({ gpu: gpuWith(amd), resetLog: log })
+    await settle()
+    expect(next.errors.map(codeOf)).toEqual(["TIGA_E015"])
   })
 })
 
