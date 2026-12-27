@@ -34,10 +34,9 @@ pnpm --filter @solid-tiga/site run deploy
 `cf deploy ./dist --dry-run`, run in `site/`, checks a build without an upload. To undo a deploy,
 check out the commit before it and deploy again.
 
-The Worker is `solid-tiga-docs`. The older `solid-tiga-site` served the site before 0.3.1, with a
-Durable Object. A route wins over a custom domain, so a route of the old Worker for
-`solid-tiga.xyz/*` keeps the old site up, and removing it shows the new one. A redirect rule of the
-zone sends `www` to the bare domain.
+The Worker is `solid-tiga-docs`, at `solid-tiga.xyz` and `www`. A redirect rule of the zone sends
+`www` to the bare domain. A deploy goes live at once. The older `solid-tiga-site`, a Worker with a
+Durable Object, has no address any more.
 
 ## Winter scene
 

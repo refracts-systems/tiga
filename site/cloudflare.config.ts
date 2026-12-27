@@ -6,8 +6,8 @@ export default {
     name: "solid-tiga-docs",
     compatibilityDate: "2026-11-15",
     assets: { notFoundHandling: "404-page" },
-    // www is not here: a redirect rule of the zone sends it to the bare domain.
-    domains: ["solid-tiga.xyz"],
+    // A redirect rule of the zone sends www to the bare domain before it gets here.
+    domains: ["solid-tiga.xyz", "www.solid-tiga.xyz"],
     // A second address, to look at a deploy apart from the domain. Search
     // engines leave it out: see public/_headers.
     workersDev: true,
