@@ -155,7 +155,10 @@ Chrome reports it (`amd gcn-5`), and how long ago. A reset is a device loss caus
 or a start whose page died before two seconds of frames. A reload while frames still run is not a
 reset: `<Canvas>` forgets the start on `pagehide` when it had drawn nothing yet, or when its last
 frame ended under 250 ms before. A reload while the frames had stalled still counts. Two canvases
-that start on one page do not count against each other.
+that start on one page do not count against each other, and neither do two windows of one site: a
+page holds a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) while it
+starts, and the browser frees it when the page dies. Plain http has no Web Locks (localhost does);
+there, a window opened within two seconds of another can still be refused.
 A hidden tab writes no record: its frames do not run until it is shown, and it guards its start
 then. Chrome often leaves the adapter unnamed; then every adapter on the machine shares one record.
 `<Canvas>` records resets in localStorage,
