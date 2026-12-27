@@ -7,14 +7,14 @@ export const next = "/learn/troubleshooting/"
 ## Upgrade all packages together
 
 ```sh
-npm install solid-tiga@0.3.0 @solid-tiga/web@0.3.0
-npm install -D @solid-tiga/vite@0.3.0 @solid-tiga/test@0.3.0
+npm install solid-tiga@0.3.1 @solid-tiga/web@0.3.1
+npm install -D @solid-tiga/vite@0.3.1 @solid-tiga/test@0.3.1
 ```
 
 Leave out what you do not use. Each package asks for the others in its own version, so npm stops with
 `ERESOLVE` if you upgrade one alone. If the first command does that, put all four in one.
 
-Most scenes are done now. Read on if you use `onPointerMove`.
+From 0.3.0 that is all: 0.3.1 only fixes bugs. From 0.2, most scenes are done now. Read on if you use `onPointerMove`.
 
 ## `onPointerMove` runs once per frame
 
