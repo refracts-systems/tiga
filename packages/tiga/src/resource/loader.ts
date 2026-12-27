@@ -77,7 +77,9 @@ export async function loadWithRetry<L extends LoaderClass>(
 
 /**
  * Free what a loaded value holds on the GPU: dispose() when it has one, and
- * for a glTF result, every geometry, material and texture in its scenes.
+ * for a glTF result, every geometry, material, texture and skeleton in its
+ * scenes, and each object that holds GPU data itself: a light with a shadow
+ * map, an InstancedMesh.
  */
 export function disposeLoaded(value: unknown): void {
   const disposable = value as { dispose?: () => void } | null | undefined
@@ -98,8 +100,11 @@ export function disposeLoaded(value: unknown): void {
   for (const scene of scenes) {
     const root = scene as { traverse?: (visit: (object: unknown) => void) => void } | undefined
     root?.traverse?.((object) => {
-      const mesh = object as { geometry?: unknown; material?: unknown }
+      const mesh = object as { geometry?: unknown; material?: unknown; skeleton?: unknown }
+      free(object)
       free(mesh.geometry)
+      // three 0.188 keeps the bones in a texture of the skeleton.
+      free(mesh.skeleton)
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
       for (const material of materials) {
         if (!material) continue

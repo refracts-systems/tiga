@@ -10,6 +10,8 @@ All packages release together at one version. Versions before 0.1 may break anyt
   three.renderer.domElement]} />`, before the renderer exists, said `Cannot read properties of
   undefined (reading 'position')`, from the class built without its arguments.
 
+- `useLoader()` frees the skeletons, shadow maps and instanced meshes of a glTF file with its last
+  user. With three 0.188, each load of an animated model left its bone texture on the GPU.
 - `renderTest()` draws a light whose `intensity` or `color` changed. It went on drawing the first
   values, because three updates lights once per frame number and nothing counted frames in Node.
   `<Canvas>` was not affected.
