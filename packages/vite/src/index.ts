@@ -195,9 +195,12 @@ function editorPlugin(options: TigaPluginOptions): Plugin {
     // The page already shows what the editor wrote: no remount, so the
     // selection and the scene's state stay. Vite still drops its cached
     // transform of the file, so a reload gets the new values.
-    async hotUpdate({ file, read }) {
+    async hotUpdate({ type, file, read }) {
       if (this.environment.name !== "client") return undefined
       const relativeFile = relative(state.root, file).replaceAll("\\", "/")
+      // A deleted file can't be read, and Vite shows a failed read as an error.
+      if (type === "delete") state.written.delete(relativeFile)
+      if (!state.written.has(relativeFile)) return undefined
       return state.ownWrite(relativeFile, await read()) ? [] : undefined
     },
     configureServer(server) {

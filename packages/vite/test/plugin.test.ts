@@ -400,6 +400,51 @@ describe("tiga({ editor: true }) on a dev server", () => {
       await rm(root, { recursive: true, force: true })
     }
   }, 60_000)
+
+  test("a deleted file is no error, whether the editor knew it or not", async () => {
+    const root = await mkdtemp(join(fixture, "..", "tmp-editor-"))
+    const file = join(root, "a.jsx")
+    const other = join(root, "picture.png")
+    await writeFile(file, `export const A = () => <mesh position={[0, 0, 0]} />\n`)
+    await writeFile(other, "")
+    const server = await createServer({
+      root,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [tiga({ editor: true })],
+      resolve: { alias },
+      server: { middlewareMode: true, ws: false },
+    })
+    const errors: unknown[] = []
+    const hot = server.environments.client.hot
+    const send = hot.send.bind(hot)
+    hot.send = ((...args: Parameters<typeof send>) => {
+      const payload = args[0] as { type?: string; err?: { message: string } }
+      if (payload.type === "error") errors.push(payload.err?.message)
+      send(...args)
+    }) as typeof hot.send
+    const remove = async (path: string): Promise<void> => {
+      await rm(path)
+      server.watcher.emit("unlink", normalizePath(path))
+      await new Promise((done) => setTimeout(done, 200))
+    }
+    try {
+      const code = (await server.transformRequest("/a.jsx"))?.code ?? ""
+      const source = /__tigaSource: "([^"]+)"/.exec(code)?.[1] ?? ""
+      const state = (server as unknown as { tigaEditor: EditorState }).tigaEditor
+      const wrote = await applyEditorWrite(state, { source, props: { position: [1, 2, 3] } })
+      expect(wrote).toEqual({ ok: true })
+      await remove(other)
+      expect(errors).toEqual([])
+      await remove(file)
+      expect(errors).toEqual([])
+      // The same text later is someone else's, so the page has to hear of it.
+      expect(state.written.has("a.jsx")).toBe(false)
+    } finally {
+      await server.close()
+      await rm(root, { recursive: true, force: true })
+    }
+  }, 60_000)
 })
 
 describe("tiga() and <T is>", () => {
