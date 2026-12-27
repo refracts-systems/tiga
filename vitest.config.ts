@@ -9,7 +9,13 @@ const config: ViteUserConfig = defineConfig({
   // TypeGPU compiles "use gpu" functions, for the tests that have them.
   plugins: [
     solidUniversal(),
-    typegpu({ include: [/typegpu\.test\.tsx$/, /examples[\\/]flock[\\/]src[\\/]flock\.ts$/] }),
+    typegpu({
+      include: [
+        /typegpu\.test\.tsx$/,
+        /examples[\\/]flock[\\/]src[\\/]flock\.ts$/,
+        /site[\\/]src[\\/](examples[\\/]typegpu|scenes[\\/]flock)[\\/]/,
+      ],
+    }),
   ],
   ssr: { resolve: { conditions: ["browser", "development"] } },
   resolve: {

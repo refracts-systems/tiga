@@ -582,6 +582,21 @@ importers:
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.6(solid-js@2.0.6)
+      '@typegpu/color':
+        specifier: 'catalog:'
+        version: 0.12.2(typegpu@0.12.12)
+      '@typegpu/gl':
+        specifier: 'catalog:'
+        version: 0.12.11(typegpu@0.12.12)
+      '@typegpu/kit':
+        specifier: 'catalog:'
+        version: 0.2.0(@typegpu/color@0.12.2(typegpu@0.12.12))(@typegpu/noise@0.12.1(typegpu@0.12.12))(react@19.3.1)(typegpu@0.12.12)(vitest@5.1.2(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1)))(webgpu@0.6.2(supports-color@10.2.2))
+      '@typegpu/noise':
+        specifier: 'catalog:'
+        version: 0.12.1(typegpu@0.12.12)
+      '@typegpu/three':
+        specifier: 'catalog:'
+        version: 0.12.2(@typegpu/gl@0.12.11(typegpu@0.12.12))(three@0.187.0)(typegpu@0.12.12)
       postprocessing:
         specifier: 'catalog:'
         version: 6.39.6(three@0.187.0)
@@ -594,6 +609,9 @@ importers:
       three:
         specifier: 'catalog:'
         version: 0.187.0
+      typegpu:
+        specifier: 'catalog:'
+        version: 0.12.12
     devDependencies:
       '@astrojs/mdx':
         specifier: 'catalog:'
@@ -613,6 +631,9 @@ importers:
       lygia:
         specifier: 'catalog:'
         version: 1.4.1
+      unplugin-typegpu:
+        specifier: 'catalog:'
+        version: 0.12.9(esbuild@0.28.2)(rolldown@1.6.0)(supports-color@10.2.2)(typegpu@0.12.12)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1))
       vite:
         specifier: 'catalog:'
         version: 8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1)
@@ -6812,6 +6833,36 @@ snapshots:
       - vite
       - webpack
 
+  unplugin-typegpu@0.12.9(esbuild@0.28.2)(rolldown@1.6.0)(supports-color@10.2.2)(typegpu@0.12.12)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1)):
+    dependencies:
+      '@babel/parser': 7.29.17
+      '@babel/traverse': 7.29.17(supports-color@10.2.2)
+      '@babel/types': 7.29.17
+      '@jridgewell/remapping': 2.3.5
+      '@jridgewell/trace-mapping': 0.3.31
+      ast-kit: 2.2.0
+      defu: 6.1.7
+      magic-string: 0.30.21
+      pathe: 2.0.3
+      picomatch: 4.0.7
+      tinyest: 0.3.4
+      tinyest-for-wgsl: 0.4.4(@babel/types@7.29.17)
+      typegpu: 0.12.12
+      unplugin: 3.8.0(esbuild@0.28.2)(rolldown@1.6.0)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - '@farmfe/core'
+      - '@rsbuild/core'
+      - '@rspack/core'
+      - acorn
+      - bun-types-no-globals
+      - esbuild
+      - rolldown
+      - rollup
+      - supports-color
+      - unloader
+      - vite
+      - webpack
+
   unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
@@ -6833,6 +6884,17 @@ snapshots:
       esbuild: 0.28.2
       rolldown: 1.3.4
       vite: 8.4.6(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1)
+
+  unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.6.0)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1)):
+    dependencies:
+      '@jridgewell/remapping': 2.3.5
+      '@rolldown/pluginutils': 1.1.2
+      picomatch: 4.0.7
+      webpack-virtual-modules: 0.6.2
+    optionalDependencies:
+      esbuild: 0.28.2
+      rolldown: 1.6.0
+      vite: 8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1)
 
   unstorage@1.17.6:
     dependencies:

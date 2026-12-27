@@ -1,5 +1,6 @@
 import { render } from "@solidjs/web"
 import { createSignal, Errored, For } from "solid-js"
+import { hasWebGPU } from "../surface.mjs"
 import { connect } from "./canvas.jsx"
 
 const examples = import.meta.glob("../examples/*/*.jsx")
@@ -82,7 +83,9 @@ export function mountStage(stage) {
   const view = stage.querySelector(".view")
   const again = stage.querySelector("[data-again]")
   const out = (id) => stage.querySelector(`[data-out="${id}"]`)
-  let level = "Start"
+  // The levels share one App, so a new run can keep its canvas.
+  const inApp = "app" in stage.dataset
+  let level = stage.dataset.level
   let started = false
   let frames = 0
   let rest
@@ -94,21 +97,28 @@ export function mountStage(stage) {
     backend: (kind) => (out("backend").textContent = kind === "webgpu" ? "WebGPU" : "WebGL 2"),
     fail: (message) => say(message),
     frame() {
-      out("frames").textContent = `${++frames} frames drawn`
+      out("frames").textContent = ++frames === 1 ? "1 frame drawn" : `${frames} frames drawn`
       say("Drawing")
       clearTimeout(rest)
       rest = setTimeout(() => say("Resting: nothing changes, so nothing is drawn"), 250)
     },
   })
 
-  function start() {
+  async function start() {
     started = true
     frames = 0
+    const able = !stage.dataset.needsGpu?.includes(level) || (await hasWebGPU())
+    if (!started) return
+    if (!able) {
+      screen.stop()
+      return say("This one needs WebGPU, which this browser does not offer. The picture shows it.")
+    }
     again.textContent = "Run again"
     say("Starting")
-    screen
-      .play(`${name}/App`, `${name}/${level}`)
-      .catch((error) => say(error instanceof Error ? error.message : String(error)))
+    const playing = inApp
+      ? screen.play(`${name}/App`, `${name}/${level}`)
+      : screen.play(`${name}/${level}`)
+    playing.catch((error) => say(error instanceof Error ? error.message : String(error)))
   }
   function show(next) {
     level = next
@@ -125,7 +135,7 @@ export function mountStage(stage) {
   for (const button of stage.querySelectorAll("[data-level-button]")) {
     button.addEventListener("click", () => show(button.dataset.levelButton))
   }
-  again.addEventListener("click", () => (started ? screen.again() : start()))
+  again.addEventListener("click", () => (started && inApp ? screen.again() : start()))
   if (calm.matches) {
     again.textContent = "Run"
     say("Paused, because your system asks for less motion")

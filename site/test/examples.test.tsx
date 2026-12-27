@@ -1,17 +1,41 @@
 import { renderTest, type RenderTest } from "@solid-tiga/test"
 import { PerspectiveCamera } from "three"
-import { afterEach, describe, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 // Every example a page shows, drawn for real. <Canvas> needs a browser, so here
-// it hands its camera and children to renderTest().
+// it hands its camera and children to renderTest(). The controls are DOM, so
+// here they only remember what they were given, for the tests to use.
 type CameraProps = { position?: [number, number, number]; fov?: number }
-const canvas = vi.hoisted(() => ({ camera: undefined as CameraProps | undefined }))
+interface Control {
+  kind: "button" | "slider"
+  props: { onClick?: () => void; onInput?: (value: number) => void; max?: number }
+}
+const page = vi.hoisted(() => {
+  const controls: Control[] = []
+  const control = (kind: Control["kind"]) => (props: Control["props"]) => {
+    controls.push({ kind, props })
+    return null
+  }
+  return { camera: (): unknown => undefined, controls, control }
+})
 vi.mock("@solid-tiga/web", () => ({
-  Canvas(props: { camera?: CameraProps; children?: unknown }) {
-    canvas.camera = props.camera
+  Canvas(props: { camera?: unknown; children?: unknown }) {
+    page.camera = () => props.camera
     return props.children
   },
 }))
+vi.mock("../src/scenes/controls.jsx", () => {
+  return {
+    Panel: (props: { children?: unknown }) => {
+      let inside = props.children
+      while (typeof inside === "function") inside = inside()
+      return null
+    },
+    Note: () => null,
+    Button: page.control("button"),
+    Slider: page.control("slider"),
+  }
+})
 
 type Component = (props: { children?: unknown }) => unknown
 const files = import.meta.glob<{ default: Component }>("../src/examples/*/*.jsx", { eager: true })
@@ -22,7 +46,13 @@ const example = (name: string): Component => {
 }
 
 let t: RenderTest
-afterEach(() => t.dispose())
+beforeEach(() => {
+  page.controls.length = 0
+})
+afterEach(async () => {
+  await t.dispose()
+  vi.unstubAllGlobals()
+})
 
 async function show(code: () => unknown): Promise<void> {
   const camera = new PerspectiveCamera(75, 1, 0.1, 1000)
@@ -33,8 +63,12 @@ async function show(code: () => unknown): Promise<void> {
     camera,
     frameloop: "demand",
   })
-  if (canvas.camera?.position) camera.position.set(...canvas.camera.position)
-  camera.fov = canvas.camera?.fov ?? 75
+  const wanted = page.camera() as CameraProps | PerspectiveCamera | undefined
+  if (wanted instanceof PerspectiveCamera) {
+    camera.position.copy(wanted.position)
+    camera.quaternion.copy(wanted.quaternion)
+  } else if (wanted?.position) camera.position.set(...wanted.position)
+  camera.fov = wanted?.fov ?? 75
   camera.updateProjectionMatrix()
 }
 
@@ -102,3 +136,41 @@ describe("useFrame", () => {
     expect(await picture()).not.toEqual(before)
   })
 })
+
+// Needs an <img>, a 2D canvas, a served file or OrbitControls' DOM: the browser sweep draws these.
+const browserOnly = new Set([
+  "elements/Full",
+  "loading-files/Start",
+  "loading-files/Full",
+  "shared-texture/Start",
+  "use-graph/Start",
+  "any-three-class/Full",
+  "invalidate-on/Start",
+  "mixed/Full",
+  "viewer/Full",
+])
+
+describe("every other example", () => {
+  const names = Object.keys(files)
+    .map((path) => path.replace("../src/examples/", "").replace(".jsx", ""))
+    .filter((name) => !/^(first-scene|use-frame)\//.test(name) && !browserOnly.has(name))
+
+  test.each(names)("%s draws, and so does each of its controls", async (name) => {
+    vi.stubGlobal("document", { body: { style: {} } })
+    vi.stubGlobal("innerWidth", 400)
+    const App = example(name)
+    await show(() => <App />)
+    t.advance(3)
+    const colours = new Set(await picture()).size
+    expect(colours).toBeGreaterThan(oneColour.has(name) ? 0 : 1)
+    for (const { kind, props } of page.controls) {
+      if (kind === "slider") props.onInput?.(props.max ?? 1)
+      else props.onClick?.()
+      t.advance(3)
+      await t.render()
+    }
+  })
+})
+
+// One colour until someone draws in it, or by design.
+const oneColour = new Set(["use-three/Start"])

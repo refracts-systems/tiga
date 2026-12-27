@@ -12,10 +12,16 @@
     "@solid-tiga/web": "catalog:",
     "@solidjs/universal": "catalog:",
     "@solidjs/web": "catalog:",
+    "@typegpu/color": "catalog:",
+    "@typegpu/gl": "catalog:",
+    "@typegpu/kit": "catalog:",
+    "@typegpu/noise": "catalog:",
+    "@typegpu/three": "catalog:",
     "postprocessing": "catalog:",
     "solid-js": "catalog:",
     "solid-tiga": "catalog:",
-    "three": "catalog:"
+    "three": "catalog:",
+    "typegpu": "catalog:"
   },
   "devDependencies": {
     "@astrojs/mdx": "catalog:",
@@ -24,6 +30,7 @@
     "@solidjs/vite-plugin": "catalog:",
     "astro": "catalog:",
     "lygia": "catalog:",
+    "unplugin-typegpu": "catalog:",
     "vite": "catalog:"
   }
 }

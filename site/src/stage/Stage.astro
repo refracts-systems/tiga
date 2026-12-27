@@ -1,39 +1,48 @@
 ---
+import { existsSync } from "node:fs"
 import Code from "../Code.astro"
 import { added, filesOf, lines, read } from "./code.mjs"
-const { example, mark, alt } = Astro.props
-const start = read(`examples/${example}/Start.jsx`)
-const levels = [["Start", "Start"], ["Full", "Full scene"]].map(([id, name]) => ({
+// `example` is a folder in src/examples: Start.jsx, and Full.jsx for the larger
+// scene. Each is a whole app, unless App.jsx beside them holds what they share.
+// `needs`: the levels that need WebGPU, such as "Full". `settle`: milliseconds the
+// sweep waits before it takes the still.
+// `demo`: show only the larger one, scene first.
+const { example, mark, alt = "The scene this code draws", demo = false, needs, settle } = Astro.props
+const has = (id) => existsSync(`src/examples/${example}/${id}.jsx`)
+const names = { Start: "Start", Full: "Full scene" }
+const ids = ["Start", "Full"].filter(has).filter((id) => !demo || id === "Full" || !has("Full"))
+const first = ids[0]
+const start = has("Start") && read(`examples/${example}/Start.jsx`)
+const levels = ids.map((id) => ({
   id,
-  name,
   count: lines(read(`examples/${example}/${id}.jsx`)),
   files: filesOf(example, id).map((path) => ({ path, name: path.split("/").at(-1), code: read(path) })),
 }))
 ---
-<div class="stage" data-stage={example} data-level="Start">
+<div class="stage" data-stage={example} data-level={first} data-app={has("App") ? "" : undefined} data-needs-gpu={needs} data-settle={settle} data-tall={demo || !has("Start") ? "" : undefined}>
   <div class="stage-bar">
-    <div class="levels" role="group" aria-label="Size of the example">
-      {levels.map(({ id, name, count }) => (
-        <button data-level-button={id} aria-pressed={String(id === "Start")}>{name} <small>{count} lines</small></button>
+    {levels.length > 1 ? <div class="levels" role="group" aria-label="Size of the example">
+      {levels.map(({ id, count }) => (
+        <button data-level-button={id} aria-pressed={String(id === first)}>{names[id]} <small>{count} lines</small></button>
       ))}
-    </div>
+    </div> : <span class="count">{levels[0].count} lines</span>}
     <button data-again>Run again</button>
   </div>
   <div class="stage-body">
     {levels.map(({ id, files }) => (
-      <div class="files" data-level-files={id} hidden={id !== "Start"}>
+      <div class="files" data-level-files={id} hidden={id !== first}>
         <div class="file-tabs" role="group" aria-label="Files">
           {files.map(({ name }, i) => <button data-file={i} aria-pressed={String(i === 0)}>{name}</button>)}
         </div>
         {files.map(({ code }, i) => (
           <div class="snippet" hidden={i > 0}>
-            <Code code={code} mark={i === 0 && id === "Start" ? mark : undefined} added={i === 0 && id === "Full" ? added(start, code) : undefined} />
+            <Code code={code} mark={i === 0 && id === "Start" ? mark : undefined} added={i === 0 && id === "Full" && !demo && start ? added(start, code) : undefined} />
             <button data-copy>Copy</button>
           </div>
         ))}
       </div>
     ))}
-    <div class="view"><img src={`/stills/${example}-Start.webp`} alt={alt} /></div>
+    <div class="view"><img src={`/stills/${example}-${first}.webp`} alt={alt} /></div>
   </div>
   <div class="readouts"><span data-out="status" aria-live="polite">Needs JavaScript to run</span><span data-out="frames"></span><span data-out="backend"></span></div>
 </div>

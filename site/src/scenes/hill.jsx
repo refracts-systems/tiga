@@ -35,6 +35,7 @@ export function Sled(props) {
         <meshBasicMaterial color="#ffd59a" />
       </mesh>
       <T is={PointLight} color="#ffb45c" intensity={5} position={[0.45, 0.7, 0.35]} />
+      {props.children}
     </group>
   )
 }

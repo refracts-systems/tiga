@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 
 // Reads the files the examples run, so the code on a page is the code that runs.
 
@@ -40,11 +41,15 @@ export function excerpt(code, fresh, around = 1) {
   return keep
 }
 
-/** An example's own file, then the scenery it imports. */
+/** An example's own file, then the scenery it imports, and what that imports. */
 export function filesOf(example, level) {
-  const own = `examples/${example}/${level}.jsx`
-  const scenery = [...read(own).matchAll(/from "\.\.\/\.\.\/(scenes\/[\w-]+\.jsx)"/g)]
-  return [own, ...scenery.map(([, path]) => path), `examples/${example}/App.jsx`].filter((path) =>
-    existsSync(`src/${path}`),
-  )
+  const files = [`examples/${example}/${level}.jsx`]
+  if (existsSync(`src/examples/${example}/App.jsx`)) files.push(`examples/${example}/App.jsx`)
+  for (const file of files) {
+    for (const [, path] of read(file).matchAll(/from "(\.\.?\/[^"]+)"/g)) {
+      const found = join(dirname(file), path).replaceAll("\\", "/")
+      if (!files.includes(found)) files.push(found)
+    }
+  }
+  return files
 }

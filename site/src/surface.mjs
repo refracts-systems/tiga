@@ -12,10 +12,19 @@ import {
 
 // See docs/troubleshooting.md. This driver can pass requestAdapter and init,
 // then hang on the first WebGPU submission. Do not submit a test frame.
+const badDriver = (info) => info?.vendor === "amd" && info.architecture === "gcn-5"
+const findAdapter = () =>
+  navigator.gpu?.requestAdapter({ powerPreference: "high-performance" }).catch(() => null)
+
 export async function siteCanvas() {
-  const adapter = await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" })
-  const info = adapter?.info
-  return info?.vendor === "amd" && info.architecture === "gcn-5" ? WebGLCanvas : Canvas
+  const adapter = await findAdapter()
+  return badDriver(adapter?.info) ? WebGLCanvas : Canvas
+}
+
+/** Whether siteCanvas() will draw with WebGPU, for the examples that need it. */
+export async function hasWebGPU() {
+  const adapter = await findAdapter()
+  return Boolean(adapter) && !badDriver(adapter.info)
 }
 
 // Scope the choice to this surface. Keep Tiga's device-loss and reset guards.
