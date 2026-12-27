@@ -40,7 +40,7 @@ import "../home.css"
     </div>
   <section id="experiment" class="wrap experiment">
     <div>
-      <a class="version" href="/reference/use-uniform/"><i></i> solid-tiga/tsl <Icon name="arrow-up-right" size={16}/></a>
+      <a class="version" href="/core/use-uniform/"><i></i> solid-tiga/tsl <Icon name="arrow-up-right" size={16}/></a>
       <h2>Light the cabin.</h2>
       <p>Drag the slider to change the windows and lanterns. One signal writes the brightness into the shader without recompiling the material.</p>
       <label for="brightness">Light intensity <output for="brightness">1.00</output></label>
@@ -51,7 +51,7 @@ import "../home.css"
 const intensity = useUniform(light)
 const firelight = vertexColor().rgb
   .mul(intensity)`} />
-      <div class="actions"><a href="/reference/use-uniform/">How useUniform works <Icon name="arrow-right"/></a><a href="/demos/winter/"><Icon name="code"/> Scene source</a></div>
+      <div class="actions"><a href="/core/use-uniform/">How useUniform works <Icon name="arrow-right"/></a><a href="/demos/winter/"><Icon name="code"/> Scene source</a></div>
     </div>
   </section>
   </section>

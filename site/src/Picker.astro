@@ -1,0 +1,29 @@
+---
+import Icon from "./Icon.astro"
+import { columns, tabName, tabs } from "./library.mjs"
+const { page } = Astro.props
+const groups = columns(page.tab)
+const installed = tabs.find((t) => t.id === page.tab)?.name
+---
+<details class="picker">
+  <summary>
+    <span>{tabName(page.tab)}</span>
+    {page.group && <span>{page.group}</span>}
+    {page.group && <b>{page.title}</b>}
+    <Icon name="caret-down" size={16} />
+  </summary>
+  <nav class="index" aria-label={`${tabName(page.tab)} pages`}>
+    {installed && <p>Install and import it as <code>{installed}</code>.</p>}
+    {groups.map(([group, links]) => (
+      <div>
+        <h2>{group}</h2>
+        {links.map((link) => (
+          <a href={link.href} aria-current={link.href === page.href ? "page" : undefined}>
+            {link.title}
+            {link.href.startsWith("https") && <Icon name="arrow-up-right" size={14} />}
+          </a>
+        ))}
+      </div>
+    ))}
+  </nav>
+</details>

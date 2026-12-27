@@ -11,7 +11,8 @@ import {
   skyStops,
   softwareRendering,
 } from "../src/camera.mjs"
-import { pages, release } from "../src/library.mjs"
+import { moved, pages, release } from "../src/library.mjs"
+import { added, excerpt } from "../src/stage/code.mjs"
 import { blueHour } from "../src/nord.mjs"
 import { install, stroke } from "../src/lessons.mjs"
 import { height, mapUV, rangeProfile, texelX, width } from "../scene/alpine.mjs"
@@ -611,4 +612,32 @@ test("the built guides, article anchors and local assets resolve", () => {
       }
     }
   }
+})
+
+test("old reference addresses lead to their new pages", () => {
+  for (const [from, to] of Object.entries(moved)) {
+    assert.ok(readFileSync("dist" + from + "index.html", "utf8").includes(to), from)
+    assert.ok(existsSync("dist" + to + "index.html"), to)
+  }
+})
+
+test("a change marks only its new lines, and an excerpt keeps their neighbours", () => {
+  const before = "a\nb\nc\nd\ne"
+  const after = "a\n  b\nnew\nc\nd\ne"
+  assert.deepEqual(added(before, after), [3])
+  assert.deepEqual([...excerpt(after, [3])].toSorted(), [2, 3, 4])
+})
+
+test("every example has a still to show before it draws", () => {
+  for (const name of ["use-frame-Start", "use-frame-Full"]) {
+    assert.ok(existsSync(`dist/stills/${name}.webp`), name)
+  }
+  for (let step = 1; step <= 8; step++) {
+    assert.ok(existsSync(`dist/stills/first-scene-${step}.webp`), String(step))
+  }
+})
+
+test("package tabs stay off the home page", () => {
+  assert.doesNotMatch(readFileSync("dist/index.html", "utf8"), /class="packages"/)
+  assert.match(readFileSync("dist/core/use-frame/index.html", "utf8"), /class="packages"/)
 })

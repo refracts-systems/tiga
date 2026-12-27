@@ -25,8 +25,12 @@ const replacements = Object.fromEntries(
   ]),
 )
 
-/** Recolours Shiki's Nord and wraps `mark`, a part of the code, in a <mark>. */
-export function nordTransformer(mark) {
+/**
+ * Recolours Shiki's Nord and wraps `mark`, a part of the code, in a <mark>.
+ * `added` lines get a class, and with `shown` the other lines are left out:
+ * after the highlighting, so an excerpt is coloured as in its file.
+ */
+export function nordTransformer(mark, { added = [], shown } = {}) {
   return {
     name: "tiga-blue-hour",
     preprocess(code, options) {
@@ -36,6 +40,20 @@ export function nordTransformer(mark) {
       const start = code.indexOf(mark)
       if (start < 0) throw new Error(`"${mark}" is not in the code`)
       options.decorations = [{ start, end: start + mark.length, tagName: "mark", properties: {} }]
+    },
+    line(node, line) {
+      if (added.includes(line)) this.addClassToHast(node, "added")
+    },
+    code(node) {
+      if (!shown) return
+      const lines = node.children.filter((child) => child.type === "element")
+      const kept = [...shown].toSorted((a, b) => a - b)
+      node.children = kept.flatMap((line, i) => {
+        const parts = [lines[line - 1], { type: "text", value: "\n" }]
+        const gap = line > (kept[i - 1] ?? 0) + 1
+        if (gap) this.addClassToHast(lines[line - 1], "after-gap")
+        return parts
+      })
     },
   }
 }

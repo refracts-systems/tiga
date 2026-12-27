@@ -158,6 +158,24 @@ nav a[aria-current]:after {
   bottom: -3px;
   left: 2px;
 }
+nav > a,
+.packages {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.packages {
+  gap: 24px;
+  padding-left: clamp(22px, 2.65vw, 48px);
+  border-left: 1px solid var(--edge);
+  font: 500 14px var(--mono);
+}
+.packages .icon {
+  margin-right: -13px;
+}
+nav .icon {
+  color: #4a6c84;
+}
 .utilities {
   margin-left: auto;
   gap: 26px;
@@ -312,6 +330,25 @@ pre ::selection {
   background: #3f6796;
   color: #fff;
 }
+@media (max-width: 1180px) {
+  .bar {
+    gap: 32px;
+  }
+  nav {
+    gap: 20px;
+  }
+  .packages {
+    gap: 16px;
+    padding-left: 20px;
+  }
+  .packages .icon {
+    margin-right: -7px;
+  }
+  .search span:not(.icon),
+  .search kbd {
+    display: none;
+  }
+}
 @media (max-width: 870px) {
   :root {
     --bar: 70px;
@@ -337,9 +374,34 @@ pre ::selection {
     background: none;
   }
 }
-@media (max-width: 710px) {
-  .menu {
+@media (max-width: 900px) {
+  header:not(.quiet) .menu {
     display: inline-flex;
+  }
+  header:not(.quiet) nav {
+    display: none;
+  }
+  header.expanded:not(.quiet) nav {
+    display: grid;
+    gap: 0;
+    position: absolute;
+    background: white;
+    padding: 12px 5% 24px;
+    inset: var(--bar) 0 auto;
+    border-bottom: 1px solid var(--edge);
+  }
+  header.expanded .packages {
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin-top: 10px;
+    padding: 10px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--edge);
+  }
+}
+@media (max-width: 710px) {
+  .quiet nav {
+    gap: 18px;
   }
   .wordmark img {
     width: 130px;
@@ -356,23 +418,6 @@ pre ::selection {
     justify-content: center;
     width: 32px;
     height: 44px;
-  }
-  nav {
-    display: none;
-  }
-  header.expanded nav {
-    display: grid;
-    gap: 0;
-    position: absolute;
-    background: white;
-    color: var(--ink);
-    padding: 12px 5% 24px;
-    inset: var(--bar) 0 auto;
-  }
-  .home header.expanded nav,
-  .home header.expanded {
-    background: #081936;
-    color: white;
   }
   footer .wrap {
     gap: 14px;

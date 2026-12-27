@@ -1,0 +1,16 @@
+---
+const { steps } = Astro.props
+---
+<div class="steps" id="example">
+  <div class="steps-view">
+    <div class="view"><img src="/stills/first-scene-1.webp" alt="The scene at the step you are reading" /></div>
+    <div class="steps-bar">
+      <ol class="step-list">
+        {steps.map((title, i) => <li><a href={`#step-${i + 1}`} aria-label={`Step ${i + 1}: ${title}`} title={title}>{i + 1}</a></li>)}
+      </ol>
+      <span data-out="status" aria-live="polite"></span>
+      <button data-run>Stop</button>
+    </div>
+  </div>
+  <div class="steps-text"><slot /></div>
+</div>

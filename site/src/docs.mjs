@@ -9,6 +9,24 @@ export function mountDocs() {
         document.querySelector("#backend").textContent = String(error)
       })
   }
+  const stages = document.querySelectorAll("[data-stage]")
+  const steps = document.querySelector(".steps")
+  if (stages.length || steps) {
+    import("./stage/run.jsx").then((m) => {
+      stages.forEach(m.mountStage)
+      if (steps) m.mountSteps(steps)
+    })
+  }
+  for (const files of document.querySelectorAll(".files")) {
+    const buttons = files.querySelectorAll("[data-file]")
+    const panes = files.querySelectorAll(".snippet")
+    buttons.forEach((button, i) =>
+      button.addEventListener("click", () => {
+        buttons.forEach((other, j) => other.setAttribute("aria-pressed", String(i === j)))
+        panes.forEach((pane, j) => (pane.hidden = i !== j))
+      }),
+    )
+  }
   const tabs = [...document.querySelectorAll("[data-read]")]
   if (tabs.length) {
     const show = (mode) => {
@@ -26,6 +44,16 @@ export function mountDocs() {
     show("last")
   }
 
+  // Code blocks written in Markdown have no button of their own.
+  for (const pre of document.querySelectorAll(".prose > pre:not(:first-child)")) {
+    const box = document.createElement("div")
+    box.className = "snippet"
+    const button = document.createElement("button")
+    button.dataset.copy = ""
+    button.textContent = "Copy"
+    pre.replaceWith(box)
+    box.append(pre, button)
+  }
   for (const button of document.querySelectorAll("[data-copy]")) {
     button.addEventListener("click", async () => {
       const code = button.parentElement.querySelector("code")

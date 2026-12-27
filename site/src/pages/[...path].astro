@@ -3,7 +3,8 @@ import Layout from "../Layout.astro"
 import Icon from "../Icon.astro"
 import Code from "../Code.astro"
 import { language } from "../nord.mjs"
-import { pages,release } from "../library.mjs"
+import Picker from "../Picker.astro"
+import { pages, release, tabs } from "../library.mjs"
 import { lessons } from "../lessons.mjs"
 import { readFileSync } from "node:fs"
 // oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the article styles.
@@ -13,35 +14,46 @@ export function getStaticPaths(){
   return pages.map(page=>({params:{path:page.href.slice(1,-1)},props:{page}}))
 }
 const {page}=Astro.props
-const lesson=lessons[page.href]
+// A page is a file in src/content, or still an entry in lessons.mjs.
+const written=import.meta.glob("../content/**/*.mdx",{eager:true})
+const doc=written[`../content${page.href.slice(0,-1)}.mdx`]
+const lesson=doc ?? lessons[page.href]
 const next=pages.find(p=>p.href===lesson?.next)
+const isPage=(p)=>p.href!==page.href && p.tab===page.tab && p.group
 const slug=(name)=>name.toLowerCase().replaceAll(" ","-")
 const demos=page.href==="/demos/"
-const links=demos ? pages.filter(p=>lessons[p.href] && p.href!=="/learn/").toReversed() : pages.filter(p=>p.group==="Reference" && lessons[p.href])
+const links=pages.filter(isPage)
+const summaryOf=(p)=>(written[`../content${p.href.slice(0,-1)}.mdx`] ?? lessons[p.href]).summary
 const files=page.href==="/demos/winter/" ? ["src/winter.jsx","src/camera.mjs","src/film.mjs","src/weather.mjs","src/snow.mjs","src/snow.worker.mjs","src/surface.mjs","scene/winter.mjs","scene/materials.html","scene/needles.mjs","scene/alpine.mjs","scene/alpine-map.mjs","scene/ridge-review.mjs","scene/snow-light.mjs","scene/pine-review.mjs","scene/pack.mjs"] : ["src/particles.jsx"]
 const demo=lesson?.experiment
 const control={
   first:"Move",signals:"Apply again",frames:"Run",compute:"Start",disposal:"Remove slab"
 }
 ---
-<Layout title={page.title}>
+<Layout title={page.title} tab={page.tab} quiet={page.tab==="demos" && Boolean(page.group)}>
  <div class="wrap reading">
   <div class="crumbs">
-    <details>
-      <summary>{page.group} <span>/</span> {page.title} <Icon name="caret-down" size={16}/></summary>
-      <div>{pages.map(p=><a href={p.href}>{p.title}</a>)}</div>
-    </details>
+    <Picker page={page} />
     <a href="/learn/upgrading/">v{release}</a>
   </div>
   <h1>{page.title} {lesson?.signature && <small>{lesson.signature}</small>}</h1>
-  <p class="lead">{lesson?.summary ?? (demos?"Start with a scene and follow it back to the code.":"Explore the core renderer and its shader APIs.")}</p>
+  <p class="lead">{lesson?.summary ?? (demos?"Start with a scene and follow it back to the code.":"The renderer. Every function here comes from the solid-tiga package, whatever tab it is on.")}</p>
   {!lesson && <div class="directory">
     {links.map(p=><a href={p.href}>
-      <h2>{p.title}</h2><span>{lessons[p.href].summary}</span><Icon name="arrow-right" size={25}/>
+      <h2>{p.title}</h2><span>{summaryOf(p)}</span><Icon name="arrow-right" size={25}/>
     </a>)}
-    {!demos && <a href={`https://github.com/refracts-systems/tiga/tree/v${release}/packages`}><h2>All packages</h2><span>Browse the full package documentation at this release on GitHub.</span><Icon name="arrow-up-right"/></a>}
+    {!demos && tabs.slice(1).map(({id,name,href})=><a href={href}><h2>{name}</h2><span>Read about {id} on GitHub, at this release.</span><Icon name="arrow-up-right"/></a>)}
   </div>}
-  {lesson && <div class="article-grid">
+  {doc && <div class:list={["doc",{"article-grid":!doc.wide}]}>
+    <article class="prose">
+      <doc.Content />
+      {next && <a class="next" href={next.href}>Next · {next.title} <Icon name="arrow-right"/></a>}
+    </article>
+    {!doc.wide && <aside aria-label="On this page">
+      {doc.getHeadings().filter(h=>h.depth===2).map(h=><a href={"#"+h.slug}>{h.text}</a>)}
+    </aside>}
+  </div>}
+  {lesson && !doc && <div class="article-grid">
     <article>
     {demo && <section id="example">
       <div class="explain"><h2>{demo==="moves"?"One stroke, four frames":"Try it"}</h2><p>{lesson.hint}</p></div>
@@ -95,7 +107,7 @@ mix(cold, hot, level)`,
         {code && <div class="snippet"><Code code={code} lang={language(code)} /><button data-copy>Copy</button></div>}
       </div>
     </section>)}
-    {["/demos/winter/","/reference/compute/"].includes(page.href) && <section id="source">
+    {["/demos/winter/","/core/use-compute/"].includes(page.href) && <section id="source">
       <h2>Scene source</h2>
       {files.map(name=><details>
         <summary>{name}<Icon name="caret-down" size={16}/></summary>

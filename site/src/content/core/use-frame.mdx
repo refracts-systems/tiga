@@ -1,0 +1,121 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "(callback, options?)"
+export const summary =
+  "Runs your function on every frame, for as long as its component is on the page."
+export const next = "/core/use-uniform/"
+
+```js
+import { useFrame } from "solid-tiga"
+```
+
+## See it run
+
+One number goes from 0 to 1 in three seconds. In **Start** it lifts a slab. In **Full scene** the
+same number drives a sled down a hill, and a second `useFrame` keeps the camera on it. Lines with a
+`+` are the ones that changed.
+
+<Stage
+  example="use-frame"
+  mark="position={[0, 2 * way() - 1, 0]}"
+  alt="A pale blue slab, before it rises"
+/>
+
+The sled leaves a trace every fifth of a second. Where the traces are far apart, it was fast.
+
+## The callback
+
+It gets one object with three numbers. Return nothing from it.
+
+| Value   | Unit    | What it is                                                                              |
+| ------- | ------- | --------------------------------------------------------------------------------------- |
+| `delta` | seconds | Time since the last frame. 0 in the very first one. In `fixed`, the length of one step. |
+| `time`  | seconds | Time since the loop started, rests included.                                            |
+| `frame` | count   | Frames drawn since the loop started.                                                    |
+
+Multiply by `delta` and the ride takes three seconds on every screen. A screen with 120 frames a
+second gets smaller steps, twice as often. After a rest, the first `delta` is at most 1/60 of a
+second, so nothing jumps.
+
+For the camera, the scene or the renderer, call `useThree()` in the component body.
+
+## Options
+
+The second argument is an object, or only the name of a phase: `useFrame(follow, "late")`.
+
+| Option           | Type                 | Default    | What it does                                                           |
+| ---------------- | -------------------- | ---------- | ---------------------------------------------------------------------- |
+| `phase`          | a phase name         | `"update"` | When in the frame to run.                                              |
+| `running`        | `() => boolean`      | none       | Pauses the callback while it returns `false`. Usually a signal.        |
+| `autoInvalidate` | `boolean`            | `true`     | Asks for another frame after each one. `false` by default in `render`. |
+| `priority`       | `number`             | `0`        | Lower numbers run first within a phase.                                |
+| `name`           | `string`             | none       | A name for traces, and for other callbacks to order themselves by.     |
+| `after`          | `string \| string[]` | none       | Run after the callbacks with these names. Wins over `priority`.        |
+| `before`         | `string \| string[]` | none       | Run before the callbacks with these names. Wins over `priority`.       |
+
+## Pick a phase
+
+A frame runs five phases in this order. A signal you write in one phase has reached three.js when the
+next phase starts.
+
+| Phase    | Use it to                                                              |
+| -------- | ---------------------------------------------------------------------- |
+| `input`  | Read the keyboard and the pointer.                                     |
+| `fixed`  | Step physics. Runs 0 to 5 times a frame, in steps of 1/60 of a second. |
+| `update` | Move things. This is the default.                                      |
+| `late`   | Follow what moved. The camera in the full scene does this.             |
+| `render` | Draw. A callback here replaces the normal draw.                        |
+
+Put the camera in `update` and it can run before the sled has moved. It then looks at where the sled
+was one frame ago, which shows as a small shake.
+
+## Let the canvas rest
+
+By default `<Canvas>` draws only when something asks for a frame. A `useFrame` asks after every frame
+it runs in, so tell it when to stop.
+
+- **It moves something:** pass `running`. The ride uses `running: () => way() < 1`.
+- **It only follows or counts:** pass `autoInvalidate: false`. It runs in every frame that is drawn,
+  and never asks for one. The camera uses this.
+
+Don't use `autoInvalidate: false` for a motion that adds up `delta`. The first `delta` is 0, so
+nothing changes, and no second frame comes.
+
+## Recipes
+
+Spin a mesh without a signal. Take the three.js object from the ref's node:
+
+```jsx
+function Spinner() {
+  let mesh
+  useFrame(({ delta }) => {
+    mesh.rotation.y += delta
+  })
+  return (
+    <mesh ref={(node) => (mesh = node.object)}>
+      <boxGeometry />
+      <meshStandardMaterial color="#74bfe8" />
+    </mesh>
+  )
+}
+```
+
+Find out why the canvas keeps drawing:
+
+```jsx
+function WhyAwake() {
+  const three = useThree()
+  onCleanup(three.loop.trace((frame) => console.log(frame.requests)))
+  return null
+}
+```
+
+## When it goes wrong
+
+| What you see                                             | Why                                               | Fix                                                             |
+| -------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------- |
+| `TIGA_E011`                                              | Called outside `<Canvas>`, or in an event handler | Call it in the body of a component inside `<Canvas>`.           |
+| `TIGA_E020`                                              | Two callbacks each ask to run after the other     | Remove one name from `after` or `before`, or use another phase. |
+| `Cannot read properties of undefined` on the first frame | The ref was used as the three.js object           | A ref gets Tiga's node. The object is `node.object`.            |
+| It is faster on some screens                             | A fixed step per frame                            | Multiply by `delta`.                                            |
+| The canvas never rests                                   | No `running`                                      | Stop it when it arrives, or see the trace recipe above.         |

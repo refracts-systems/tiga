@@ -2,9 +2,11 @@
 // oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the layout styles.
 import "./site.css"
 import Icon from "./Icon.astro"
-import { pages, release } from "./library.mjs"
-const {title, home=false} = Astro.props
-const nav = [["Learn", "/learn/"], ["Reference", "/reference/"], ["Demos", "/demos/"]]
+import { pages, release, tabName, tabs } from "./library.mjs"
+// `quiet`: a page that is all scene. It gets the short header, without the
+// package tabs and the search box. "/" still opens the search.
+const {title, home=false, quiet=home, tab} = Astro.props
+const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 ---
 <!doctype html>
 <html lang="en">
@@ -19,16 +21,20 @@ const nav = [["Learn", "/learn/"], ["Reference", "/reference/"], ["Demos", "/dem
 </head>
 <body class:list={{home}}>
 <a class="skip" href="#main">Skip to content</a>
-<header>
+<header class:list={{quiet}}>
   <div class="wrap bar">
     <a href="/" class="wordmark" aria-label="Tiga home"><img width="150" height="27" src={home?"/brand/lockup-on-dark.svg":"/brand/lockup-on-light.svg"} alt="solid-tiga"/></a>
     <nav id="site-nav" aria-label="Main">
-      {nav.map(([text,url])=><a href={url} aria-current={Astro.url.pathname.startsWith(url)?"true":undefined}>{text}</a>)}
+      {guides.map(([id,url,icon])=><a href={url} aria-current={tab===id?"true":undefined}>{!quiet && <Icon name={icon} size={19}/>}{tabName(id)}</a>)}
+      {!quiet && <div class="packages" role="group" aria-label="Packages">
+        <Icon name="cube" size={19}/>
+        {tabs.map(({id,name,href})=><a href={href} title={name} aria-current={tab===id?"true":undefined}>{id}</a>)}
+      </div>}
     </nav>
     <div class="utilities">
-      <button class="search" aria-label="Search documentation" aria-haspopup="dialog"><Icon name="magnifying-glass" size={19}/><span>Search</span><kbd>/</kbd></button>
+      {!quiet && <button class="search" aria-label="Search documentation" aria-haspopup="dialog"><Icon name="magnifying-glass" size={19}/><span>Search</span><kbd>/</kbd></button>}
       <a class="github" href="https://github.com/refracts-systems/tiga" aria-label="GitHub"><Icon name="github-logo" weight="fill" size={26}/></a>
-      <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><Icon name="list" size={25}/></button>
+      {!quiet && <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><Icon name="list" size={25}/></button>}
     </div>
   </div>
 </header>
@@ -37,22 +43,22 @@ const nav = [["Learn", "/learn/"], ["Reference", "/reference/"], ["Demos", "/dem
 <dialog id="search-dialog" aria-label="Search documentation">
   <div class="search-row"><Icon name="magnifying-glass"/><input type="search" placeholder="Search guides, APIs and errors" aria-label="Search guides, APIs and errors" autofocus/><button data-close>Close</button></div>
   <div class="results">
-    {pages.map(p=><a href={p.href} data-keywords={p.keywords}>{p.title}<small>{p.group}</small></a>)}
+    {pages.map(p=><a href={p.href} data-keywords={p.keywords}>{p.title}<small>{tabName(p.tab)}</small></a>)}
     <p hidden>No matching pages. Try “shader” or “pointer”.</p>
   </div>
 </dialog>
 <script>
-  const open = document.querySelector(".search")!
+  const open = document.querySelector(".search")
   const dialog = document.querySelector<HTMLDialogElement>("#search-dialog")!
   const input = dialog.querySelector("input")!
   const links = [...dialog.querySelectorAll<HTMLAnchorElement>(".results a")]
-  const menu = document.querySelector(".menu")!
+  const menu = document.querySelector(".menu")
   function toggle(expanded:boolean){
-    menu.setAttribute("aria-expanded", String(expanded))
+    menu?.setAttribute("aria-expanded", String(expanded))
     document.querySelector("header")!.classList.toggle("expanded",expanded)
   }
-  menu.addEventListener("click",()=>toggle(menu.getAttribute("aria-expanded")!=="true"))
-  open.addEventListener("click",()=>{ toggle(false); dialog.showModal(); input.select() })
+  menu?.addEventListener("click",()=>toggle(menu.getAttribute("aria-expanded")!=="true"))
+  open?.addEventListener("click",()=>{ toggle(false); dialog.showModal(); input.select() })
   dialog.querySelector("[data-close]")!.addEventListener("click",()=>dialog.close())
   input.addEventListener("input",()=>{
     const terms=input.value.toLowerCase().trim().split(/\s+/)

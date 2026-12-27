@@ -1,0 +1,40 @@
+---
+import Code from "../Code.astro"
+import { added, filesOf, lines, read } from "./code.mjs"
+const { example, mark, alt } = Astro.props
+const start = read(`examples/${example}/Start.jsx`)
+const levels = [["Start", "Start"], ["Full", "Full scene"]].map(([id, name]) => ({
+  id,
+  name,
+  count: lines(read(`examples/${example}/${id}.jsx`)),
+  files: filesOf(example, id).map((path) => ({ path, name: path.split("/").at(-1), code: read(path) })),
+}))
+---
+<div class="stage" data-stage={example} data-level="Start">
+  <div class="stage-bar">
+    <div class="levels" role="group" aria-label="Size of the example">
+      {levels.map(({ id, name, count }) => (
+        <button data-level-button={id} aria-pressed={String(id === "Start")}>{name} <small>{count} lines</small></button>
+      ))}
+    </div>
+    <button data-again>Run again</button>
+  </div>
+  <div class="stage-body">
+    {levels.map(({ id, files }) => (
+      <div class="files" data-level-files={id} hidden={id !== "Start"}>
+        <div class="file-tabs" role="group" aria-label="Files">
+          {files.map(({ name }, i) => <button data-file={i} aria-pressed={String(i === 0)}>{name}</button>)}
+        </div>
+        {files.map(({ code }, i) => (
+          <div class="snippet" hidden={i > 0}>
+            <Code code={code} mark={i === 0 && id === "Start" ? mark : undefined} added={i === 0 && id === "Full" ? added(start, code) : undefined} />
+            <button data-copy>Copy</button>
+          </div>
+        ))}
+      </div>
+    ))}
+    <div class="view"><img src={`/stills/${example}-Start.webp`} alt={alt} /></div>
+  </div>
+  <svg class="wire" aria-hidden="true" hidden><path /><circle r="4" /></svg>
+  <div class="readouts"><span data-out="status" aria-live="polite">Needs JavaScript to run</span><span data-out="frames"></span><span data-out="backend"></span></div>
+</div>

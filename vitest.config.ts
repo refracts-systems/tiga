@@ -27,7 +27,11 @@ const config: ViteUserConfig = defineConfig({
     ],
   },
   test: {
-    include: ["packages/*/test/**/*.test.{ts,tsx}", "examples/*/test/**/*.test.{ts,tsx}"],
+    include: [
+      "packages/*/test/**/*.test.{ts,tsx}",
+      "examples/*/test/**/*.test.{ts,tsx}",
+      "site/test/**/*.test.tsx",
+    ],
     environment: "node",
     // Under the "node" condition solid-js resolves to its server (SSR) build,
     // where signals never update the renderer. Tiga always needs the client

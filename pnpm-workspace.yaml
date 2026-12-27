@@ -9,6 +9,7 @@ packages:
 # together, so they are pinned exactly and bumped in one commit.
 catalog:
   astro: 7.5.3
+  "@astrojs/mdx": 8.2.1
   "@phosphor-icons/core": 2.1.1
   solid-tiga: 0.3.0
   "@solid-tiga/vite": 0.3.0

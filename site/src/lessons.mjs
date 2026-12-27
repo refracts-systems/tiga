@@ -49,7 +49,7 @@ render(() => <App />, document.getElementById("app"))`,
         "#app { height: 480px; }",
       ],
     ],
-    next: "/learn/signals/",
+    next: "/learn/first-scene/",
   },
   "/learn/signals/": {
     summary: "A signal holds a value. Read it inside a prop and the binding follows it.",
@@ -101,7 +101,7 @@ render(() => <App />, document.getElementById("app"))`,
         "Use useResource(cache, key) from solid-tiga/resource to hold a shared value for the lifetime of its owner. The cache disposes the value one microtask after the last reference goes away.",
       ],
     ],
-    next: "/reference/use-frame/",
+    next: "/core/use-frame/",
   },
   "/learn/upgrading/": {
     summary:
@@ -132,9 +132,9 @@ render(() => <App />, document.getElementById("app"))`,
         "On WebGPU, Canvas prepares the first frame's shaders with compileAsync(). The first useFrame call belongs to the frame that appears. No configuration is needed. WebGL 2, shadow maps and objects added later still compile when drawn.",
       ],
     ],
-    next: "/reference/use-uniform/",
+    next: "/core/use-uniform/",
   },
-  "/reference/use-frame/": {
+  "/core/use-frame/": {
     signature: "(callback, options?)",
     summary: "Run a callback during a frame while its component is mounted.",
     experiment: "frames",
@@ -164,9 +164,9 @@ onCleanup(three.loop.trace(frame => {
 }))`,
       ],
     ],
-    next: "/reference/use-uniform/",
+    next: "/core/use-uniform/",
   },
-  "/reference/use-uniform/": {
+  "/core/use-uniform/": {
     signature: "(source, options?)",
     summary:
       "Bind a Solid signal to a shader uniform. The material keeps the same shader when only the value changes.",
@@ -208,9 +208,9 @@ function Ice() {
         "Import time or deltaTime from solid-tiga/tsl. In demand mode, a visible material that reads these nodes requests the next frame. When it leaves the scene the loop can rest.",
       ],
     ],
-    next: "/reference/compute/",
+    next: "/core/use-compute/",
   },
-  "/reference/compute/": {
+  "/core/use-compute/": {
     summary:
       "Keep particle data on the GPU. A compute pass updates the same buffer the drawing shader reads.",
     experiment: "compute",
@@ -273,7 +273,7 @@ useCompute(() => step(positions).compute(count), {
         "The still and live camera share a crop so the roof stays in place as the model loads. A damped spring eases the camera sideways with the mouse. Nearby trees move farther than the mountains. Scrolling brings the camera slightly closer. Touch gestures only scroll, and reduced motion starts the scene paused.",
       ],
     ],
-    next: "/reference/use-uniform/",
+    next: "/core/use-uniform/",
   },
 }
 

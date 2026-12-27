@@ -1,6 +1,7 @@
 ---
 import { Code } from "astro:components"
 import { nordTransformer } from "./nord.mjs"
-const { code, lang = "jsx", mark } = Astro.props
+// `added`: line numbers to mark as new. `shown`: the only line numbers to print.
+const { code, lang = "jsx", mark, added, shown } = Astro.props
 ---
-<Code code={code} lang={lang} theme="nord" transformers={[nordTransformer(mark)]} />
+<Code code={code} lang={lang} theme="nord" transformers={[nordTransformer(mark, { added, shown })]} />
