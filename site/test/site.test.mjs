@@ -2,7 +2,9 @@ import assert from "node:assert/strict"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
+import { MeshoptDecoder } from "meshoptimizer/decoder"
 import { format } from "oxfmt"
+import sharp from "sharp"
 import { PerspectiveCamera, Vector3 } from "three"
 import {
   cachedView,
@@ -755,6 +757,59 @@ test("every page is also Markdown, with nothing left of its components", () => {
   }
   const map = readFileSync("dist/sitemap.xml", "utf8")
   assert.ok(pages.every(({ href }) => map.includes(`<loc>${site}${href}</loc>`)))
+})
+
+const openGlb = (path) => {
+  const file = readFileSync(path)
+  const start = file.readUInt32LE(12) + 28
+  return { model: JSON.parse(file.toString("utf8", 20, start - 8)), data: file.subarray(start) }
+}
+const slice = (data, { byteOffset = 0, byteLength }) =>
+  data.subarray(byteOffset, byteOffset + byteLength)
+const pixels = (picture) => sharp(picture).ensureAlpha().raw().toBuffer()
+
+test("the scene the page loads is the one in public/, only smaller", async () => {
+  await MeshoptDecoder.ready
+  const full = openGlb("public/winter.glb")
+  const small = openGlb("src/assets/winter.glb")
+  assert.deepEqual(small.model.meshes, full.model.meshes)
+  assert.deepEqual(small.model.nodes, full.model.nodes)
+  assert.deepEqual(small.model.accessors, full.model.accessors)
+  for (const [i, view] of full.model.bufferViews.entries()) {
+    const before = slice(full.data, view)
+    const packed = small.model.bufferViews[i].extensions?.EXT_meshopt_compression
+    if (!packed) {
+      const after = slice(small.data, small.model.bufferViews[i])
+      assert.ok((await pixels(before)).equals(await pixels(after)), `picture in view ${i}`)
+      continue
+    }
+    const after = Buffer.alloc(before.length)
+    const { count, byteStride, mode } = packed
+    MeshoptDecoder.decodeGltfBuffer(after, count, byteStride, slice(small.data, packed), mode)
+    // The packer may start a triangle at another of its corners.
+    const corners = (bytes) =>
+      Array.from({ length: count / 3 }, (_, t) => {
+        const [a, b, c] = [0, 1, 2].map((k) => bytes.readUInt16LE((t * 3 + k) * 2))
+        const least = Math.min(a, b, c)
+        return least === a ? [a, b, c] : least === b ? [b, c, a] : [c, a, b]
+      }).join()
+    if (mode === "TRIANGLES") assert.ok(corners(after) === corners(before), `view ${i}`)
+    else assert.ok(after.equals(before), `view ${i}`)
+  }
+  for (const name of ["snow-light", "winter-grain"]) {
+    const [before, after] = [`public/${name}.png`, `src/assets/${name}.webp`]
+    assert.ok((await pixels(before)).equals(await pixels(after)), name)
+  }
+})
+
+test("the host gets its headers, its redirects and a page for lost readers", () => {
+  const redirects = readFileSync("dist/_redirects", "utf8")
+  for (const [from, to] of Object.entries(moved)) {
+    assert.ok(redirects.includes(`${from} ${to} 301\n`), from)
+    assert.ok(redirects.includes(`${from.slice(0, -1)} ${to} 301\n`), from)
+  }
+  assert.ok(existsSync("dist/_headers"))
+  assert.match(readFileSync("dist/404.html", "utf8"), /noindex/)
 })
 
 test("old reference addresses lead to their new pages", () => {

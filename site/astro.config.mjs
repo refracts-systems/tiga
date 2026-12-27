@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { defineConfig } from "astro/config"
@@ -5,6 +6,7 @@ import mdx from "@astrojs/mdx"
 import { tiga } from "@solid-tiga/vite"
 import typegpu from "unplugin-typegpu/vite"
 import { build } from "vite"
+import { moved } from "./src/library.mjs"
 import { nordTransformer } from "./src/nord.mjs"
 
 // The examples in src/examples import Canvas from @solid-tiga/web, as a
@@ -64,9 +66,24 @@ const playFrame = {
   },
 }
 
+// Cloudflare answers the old addresses with a redirect of its own, before it looks
+// at src/pages/[...old].astro, which does it on any other host.
+const redirects = {
+  name: "site:redirects",
+  hooks: {
+    "astro:build:done"({ dir }) {
+      const lines = Object.entries(moved).flatMap(([from, to]) => [
+        `${from} ${to} 301`,
+        `${from.slice(0, -1)} ${to} 301`,
+      ])
+      writeFileSync(join(fileURLToPath(dir), "_redirects"), `${lines.join("\n")}\n`)
+    },
+  },
+}
+
 export default defineConfig({
   devToolbar: { enabled: false },
-  integrations: [mdx(), playFrame],
+  integrations: [mdx(), playFrame, redirects],
   markdown: { shikiConfig: { theme: "nord", transformers: [nordTransformer()] } },
   vite: {
     resolve: { alias },

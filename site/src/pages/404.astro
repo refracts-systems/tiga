@@ -1,0 +1,20 @@
+---
+import Layout from "../Layout.astro"
+// oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the article styles.
+import "../docs.css"
+---
+<Layout title="Page not found" summary="There is no page at this address.">
+  <meta slot="head" name="robots" content="noindex" />
+  <div class="wrap reading">
+    <h1>Page not found</h1>
+    <p class="lead">There is no page at this address. It may have moved.</p>
+    <div class="directory">
+      <ul>
+        <li><a href="/learn/"><b>Learn</b><span>Guides, from the first block to shaders.</span></a></li>
+        <li><a href="/core/"><b>core</b><span>Every tag, hook and function.</span></a></li>
+        <li><a href="/core/errors/"><b>Error codes</b><span>What each <code>TIGA_E</code> code means, and how to fix it.</span></a></li>
+        <li><a href="/demos/"><b>Demos</b><span>Scenes to play with, and their code.</span></a></li>
+      </ul>
+    </div>
+  </div>
+</Layout>

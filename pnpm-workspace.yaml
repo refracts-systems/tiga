@@ -23,6 +23,7 @@ catalog:
   "@modelcontextprotocol/sdk": 1.32.2
   three: 0.187.0
   lygia: 1.4.1
+  meshoptimizer: 1.1.1
   postprocessing: 6.39.6
   "@types/three": 0.187.0
   "@types/node": ^24.0.0
@@ -32,6 +33,7 @@ catalog:
   oxfmt: 0.81.0
   oxlint: 1.96.0
   publint: 0.3.25
+  sharp: 0.35.5
   tsdown: 0.23.8
   typegpu: 0.12.12
   "@typegpu/three": 0.12.2

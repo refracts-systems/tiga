@@ -1,4 +1,7 @@
 import { render } from "@solidjs/web"
+import model from "./assets/winter.glb?url"
+import snowLight from "./assets/snow-light.webp?url"
+import snowGrain from "./assets/winter-grain.webp?url"
 import { siteCanvas } from "./surface.mjs"
 import { desktop, portrait, frameCamera, softwareRendering } from "./camera.mjs"
 import { createWinterRenderer } from "./film.mjs"
@@ -34,6 +37,7 @@ import {
   texture,
   smoothstep,
 } from "three/tsl"
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 
 // One repeatable noise tile, mipmapped for the wide view and reused at different scales.
@@ -62,9 +66,9 @@ export async function mountWinter(scene) {
   const host = document.querySelector("#model")
   const [Canvas, { scene: mountain }, spill, detail] = await Promise.all([
     siteCanvas(),
-    new GLTFLoader().loadAsync("/winter.glb"),
-    new TextureLoader().loadAsync("/snow-light.png"),
-    new TextureLoader().loadAsync("/winter-grain.png"),
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(model),
+    new TextureLoader().loadAsync(snowLight),
+    new TextureLoader().loadAsync(snowGrain),
   ])
   spill.colorSpace = SRGBColorSpace
   detail.wrapS = detail.wrapT = RepeatWrapping
