@@ -1,0 +1,83 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "(Loader, url, options?)"
+export const summary = "Loads a texture or a model with a three.js loader, shares it, and frees it."
+export const source = "packages/tiga/src/resource/loader.ts"
+export const next = "/core/use-graph/"
+
+```js
+import { useLoader } from "solid-tiga"
+```
+
+## See it run
+
+<Stage example="loading-files" alt="A wooden crate" />
+
+## Parameters
+
+| Name      | Type                                | What it is                                                             |
+| --------- | ----------------------------------- | ---------------------------------------------------------------------- |
+| `Loader`  | a class with `loadAsync(url)`       | `TextureLoader`, `GLTFLoader`, or your own.                            |
+| `url`     | `string`, `string[]`, or a function | The address. With a function that reads a signal, a new address loads. |
+| `options` | object                              | See below.                                                             |
+
+| Option    | Default             | What it does                                                          |
+| --------- | ------------------- | --------------------------------------------------------------------- |
+| `extend`  | none                | `(loader) => void`. Set up the loader first: a DRACO decoder, a path. |
+| `retries` | `2`                 | How often to try again. A 404 is not tried again.                     |
+| `delay`   | 300, 600, 1200 … ms | `(attempt) => milliseconds` before the next try.                      |
+
+The first call for a loader class sets the options for that class. Use the same ones everywhere.
+
+## What it returns
+
+A function. `wood()` is the loaded thing, or an array when you gave an array. Until it is there, whatever
+reads it waits, and the nearest `<Loading>` shows its fallback. When it fails, the nearest `<Errored>`
+gets a [`TIGA_E016`](/core/errors/#tiga_e016).
+
+## Sharing and freeing
+
+Two components that load the same address share one result. After the last one is gone, Tiga frees it,
+with every geometry, material and texture of a model.
+
+| Function                         | What it does                                       |
+| -------------------------------- | -------------------------------------------------- |
+| `useLoader.preload(Loader, url)` | Loads it now, and keeps it until you call `clear`. |
+| `useLoader.clear(Loader, url)`   | Lets go of a preloaded file.                       |
+
+## Recipes
+
+A model with DRACO compression:
+
+```jsx
+const draco = new DRACOLoader().setDecoderPath("/draco/")
+const gltf = useLoader(GLTFLoader, "/house.glb", {
+  extend: (loader) => loader.setDRACOLoader(draco),
+})
+```
+
+Three textures at once:
+
+```jsx
+const maps = useLoader(TextureLoader, ["/color.jpg", "/normal.jpg", "/rough.jpg"])
+return <meshStandardMaterial map={maps()[0]} normalMap={maps()[1]} roughnessMap={maps()[2]} />
+```
+
+A picture with colours. The loader cannot know which textures hold colours, so you say it:
+
+```jsx
+function picture(texture) {
+  texture.colorSpace = SRGBColorSpace
+  return texture
+}
+
+return <meshBasicMaterial map={picture(wood())} />
+```
+
+## When it goes wrong
+
+| What you see                                                | Why                                               | Fix                                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------- |
+| [`TIGA_E016`](/core/errors/#tiga_e016)                      | The file did not load                             | Open the address in the browser. The message has the reason.          |
+| `Unexpected token '<'` in the message                       | The server sent a web page instead of the file    | Check the path. Files in `public` have no `/public` in their address. |
+| [`TIGA_E018`](/core/errors/#tiga_e018) for `map-colorSpace` | The dashed prop is set before the map has arrived | Set it on the texture, as above.                                      |

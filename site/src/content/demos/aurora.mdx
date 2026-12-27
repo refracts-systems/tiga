@@ -1,0 +1,19 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/blizzard/"
+
+Change the strength and the colour. The lights move by themselves.
+
+<Stage example="tsl" alt="Green northern lights over snowy mountains" demo />
+
+## How it works
+
+1. **Light on a rectangle.** There are no curtains in the scene. The shader works out each pixel of a flat rectangle behind the mountains.
+2. **A sharp edge and a slow fade.** Noise bends the lower edge. Above it the light fades, and a finer noise cuts it into rays.
+3. **Uniforms, so nothing stutters.** `strength` and `tint` are values that the shader reads. Changing them builds nothing new.
+
+## What it uses
+
+<Uses id="aurora" />

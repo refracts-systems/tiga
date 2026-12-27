@@ -1,0 +1,111 @@
+export const summary = "Draw the scene in a test, click it, and look at the colour of a pixel."
+export const next = "/learn/devtools-and-editor/"
+
+You can test a scene without a browser. `renderTest` draws it in Node with the graphics engine of Chrome,
+and gives you the pixels. No screenshots to compare, no window to open.
+
+## Install
+
+```sh
+npm install -D @solid-tiga/test@0.3.0 webgpu vitest
+```
+
+On a Linux machine without a graphics card, such as a CI server, also
+`apt install mesa-vulkan-drivers`.
+
+## Set up Vitest
+
+```js
+// vite.config.js
+import { tiga } from "@solid-tiga/vite"
+import { defineConfig } from "vitest/config"
+
+const conditions = ["browser", "development"]
+
+export default defineConfig({
+  plugins: [tiga()],
+  resolve: { conditions },
+  ssr: { resolve: { conditions } },
+  test: {
+    environment: "node",
+    server: { deps: { inline: [/solid/] } },
+  },
+})
+```
+
+The `conditions` are needed. In Node, Solid loads the version for servers, where a signal changes nothing on
+screen. This asks for the one for browsers.
+
+## Write a test
+
+```jsx
+// src/Block.test.jsx
+import { renderTest } from "@solid-tiga/test"
+import { expect, test } from "vitest"
+import { Block } from "./Block.jsx"
+
+test("a click makes the block red", async () => {
+  const t = await renderTest(() => <Block />)
+  await t.render()
+  expect(t.pixel(0.5, 0.5)).toEqual([0, 0, 255, 255])
+
+  t.click(0.5, 0.5)
+  await t.render()
+  expect(t.pixel(0.5, 0.5)).toEqual([255, 0, 0, 255])
+
+  await t.dispose()
+})
+```
+
+`0.5, 0.5` is the middle, for the click and for the pixel. A pixel is red, green, blue and alpha, from 0 to 255.
+
+```sh
+npx vitest run
+```
+
+## Move the clock yourself
+
+Time stands still in a test until you say otherwise. An animation is at the same place in every run:
+
+```js
+t.advance(60) // one second, in 60 frames
+await t.render()
+```
+
+Check that a scene rests when it should:
+
+```js
+const t = await renderTest(() => <Scene />, { frameloop: "demand" })
+await t.render()
+expect(t.advance(10)).toBe(0) // ten chances to draw, none taken
+```
+
+## Test for leaks
+
+Take something away, and count what is left on the graphics card:
+
+```js
+setOpen(false)
+await t.render()
+expect(t.gpu().geometries).toBe(0)
+```
+
+## What to test
+
+- **A colour in a place** where only one thing can be. The middle of an object is safe, its edge is not.
+- **`t.scene`** for numbers: `t.scene.getObjectByName("sled").position.x`.
+- **Not the exact shade** of a lit surface. It differs a little between graphics cards. Check that red is
+  more than blue.
+
+This site tests its own examples this way. Each one has to draw, and not only one colour.
+
+## When it goes wrong
+
+| What you see                                    | Why                                        | Fix                                                    |
+| ----------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
+| The first picture is right, and no change shows | Solid's version for servers is loaded      | Check `conditions` and `inline`.                       |
+| [`TIGA_E007`](/core/errors/#tiga_e007)          | No `webgpu` package, or no driver on Linux | Install both.                                          |
+| `document is not defined`                       | The component uses the page                | Test the scene component, not the one with `<Canvas>`. |
+| The colour is a little off                      | A light, or a tone                         | Use `meshBasicMaterial`, or compare loosely.           |
+
+[`renderTest`](/test/render-test/) lists everything `t` can do.

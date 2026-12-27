@@ -1,0 +1,43 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "(cache, key)"
+export const summary = "Uses something from a shared cache, for as long as the component lives."
+export const source = "packages/tiga/src/resource/use-resource.ts"
+export const next = "/core/use-uniform/"
+
+```js
+import { useResource } from "solid-tiga/resource"
+```
+
+## See it run
+
+Three crates use one texture. Swap it, and the old one is freed as soon as the new one shows.
+
+<Stage
+  example="shared-texture"
+  mark="const map = useResource(textures, () => props.name)"
+  alt="Three wooden crates"
+/>
+
+## Parameters
+
+| Name    | Type           | What it is                                                                          |
+| ------- | -------------- | ----------------------------------------------------------------------------------- |
+| `cache` | a cache        | From [`createResourceCache`](/core/create-resource-cache/).                         |
+| `key`   | `() => string` | Which one. When it changes, the old one stays on screen until the new one is ready. |
+
+## What it returns
+
+A function that gives the value. While it loads, the nearest `<Loading>` shows its fallback.
+
+## Do you need it?
+
+For files, no: [`useLoader`](/core/use-loader/) already shares them. Use a cache of your own for what you
+**make**: a texture painted on a canvas, a geometry that takes a second to build.
+
+## When it goes wrong
+
+| What you see                         | Why                                    | Fix                                                   |
+| ------------------------------------ | -------------------------------------- | ----------------------------------------------------- |
+| Each component builds its own        | The cache is made inside the component | Make it once, at the top of the file.                 |
+| The thing disappears from all meshes | You called `dispose()` on it           | Never do that. The cache does it after the last user. |

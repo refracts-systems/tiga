@@ -1,0 +1,61 @@
+import Stage from "../stage/Stage.astro"
+import Three from "../Three.astro"
+
+export const summary =
+  "Write three.js scenes as components. Change one value, and one thing on screen changes."
+export const next = "/learn/installation/"
+
+[three.js](https://threejs.org) draws 3D in the browser. [Solid](https://www.solidjs.com) keeps a page
+in step with your data. Tiga joins them: you write the scene as tags, and signals move it.
+
+## See it run
+
+Click the block. In **Full scene**, click the lantern.
+
+<Stage
+  example="introduction"
+  mark={'<meshBasicMaterial color={warm() ? "#c98d5a" : "#0d4f7c"} />'}
+  alt="A dark blue block on a pale background"
+/>
+
+`warm` is a **signal**: a value that knows who reads it. Here one prop reads it, the colour. A click
+writes the signal, and that one prop of the three.js material changes. The component does not run
+again, and nothing is compared.
+
+<Three>
+
+```js
+const material = new MeshBasicMaterial({ color: "#0d4f7c" })
+const block = new Mesh(new BoxGeometry(2, 2, 2), material)
+scene.add(block)
+renderer.domElement.addEventListener("click", (event) => {
+  pointer.set((event.offsetX / width) * 2 - 1, 1 - (event.offsetY / height) * 2)
+  raycaster.setFromCamera(pointer, camera)
+  if (!raycaster.intersectObject(block).length) return
+  material.color.set("#c98d5a")
+  renderer.render(scene, camera)
+})
+```
+
+You also dispose the geometry and the material when the block goes. Tiga does all of this for you.
+
+</Three>
+
+## What you get
+
+- **Real three.js.** `<mesh>` is a `Mesh`. Every class, prop and example you know still works.
+- **Small updates.** A signal reaches the one property that reads it.
+- **A quiet canvas.** It draws when something changed, and rests when nothing did.
+- **Clean memory.** What Tiga made for a tag, it frees when the tag goes.
+- **WebGPU first.** WebGL 2 can step in where WebGPU is missing.
+
+## When you don't need it
+
+- **You have one fixed scene** and no page around it. Plain three.js is less to learn.
+- **Your app uses React, Vue or Svelte.** Use React Three Fiber, TresJS or Threlte there.
+- **You are on Solid 1.** Tiga needs Solid 2.
+
+## Where to go next
+
+New to 3D? Install Tiga, then build [your first scene](/learn/first-scene/) in eight steps. Coming
+from React? Read [From React Three Fiber](/learn/from-r3f/) first.

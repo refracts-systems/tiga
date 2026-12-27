@@ -1,0 +1,93 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary =
+  "Move thousands of things on the graphics card, without JavaScript touching any of them."
+export const next = "/learn/typegpu/"
+
+JavaScript can move a few thousand things in one frame. The graphics card can move a hundred thousand,
+because it moves many at the same time. The program that does it is a **compute shader**.
+
+## See it run
+
+A thousand flakes. In **Full scene** there are many more, and the wind goes around your pointer.
+
+<Stage
+  example="compute"
+  mark='const flakes = useStorage(count, "vec3")'
+  alt="Blue snowflakes, evenly spread"
+  needs="Start Full"
+  settle={6000}
+/>
+
+It needs WebGPU. WebGL 2 has no compute shaders.
+
+## Three parts
+
+**Memory.** `useStorage` sets aside room on the graphics card. Here: one place, of three numbers, for each
+flake.
+
+```js
+const flakes = useStorage(count, "vec3")
+const flake = flakes.element(instanceIndex) // the one this run is about
+```
+
+**A program that runs once.** The memory starts at zero, so all flakes sit in one point. Spread them:
+
+```js
+const scatter = Fn(() => {
+  const x = hash(instanceIndex).sub(0.5).mul(12)
+  const y = hash(instanceIndex.add(count)).sub(0.5).mul(8)
+  flake.assign(vec3(x, y, 0))
+})
+useCompute(() => scatter().compute(count), { once: true })
+```
+
+`hash` makes a number from 0 to 1 that looks random. The same flake always gets the same one.
+
+**A program that runs again and again.** Each flake sinks, and starts at the top when it reaches the
+ground:
+
+```js
+const fall = Fn(() => {
+  const y = flake.y.sub(1 / 60)
+  flake.y.assign(y.lessThan(-4).select(4, y))
+})
+useCompute(() => fall().compute(count), { phase: "fixed" })
+```
+
+`phase: "fixed"` runs it 60 times a second, also on a screen that shows 144 pictures. So the snow falls
+equally fast everywhere.
+
+## Draw what the card knows
+
+One `Sprite` with a `count` draws all of them. Its `positionNode` reads the same memory:
+
+```jsx
+<T is={Sprite} count={count} frustumCulled={false}>
+  <T is={SpriteNodeMaterial} positionNode={flake} />
+</T>
+```
+
+`frustumCulled={false}` matters. three.js does not know where the flakes are, and would leave them all out
+when it thinks they are off screen.
+
+## Pause it
+
+```js
+useCompute(() => fall().compute(count), { phase: "fixed", running: () => props.falling })
+```
+
+While it is paused, the canvas rests. When the component goes away, Tiga frees the memory and the programs.
+
+## Have something for WebGL 2
+
+Mount the component only where it can run. [WebGPU and WebGL 2](/learn/webgpu-and-webgl/) shows how.
+
+## When it goes wrong
+
+| What you see                           | Why                                   | Fix                                              |
+| -------------------------------------- | ------------------------------------- | ------------------------------------------------ |
+| [`TIGA_E024`](/core/errors/#tiga_e024) | This browser draws with WebGL 2       | Show something else there.                       |
+| [`TIGA_E025`](/core/errors/#tiga_e025) | The function returned no compute node | End it with `.compute(count)`.                   |
+| One dot instead of many                | Nothing filled the memory             | Add the program that runs once.                  |
+| A slider changes nothing               | A signal was read inside `Fn`         | Pass it with [`useUniform`](/core/use-uniform/). |

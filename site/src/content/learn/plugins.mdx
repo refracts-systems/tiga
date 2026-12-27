@@ -1,0 +1,88 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary = "Teach every tag a new prop, with twenty lines of your own."
+export const next = "/learn/testing/"
+
+Some behaviour belongs to many objects: a glow, an outline, a sound. You could write a component for each.
+A **plugin** adds a prop instead, and any tag can use it.
+
+## See it run
+
+`glow` is not a prop of three.js. The plugin above the app makes it one.
+
+<Stage
+  example="plugins"
+  mark="glow={heat()}"
+  alt="Two brown blocks, the right one glowing like an ember"
+/>
+
+## Build it in three steps
+
+**1. A name, and the prop it owns.** Tiga then leaves that prop to you.
+
+```js
+const glow = {
+  name: "glow",
+  props: ["glow"],
+}
+```
+
+**2. `setup` looks at each tag.** It runs once, when the object has been built. Return nothing for tags you
+do not care about:
+
+```js
+setup(node) {
+  if (node.tag !== "meshStandardMaterial") return
+  …
+}
+```
+
+**3. Answer when the prop is set.** `node.object` is the three.js object. `node.changed()` asks for a frame,
+because Tiga cannot see what you did to it.
+
+```js
+return {
+  prop(name, value) {
+    node.object.emissive.set("#ff8a2b")
+    node.object.emissiveIntensity = value ?? 0
+    node.changed()
+  },
+}
+```
+
+`value` is `undefined` when the prop is taken away.
+
+Turn it on around the part of the scene that should have it:
+
+```jsx
+<Plugins use={[glow]}>
+  <Scene />
+</Plugins>
+```
+
+## Clean up, and use hooks
+
+`setup` runs as part of the component that wrote the tag. `useThree()`, `createEffect` and `onCleanup` work
+in it. You can also return `cleanup() {…}`.
+
+## Types
+
+In TypeScript, say what the prop takes:
+
+```ts
+declare module "solid-tiga" {
+  interface TigaPluginProps {
+    glow?: number
+  }
+}
+```
+
+[Plugins](/core/plugins/) lists every hook and everything on `node`.
+
+## When it goes wrong
+
+| What you see                           | Why                               | Fix                           |
+| -------------------------------------- | --------------------------------- | ----------------------------- |
+| Nothing happens                        | The tag is outside `<Plugins>`    | Move `<Plugins>` further out. |
+| [`TIGA_E021`](/core/errors/#tiga_e021) | Another plugin owns the same prop | Choose another name.          |
+| The change shows a moment later        | Tiga did not hear of it           | Call `node.changed()`.        |

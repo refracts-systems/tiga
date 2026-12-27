@@ -1,0 +1,100 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary =
+  "Click, hover, drag and draw on 3D objects, with the handlers you know from the page."
+export const next = "/learn/animation/"
+
+## See it run
+
+Point at the block, then click it. In **Full scene**, draw in the snow with the mouse or a finger.
+Then switch to **Last point only** and draw fast.
+
+<Stage example="pointer-events" mark="onClick={() => setWarm(!warm())}" alt="A dark blue block" />
+
+A fast mouse moves several times between two frames. `onPointerMove` runs once per frame, and
+`event.coalesced` holds every point since the last call. Skip those points and the line has holes.
+
+<Three>
+
+```js
+canvas.addEventListener("pointermove", (event) => {
+  pointer.set((event.offsetX / width) * 2 - 1, 1 - (event.offsetY / height) * 2)
+  raycaster.setFromCamera(pointer, camera)
+  const hit = raycaster.intersectObject(block)[0]
+  if (Boolean(hit) !== over) setOver(Boolean(hit))
+})
+```
+
+You also find the nearest object, walk up its parents, and remember what each pointer was over.
+
+</Three>
+
+## Pick a handler
+
+| Handler                                     | Runs when                                                     |
+| ------------------------------------------- | ------------------------------------------------------------- |
+| `onClick`                                   | Pressed and released on the object, less than 6 pixels apart. |
+| `onPointerOver`, `onPointerOut`             | The pointer arrives, or leaves.                               |
+| `onPointerMove`                             | It moved over the object. Once per frame.                     |
+| `onPointerDown`, `onPointerUp`              | A button or finger goes down, or up.                          |
+| `onWheel`, `onDoubleClick`, `onContextMenu` | Scroll, double click, right click.                            |
+| `onPointerMissed`                           | A click hit something else, or nothing.                       |
+
+The full list, with every field of the event, is in [Event props](/core/events/).
+
+## Stop a click from going through
+
+The event reaches the nearest object first, then its parents, then the objects behind. Stop it when
+you have used it:
+
+```jsx
+<mesh
+  onClick={(event) => {
+    event.stopPropagation()
+    select(event.object)
+  }}
+/>
+```
+
+`event.object` is the mesh that was hit. `event.eventObject` is the one with the handler, which can be
+a group around it. `event.point` is where it was hit, in the scene.
+
+## Drag something
+
+Capture the pointer when it goes down. The object then gets every move, even when the pointer is
+no longer over it:
+
+```jsx
+<mesh
+  position={position()}
+  onPointerDown={(event) => event.target.setPointerCapture(event.pointerId)}
+  onPointerMove={(event) => {
+    if (!event.target.hasPointerCapture(event.pointerId)) return
+    event.ray.intersectPlane(floor, hit)
+    setPosition(hit.toArray())
+  }}
+/>
+```
+
+`floor` is a three.js `Plane` and `hit` a `Vector3`, both made once outside the component. The capture
+ends when the button goes up.
+
+## Show that it can be clicked
+
+```jsx
+onPointerOver={() => (document.body.style.cursor = "pointer")}
+onPointerOut={() => (document.body.style.cursor = "")}
+```
+
+A canvas has no keyboard focus of its own. Give anything important a button on the page as well, so
+people without a pointer can use it.
+
+## When it goes wrong
+
+| What you see                             | Why                                        | Fix                                             |
+| ---------------------------------------- | ------------------------------------------ | ----------------------------------------------- |
+| Two things react to one click            | The event went on to the object behind     | Call `event.stopPropagation()`.                 |
+| A line you draw has holes                | Only the last point of each frame was used | Read every point in `event.coalesced`.          |
+| The page scrolls while you draw by touch | The browser takes the gesture              | Set the CSS `touch-action: none` on the canvas. |
+| `event.object` is not what you expected  | It is the mesh, inside your group          | Use `event.eventObject`.                        |

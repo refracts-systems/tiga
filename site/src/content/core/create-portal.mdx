@@ -1,0 +1,44 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "(children, container)"
+export const summary = "Puts part of a component under another object in the scene."
+export const source = "packages/tiga/src/portal.ts"
+export const next = "/core/invalidate-on/"
+
+```js
+import { createPortal } from "solid-tiga"
+```
+
+## See it run
+
+The ball belongs to one component. The stands belong to another. The button changes which stand carries
+the ball.
+
+<Stage example="portals" mark="() => props.on," alt="A ball on the left of two blue stands" />
+
+A longer example is in [Portals](/learn/portals/).
+
+## Parameters
+
+| Name        | Type                                    | What it is                                                              |
+| ----------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| `children`  | `() => tags`                            | What to show. A function, so it can be built at the other place.        |
+| `container` | an object, or a function that gives one | Where. When it changes, the children are built again under the new one. |
+
+It returns `null`. Call it in the body of a component inside `<Canvas>`, before the `return`.
+
+## What stays, what moves
+
+Position, rotation and scale come from the container. Signals, context and cleanup come from the component
+that called it: remove that, and the children go too, wherever they are.
+
+If the container is not a `Scene`, Tiga puts a scene of its own under it, so `useThree().scene` works for
+the children as well.
+
+## When it goes wrong
+
+| What you see                                           | Why                               | Fix                                                                |
+| ------------------------------------------------------ | --------------------------------- | ------------------------------------------------------------------ |
+| Nothing shows                                          | The container is not in the scene | Show it: `<primitive object={group} />`.                           |
+| A signal inside starts from the beginning after a move | The children are built again      | Keep the signal in the component that calls `createPortal`.        |
+| You wanted HTML outside the canvas                     | This is for three.js objects      | Write it beside `<Canvas>`, or use `<Portal>` from `@solidjs/web`. |

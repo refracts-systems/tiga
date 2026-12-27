@@ -1,0 +1,74 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "({ loop, scene, onReport, … })"
+export const summary =
+  "Tells you when the canvas keeps drawing the same picture, and who asked for it."
+export const source = "packages/tiga/src/watch-frames.ts"
+export const next = "/core/errors/"
+
+```js
+import { watchWastedFrames } from "solid-tiga"
+```
+
+## See it run
+
+A `useFrame` that does nothing still asks for every frame. After three seconds the watcher names it. Pause
+the callback, and the canvas rests.
+
+<Stage
+  example="watch-wasted-frames"
+  mark={'useFrame(() => {}, { name: "idle", running: () => props.on })'}
+  alt="A blue block that does not move"
+/>
+
+It compares two pictures now and then, so it costs little. Even so, use it in development only.
+
+## Options
+
+| Option     | Default  | What it is                                                          |
+| ---------- | -------- | ------------------------------------------------------------------- |
+| `loop`     | required | `useThree().loop`.                                                  |
+| `scene`    | required | `useThree().scene`.                                                 |
+| `onReport` | required | Called once for each time the canvas stays awake for nothing.       |
+| `camera`   | none     | `() => three.camera`, so that a moving camera counts as a change.   |
+| `after`    | `2`      | Seconds the canvas may stay awake before its pictures are compared. |
+| `sample`   | `0.5`    | Seconds between the two pictures.                                   |
+
+It returns a function that stops it.
+
+## The report
+
+| Field         | What it is                                                     |
+| ------------- | -------------------------------------------------------------- |
+| `frames`      | Frames drawn since the canvas last rested.                     |
+| `seconds`     | The same in seconds.                                           |
+| `keptAwakeBy` | The callbacks that asked, most first: `callback` and `frames`. |
+| `reasons`     | Every other reason, most first: `reason` and `count`.          |
+
+`callback` is the `name` you gave the `useFrame`. Without one it is the place in your code.
+
+## One frame at a time
+
+To see why each frame was drawn, trace the loop:
+
+```jsx
+const three = useThree()
+onCleanup(
+  three.loop.trace(({ frame, requests }) => {
+    console.log(
+      frame,
+      requests.map(({ reason }) => describeReason(reason)),
+    )
+  }),
+)
+```
+
+`describeReason` comes from `solid-tiga`, and turns a reason into a short text.
+
+## When it goes wrong
+
+| What you see                                   | Why                                              | Fix                          |
+| ---------------------------------------------- | ------------------------------------------------ | ---------------------------- |
+| No report, though nothing moves                | Something does, such as a value too small to see | Trace the loop, as above.    |
+| It names a callback that only reads            | It asks for frames without need                  | Add `autoInvalidate: false`. |
+| It names a callback that moves things at times | It runs while nothing moves                      | Add `running`.               |

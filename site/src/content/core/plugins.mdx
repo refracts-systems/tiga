@@ -1,0 +1,70 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "use={[…]}"
+export const summary = "Runs your code for every tag inside it, and lets you add props of your own."
+export const source = "packages/tiga/src/plugins.ts"
+export const next = "/core/elements/"
+
+```js
+import { Plugins } from "solid-tiga"
+```
+
+## See it run
+
+The `glow` plugin teaches materials a new prop. The left block does not use it.
+
+<Stage
+  example="plugins"
+  mark="glow={heat()}"
+  alt="Two brown blocks, the right one glowing like an ember"
+/>
+
+[Plugins, step by step](/learn/plugins/) builds one from nothing.
+
+## Props
+
+| Prop     | Type           | What it does                                                              |
+| -------- | -------------- | ------------------------------------------------------------------------- |
+| `use`    | `TigaPlugin[]` | The plugins for the tags inside. A `<Plugins>` within another adds to it. |
+| children | tags           | The part of the scene they work on.                                       |
+
+## A plugin
+
+| Field   | Type              | What it is                                                                      |
+| ------- | ----------------- | ------------------------------------------------------------------------------- |
+| `name`  | `string`          | Used in error messages. Required.                                               |
+| `props` | `string[]`        | The props it owns. Tiga does not set them on the three.js object.               |
+| `setup` | `(node) => hooks` | Runs once for each tag, after its object is built and before its props are set. |
+
+`setup` runs under the component that wrote the tag, so `useThree()` and `onCleanup` work in it.
+
+## The node
+
+| Field       | What it is                                                                |
+| ----------- | ------------------------------------------------------------------------- |
+| `tag`       | `"mesh"`, or the name of the class for a `<T>`.                           |
+| `object`    | The three.js object. A new one takes its place when `args` change.        |
+| `props`     | Every prop as it was last set, yours included.                            |
+| `changed()` | Tells Tiga that you changed the object, so that a frame is drawn.         |
+| `component` | The component that wrote the tag, such as `"<Box>"`. In development only. |
+| `source`    | File, line and column. In development, with `tiga({ editor: true })`.     |
+| `list`      | The list it is written in, such as `"<For>"`. Same condition as `source`. |
+
+## The hooks
+
+`setup` returns the ones it needs, or nothing to skip the tag.
+
+| Hook                     | Called when                                                                 |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `prop(name, value)`      | One of your props was set. `value` is `undefined` when it was removed.      |
+| `object(next, previous)` | The tag got another object.                                                 |
+| `change(kind, prop)`     | Anything changed. `kind` is `"prop"`, `"insert"`, `"remove"` or `"plugin"`. |
+| `cleanup()`              | The tag is gone.                                                            |
+
+## When it goes wrong
+
+| What you see                           | Why                                                | Fix                                         |
+| -------------------------------------- | -------------------------------------------------- | ------------------------------------------- |
+| [`TIGA_E021`](/core/errors/#tiga_e021) | Two plugins own the same prop, or Tiga reserves it | Rename the prop.                            |
+| The picture does not follow            | The object changed behind Tiga's back              | Call `node.changed()`.                      |
+| TypeScript does not know the prop      | Its type is not declared                           | Add it to `TigaPluginProps`, see the guide. |

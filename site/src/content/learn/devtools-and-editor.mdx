@@ -1,0 +1,71 @@
+export const summary =
+  "See why something changed, drag objects around, and find what keeps the canvas busy."
+export const next = "/learn/coding-agents/"
+
+Three helpers for while you develop. None of them is in your build.
+
+## Drag objects, and keep the numbers
+
+`<Editor>` puts arrows on the object you click. When you let go, the new position is in your file.
+
+```js
+// vite.config.js
+export default defineConfig({ plugins: [tiga({ editor: true })] })
+```
+
+```jsx
+import { Editor } from "@solid-tiga/web/editor"
+
+;<Canvas>
+  <Editor hot={import.meta.hot}>
+    <Scene />
+  </Editor>
+</Canvas>
+```
+
+W moves, E turns, R scales, and Ctrl+Z takes it back. It changes numbers you wrote out, such as
+`position={[0, 1, 0]}`. It leaves signals alone. [Editor](/editor/editor/) has the rest.
+
+## See what a click changed
+
+Solid's own devtools work with Tiga:
+
+```sh
+npm install -D @solidjs/start-devtools
+```
+
+Restart the dev server, and a dock appears on the page. The timeline lists what each click changed, by name:
+`mesh.position`, `meshStandardMaterial.color`.
+
+## Find what keeps the canvas awake
+
+A canvas that never rests drains a battery. Ask it why:
+
+```jsx
+import { describeReason, useThree } from "solid-tiga"
+
+function Why() {
+  const { loop } = useThree()
+  loop.trace((frame) => {
+    console.log(frame.requests.map((request) => describeReason(request.reason)))
+  })
+  return null
+}
+```
+
+[`watchWastedFrames`](/core/watch-wasted-frames/) does this for you, and speaks up only when the picture
+stays the same.
+
+## Find what was left behind
+
+[`watchLeaks`](/core/watch-leaks/) names each geometry, material and texture that left the scene and still
+takes up memory. [`createInspector`](/core/create-inspector/) gives you the whole scene as data, to build a
+panel of your own.
+
+## When it goes wrong
+
+| What you see                            | Why                                            | Fix                                   |
+| --------------------------------------- | ---------------------------------------------- | ------------------------------------- |
+| Dragging works, the file stays the same | `editor: true` or `hot` is missing             | Set both, and restart the dev server. |
+| [`TIGA_E022`](/core/errors/#tiga_e022)  | `devtools: true`, and the package is missing   | Install it, or remove the option.     |
+| The dock is not there                   | The dev server started before the package came | Restart it.                           |

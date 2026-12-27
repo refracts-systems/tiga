@@ -1,0 +1,58 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "(object, props)"
+export const summary = "Sets props on a three.js object you hold, by the same rules as a tag."
+export const source = "packages/tiga/src/renderer.ts"
+export const next = "/core/create-resource-cache/"
+
+```js
+import { applyProps } from "solid-tiga"
+```
+
+## See it run
+
+Click the block for the next look.
+
+<Stage
+  example="apply-props"
+  mark="applyProps(event.object, looks[next++ % looks.length])"
+  alt="A blue block"
+/>
+
+## Parameters
+
+| Name     | Type   | What it is                                                                                 |
+| -------- | ------ | ------------------------------------------------------------------------------------------ |
+| `object` | object | Any three.js object.                                                                       |
+| `props`  | object | The same names and values as in a tag: `{ position: [0, 1, 0], "material-color": "red" }`. |
+
+It returns nothing. `attach` and event handlers mean nothing here, and are skipped.
+
+## Ask for a frame
+
+Tiga does not know that you did this. Call `invalidate()` after it, or nothing is drawn until something
+else changes.
+
+## Is there a simpler way?
+
+Often. A signal in a prop sets the value **and** draws the frame:
+
+```jsx
+<mesh scale={big() ? 1.25 : 1} />
+```
+
+Use `applyProps` for objects that have no tag: the parts of a loaded model, or what another library made.
+
+```js
+gltf.scene.traverse((part) => {
+  if (part.isMesh) applyProps(part, { castShadow: true, receiveShadow: true })
+})
+```
+
+## When it goes wrong
+
+| What you see                             | Why                                    | Fix                            |
+| ---------------------------------------- | -------------------------------------- | ------------------------------ |
+| Nothing changes until you move the mouse | No frame was asked for                 | Call `three.invalidate()`.     |
+| [`TIGA_E008`](/core/errors/#tiga_e008)   | A value three.js cannot use            | Give every number of a vector. |
+| Your value is overwritten                | A tag sets the same prop from a signal | Change the signal instead.     |

@@ -1,0 +1,39 @@
+export const signature = "(options?)"
+export const summary = "Tiga's compiler settings, for a build that sets up the Solid plugin itself."
+export const source = "packages/vite/src/index.ts"
+export const next = "/demos/"
+
+```js
+import { tigaSolidOptions } from "@solid-tiga/vite"
+```
+
+## When you need it
+
+Most apps use [`tiga()`](/vite/tiga/) and never see this. Use it when another tool wants to add
+`@solidjs/vite-plugin` for you, and takes its options:
+
+```js
+import solid from "@solidjs/vite-plugin"
+import { tigaSolidOptions } from "@solid-tiga/vite"
+
+export default defineConfig({ plugins: [solid({ solid: tigaSolidOptions() })] })
+```
+
+It takes `dom`, `domTags` and `tigaTags`, as `tiga()` does, and returns the options for the Solid plugin.
+
+## What you give up
+
+| `tiga()` also does this                             | Without it                                               |
+| --------------------------------------------------- | -------------------------------------------------------- |
+| Turns `<T is={Class}>` into a tag of its own        | It still works, with a little more work for each change. |
+| Repairs `<select value={x()}>` in the compiled code | That line can break with Solid's compiler 2.0.           |
+| `editor`, `mcp` and names in the devtools           | They are not there.                                      |
+
+## Astro
+
+Astro takes Vite plugins, so use `tiga()` there. This site does:
+
+```js
+// astro.config.mjs
+export default defineConfig({ vite: { plugins: [tiga({ devtools: false })] } })
+```

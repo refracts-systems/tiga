@@ -1,0 +1,52 @@
+export const signature = "()"
+export const summary = "Lets the canvas start again on a graphics card that crashed a moment ago."
+export const source = "packages/web/src/gpu-resets.ts"
+export const next = "/editor/"
+
+```js
+import { clearGpuResets } from "@solid-tiga/web"
+```
+
+## Why it exists
+
+Some graphics drivers hang when a page draws with WebGPU. The whole screen can freeze for seconds, and it
+happens again on every reload. So `<Canvas>` remembers a crash for one hour, and answers with
+[`TIGA_E015`](/core/errors/#tiga_e015) instead of trying again.
+
+The visitor may know better: they changed a setting, or it was another program. Give them a button.
+
+## Use it
+
+```jsx
+import { Errored } from "solid-js"
+import { Canvas, clearGpuResets } from "@solid-tiga/web"
+
+function Viewer() {
+  return (
+    <Errored
+      fallback={(error, reset) => (
+        <div role="alert">
+          <p>{error().message}</p>
+          <button
+            onClick={() => {
+              clearGpuResets()
+              reset()
+            }}
+          >
+            Try anyway
+          </button>
+        </div>
+      )}
+    >
+      <Canvas>…</Canvas>
+    </Errored>
+  )
+}
+```
+
+`clearGpuResets` forgets the crash, and `reset` builds the canvas again. In that order.
+
+## What it does not do
+
+It does not repair the driver. If the page freezes again, see
+[Troubleshooting](/learn/troubleshooting/#the-canvas-stays-empty-and-the-gpu-driver-resets-laptops-with-two-gpus).

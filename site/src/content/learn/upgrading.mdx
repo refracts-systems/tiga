@@ -1,0 +1,55 @@
+import Stroke from "../../Stroke.astro"
+
+export const summary = "One command, and one handler to check."
+export const edit = "docs/migrating-0.3.md"
+export const next = "/learn/troubleshooting/"
+
+## Upgrade all packages together
+
+```sh
+npm install solid-tiga@0.3.0 @solid-tiga/web@0.3.0
+npm install -D @solid-tiga/vite@0.3.0 @solid-tiga/test@0.3.0
+```
+
+Leave out what you do not use. Each package asks for the others in its own version, so npm stops with
+`ERESOLVE` if you upgrade one alone. If the first command does that, put all four in one.
+
+Most scenes are done now. Read on if you use `onPointerMove`.
+
+## `onPointerMove` runs once per frame
+
+A mouse can send ten moves in the time of one picture. In 0.2, your handler ran for each. In 0.3 it runs
+once, with the last place, right before the picture is drawn.
+
+This is one stroke of a pen, 32 moves in four pictures:
+
+<Stroke />
+
+Dragging, hovering and tooltips need no change. Check these:
+
+| Your handler                             | Do this                                                                            |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| Draws a line through all points          | Go through `event.coalesced`. It has every move since the last time, oldest first. |
+| Counts the moves, or adds up small steps | Use `event.coalesced.length`, or the distance from the last `event.x`.             |
+| Calls `nativeEvent.preventDefault()`     | It is too late then. Set `touch-action: none` on the canvas, in CSS.               |
+| Reads `nativeEvent.offsetX`              | Use `event.x` and `event.y`.                                                       |
+
+A click always comes after the moves before it, so a drag ends where the button was released.
+
+## `useFrame` starts with the first picture
+
+On WebGPU, `<Canvas>` now gets the shaders ready first, and no `useFrame` runs until it has. An animation
+starts when you see it start. If you used `useFrame` to do something as early as possible, use `onSettled`.
+
+## Shaders get shorter
+
+Your code from 0.2 still works. `solid-tiga/tsl` does these for you:
+
+| In 0.2 you wrote                                           | In 0.3                                               |
+| ---------------------------------------------------------- | ---------------------------------------------------- |
+| `uniform(0)`, and an effect that writes `.value`           | [`useUniform(() => props.heat)`](/core/use-uniform/) |
+| `frameloop="always"`, because of `time`                    | [`time` from `solid-tiga/tsl`](/core/time/)          |
+| `instancedArray()`, `renderer.compute()` and `dispose()`   | [`useStorage` and `useCompute`](/core/use-compute/)  |
+| `needsUpdate = true` after changing `map` or `transparent` | Nothing, if you change it as a prop                  |
+
+Every change is in the [changelog](https://github.com/refracts-systems/tiga/blob/main/CHANGELOG.md).

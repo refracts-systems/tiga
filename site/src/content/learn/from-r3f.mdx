@@ -1,0 +1,99 @@
+export const summary = "The same tags and the same props. What differs is when your code runs."
+export const edit = "docs/r3f-port.md"
+export const next = "/learn/upgrading/"
+
+If you know React Three Fiber, you know most of Tiga. `<mesh>`, `args`, `attach`, `material-color`,
+`onClick`, `useFrame`, `useThree` and `useLoader` are there, under the same names.
+
+## The one big difference
+
+In React, a component runs again when its state changes. In Solid, **it runs once**. What runs again is the
+expression in a prop:
+
+```jsx
+function Block() {
+  const [warm, setWarm] = createSignal(false)
+  console.log("once") // never again
+  return (
+    <mesh onClick={() => setWarm(!warm())}>
+      <boxGeometry />
+      <meshBasicMaterial color={warm() ? "red" : "blue"} />
+    </mesh>
+  )
+}
+```
+
+So there is no `useMemo` and no `useCallback`, and no list of dependencies. A `new Vector3()` in the body is
+made once. And a value is a function: `warm()`, not `warm`.
+
+## Imports
+
+```jsx
+// React Three Fiber
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { Suspense, useState } from "react"
+
+// Tiga
+import { useFrame, useThree } from "solid-tiga"
+import { Canvas } from "@solid-tiga/web"
+import { createSignal, Loading } from "solid-js"
+```
+
+## Line by line
+
+| React Three Fiber                       | Tiga                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| `useFrame((state, delta) => …)`         | `useFrame(({ delta }) => …)`                                             |
+| `useThree((s) => s.gl)`                 | `useThree().renderer`, which is `undefined` until the canvas has started |
+| `size.width`                            | `size().width`                                                           |
+| `const mesh = useRef()`, `ref={mesh}`   | `let mesh`, `ref={(node) => (mesh = node.object)}`                       |
+| `position={vector}`                     | `position={vector.toArray()}`                                            |
+| `<Suspense fallback={…}>`               | `<Loading fallback={…}>`                                                 |
+| `useLoader(…).scene`                    | `useLoader(…)().scene`                                                   |
+| `useGraph(gltf.scene).nodes`            | `useGraph(() => gltf().scene)().nodes`                                   |
+| `items.map((i) => <mesh key={i.id} />)` | `<For each={items()}>{(i) => <mesh />}</For>`                            |
+| `{open && <mesh />}`                    | `<Show when={open()}><mesh /></Show>`                                    |
+| `return createPortal(<mesh />, group)`  | `createPortal(() => <mesh />, group)` in the body                        |
+| `useEffect(() => {…}, [])`              | `onSettled(() => {…})`                                                   |
+| Any other three.js class as a tag       | `<T is={Class}>`, or `extend({ Class })` first                           |
+
+## The canvas rests
+
+R3F draws every frame unless you say `frameloop="demand"`. In Tiga, `"demand"` is the default. A changed
+prop, an event or a running `useFrame` draws. Something Tiga cannot see does not:
+
+| You do this                             | Do this in Tiga                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| `useFrame(() => controls.update())`     | Add `{ autoInvalidate: false }`, and [`invalidateOn(controls)`](/core/invalidate-on/) |
+| `new TextureLoader().load(url)`         | [`useLoader(TextureLoader, url)`](/core/use-loader/)                                  |
+| `time` from `three/tsl`                 | [`time` from `solid-tiga/tsl`](/core/time/)                                           |
+| Move an object from a timer or a socket | Write a signal, or call [`invalidate()`](/core/use-three/)                            |
+
+[Drawing on demand](/learn/drawing-on-demand/) explains it.
+
+## No Drei
+
+Drei is written for React. For the parts you miss:
+
+| In Drei                 | In Tiga                                                 |
+| ----------------------- | ------------------------------------------------------- |
+| `<OrbitControls>`       | [Twelve lines](/learn/any-three-class/#camera-controls) |
+| `useGLTF`, `useTexture` | [`useLoader`](/core/use-loader/)                        |
+| `<Instances>`           | [`InstancedMesh`](/learn/thousands-of-objects/)         |
+| `<Html>`                | Page tags beside `<Canvas>`, not inside it              |
+
+## Rules of Solid 2
+
+- Write a signal in a handler, a timer or `useFrame`. Not in the body of a component.
+- Do not take props apart: `props.color`, not `({ color })`. Taken apart, it never changes.
+- An effect has two parts, `createEffect(() => size(), (size) => {…})`. The second must not return the value.
+
+## When it goes wrong
+
+| What you see                            | Why                                       | Fix                                 |
+| --------------------------------------- | ----------------------------------------- | ----------------------------------- |
+| [`TIGA_E008`](/core/errors/#tiga_e008)  | A `Vector3` as a prop                     | `vector.toArray()`.                 |
+| `mesh.rotation` is `undefined`          | `ref` gives Tiga's node                   | `node.object`.                      |
+| A value never changes                   | Props taken apart, or the `()` is missing | Read `props.x` or `x()` in the tag. |
+| A `<div>` in the scene does not compile | The scene has no page in it               | Put it beside `<Canvas>`.           |
+| [`TIGA_E026`](/core/errors/#tiga_e026)  | `gl` returns a `WebGLRenderer`            | Return a `WebGPURenderer`.          |

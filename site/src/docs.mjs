@@ -1,14 +1,6 @@
-import { samples, stroke } from "./lessons.mjs"
+import { samples, stroke } from "./stroke.mjs"
 const path = (points) => points.map(([x, y]) => [20 + x * 19.375, y + 18].join(",")).join(" ")
 export function mountDocs() {
-  const lab = document.querySelector(".lab")
-  if (lab) {
-    import("./lab.jsx")
-      .then((m) => m.start(lab))
-      .catch((error) => {
-        document.querySelector("#backend").textContent = String(error)
-      })
-  }
   const stages = document.querySelectorAll("[data-stage]")
   const steps = document.querySelector(".steps")
   if (stages.length || steps) {

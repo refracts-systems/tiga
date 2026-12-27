@@ -1,0 +1,102 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary = "Change one value. Only the props that read it follow."
+export const next = "/learn/elements/"
+
+A **signal** is a value in a box: `lift()` reads it, `setLift(1)` writes it. Read it inside a prop and
+the prop follows it from then on.
+
+## See it run
+
+Move the slider. In **Start**, one prop of one slab reads `lift`. In **Full scene**, sixty slabs read
+it, each in its own way.
+
+<Stage
+  example="signals"
+  mark="<Slab position={[1.5, lift(), 0]} />"
+  alt="Three blue slabs, the right one a little higher"
+/>
+
+Let go of the slider and the canvas rests. Nothing reads a new value, so nothing is drawn.
+
+<Three>
+
+```js
+slider.addEventListener("input", () => {
+  slab.position.y = Number(slider.value)
+  renderer.render(scene, camera)
+})
+```
+
+You decide what to update and when to draw. With sixty slabs you keep a list of them, and a function
+that knows how each one follows the slider.
+
+</Three>
+
+## Read it where you use it
+
+A component runs **once**. So a value read at the top is a value for ever:
+
+```jsx
+function Slab(props) {
+  const y = props.lift // read once, never again
+  return <mesh position={[0, y, 0]} />
+}
+```
+
+Read it inside the tag, and it stays live:
+
+```jsx
+function Slab(props) {
+  return <mesh position={[0, props.lift, 0]} />
+}
+```
+
+A value you work out from others is a function, and it stays live too:
+
+```jsx
+const angle = () => props.lift * Math.PI
+return <mesh rotation={[0, angle(), 0]} />
+```
+
+## Show and hide
+
+`<Show>` adds a part of the scene while something is true. `<For>` makes one for each item in a list:
+
+```jsx
+<Show when={night()}>
+  <ambientLight intensity={0.2} />
+</Show>
+<For each={trees()}>{(tree) => <Tree position={tree.position} />}</For>
+```
+
+A tree that stays in the list keeps its mesh. Only new trees are built, and only missing ones go.
+
+## Set one part of a value
+
+`position` takes all three numbers. A dash reaches one of them:
+
+```jsx
+<mesh position-y={lift()} rotation-x={0.4} material-color="orange" />
+```
+
+## Change a three.js object yourself
+
+You can always take the object and set it by hand. Tiga cannot see that change, so ask for a frame:
+
+```jsx
+const three = useThree()
+function nudge() {
+  mesh.position.y += 0.1
+  three.invalidate()
+}
+```
+
+## When it goes wrong
+
+| What you see                           | Why                                           | Fix                                                                |
+| -------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------ |
+| The value never changes on screen      | It was read at the top of the component       | Read it in the tag, or in a function the tag calls.                |
+| `[REACTIVE_WRITE_IN_OWNED_SCOPE]`      | A signal is written while a component runs    | Write it in an event handler, a timer or `useFrame`.               |
+| [`TIGA_E008`](/core/errors/#tiga_e008) | `position={[1]}`, or a colour that is not one | Give all three numbers, or one number for every axis: `scale={2}`. |

@@ -1,0 +1,19 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/viewer/"
+
+Click the roof, the door or the walls.
+
+<Stage example="loading-files" alt="A small blue cabin made of separate parts" demo />
+
+## How it works
+
+1. **Load.** `useLoader` fetches the file once, also when ten components ask for it. While it loads, `<Loading>` shows something else.
+2. **Take it apart.** `useGraph` finds the parts by the names they had in Blender.
+3. **Light one part.** Each part gets its own copy of the material. Without that, all parts that share it would light up together.
+
+## What it uses
+
+<Uses id="cabin" />

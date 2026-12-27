@@ -1,0 +1,19 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/cabin/"
+
+Click a piece of ice. The numbers come from the graphics card, not from our own counting.
+
+<Stage example="disposal" alt="A bridge made of blocks of ice" demo />
+
+## How it works
+
+1. **Removing is enough.** A click takes an entry out of a list. `<For>` removes its mesh, and Tiga frees the geometry and the material.
+2. **Read the truth.** `renderer.info.memory` has the number of geometries that three.js holds now.
+3. **You never call `dispose`.** Tiga frees what it made for a tag. It leaves alone what you made and passed in.
+
+## What it uses
+
+<Uses id="melt" />

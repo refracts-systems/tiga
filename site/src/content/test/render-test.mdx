@@ -1,0 +1,68 @@
+export const signature = "(code, options?)"
+export const summary =
+  "Draws a scene without a browser, and lets a test click it and read its pixels."
+export const source = "packages/test/src/render.ts"
+export const next = "/test/create-test-adapter/"
+
+```js
+import { renderTest } from "@solid-tiga/test"
+```
+
+New to this? [Testing a scene](/learn/testing/) sets it up and writes a first test.
+
+## Use it
+
+```jsx
+const t = await renderTest(() => <Scene />, { width: 200, height: 100 })
+await t.render()
+t.pixel(0.5, 0.5) // [255, 0, 0, 255]
+await t.dispose()
+```
+
+## Options
+
+| Option            | Default                | What it is                                                                      |
+| ----------------- | ---------------------- | ------------------------------------------------------------------------------- |
+| `width`, `height` | `64`                   | The picture, in pixels.                                                         |
+| `camera`          | at `[0, 0, 5]`, fov 50 | A camera you made. The default one is not that of `<Canvas>`, which has fov 75. |
+| `background`      | black                  | A colour.                                                                       |
+| `frameloop`       | `"always"`             | `"demand"` skips frames nobody asked for, as `<Canvas>` does.                   |
+
+## What it returns
+
+**Look**
+
+| Member        | What it does                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `render()`    | Draws, and brings the pixels back. Wait for it before you call `pixel`.                     |
+| `pixel(x, y)` | Red, green, blue and alpha, from 0 to 255. `0, 0` is the top left, `1, 1` the bottom right. |
+| `gpu()`       | How many `geometries`, `textures` and `programs` the renderer holds.                        |
+| `snapshot()`  | The scene as text, for `toMatchInlineSnapshot`.                                             |
+
+**Act**
+
+| Member                 | What it does                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `advance(count, step)` | Runs frames, each `step` milliseconds after the last. Returns how many were drawn. |
+| `click(x, y)`          | A click, at the same places as `pixel`.                                            |
+| `pointer(type, x, y)`  | `"down"`, `"move"`, `"up"` and the others. The handlers have run when it returns.  |
+| `missed`               | How many clicks hit nothing.                                                       |
+| `dispose()`            | Frees everything. Always call it.                                                  |
+
+**Reach in**
+
+`scene`, `camera`, `renderer` and `loop` are the real three.js and Tiga objects.
+
+## Good to know
+
+- Colours are as you wrote them. There is no tone mapping, so `"red"` is `[255, 0, 0, 255]`.
+- Time stands still until you call `advance`. Every run gives the same picture.
+- For shadows, set `t.renderer.shadowMap.enabled = true` before the first `render()`.
+
+## When it goes wrong
+
+| What you see                            | Why                                                 | Fix                                                               |
+| --------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------- |
+| [`TIGA_E007`](/core/errors/#tiga_e007)  | No `webgpu` package, or no graphics driver on Linux | Install `webgpu`. On Linux, also `mesa-vulkan-drivers`.           |
+| Signals change and the picture does not | Solid's server build was loaded                     | Set the `browser` condition in your Vitest config, see the guide. |
+| `advance` returns 0                     | Nothing asked for a frame                           | That is right for a scene at rest with `frameloop: "demand"`.     |

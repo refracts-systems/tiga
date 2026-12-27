@@ -1,0 +1,88 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary = "Write a shader in JavaScript, and steer it with a signal."
+export const next = "/learn/compute/"
+
+A shader is a small program that runs on the graphics card, once for every pixel. TSL is the part of
+three.js that lets you write one in JavaScript. three.js turns it into the language of WebGPU or WebGL 2.
+
+## See it run
+
+Move the snow line. In **Full scene**, the northern lights are one shader on a flat rectangle.
+
+<Stage
+  example="tsl"
+  mark="const line = useUniform(() => props.line)"
+  alt="A dark blue block with snow on its upper half"
+/>
+
+<Three>
+
+```js
+const line = uniform(0.5)
+const snow = smoothstep(line, line.add(0.08), uv().y)
+material.colorNode = mix(color("#0d4f7c"), color("#ffffff"), snow)
+
+slider.addEventListener("input", () => {
+  line.value = slider.valueAsNumber
+  renderer.render(scene, camera)
+})
+```
+
+`useUniform` does the last part: it writes the value and asks for a frame.
+
+</Three>
+
+## Read it as a sentence
+
+You do not calculate a colour here. You build a description of how to calculate it, out of **nodes**:
+
+| Node                     | What it stands for                                        |
+| ------------------------ | --------------------------------------------------------- |
+| `uv().y`                 | How high this pixel is on its side of the block, 0 to 1.  |
+| `smoothstep(a, b, x)`    | 0 below `a`, 1 above `b`, and a soft step between.        |
+| `mix(blue, white, snow)` | Blue where `snow` is 0, white where it is 1.              |
+| `line.add(0.08)`         | A little more than the line. Nodes have methods, not `+`. |
+
+Give the result to a **node material**: `MeshBasicNodeMaterial` or `MeshStandardNodeMaterial`, from
+`three/webgpu`. `colorNode` sets the colour, `positionNode` moves the corners.
+
+## Pass values in as uniforms
+
+The description is built once, when the component starts. A **uniform** is a value in it that can still
+change:
+
+```jsx
+const line = useUniform(() => props.line) // a number
+const tint = useUniform(() => props.tint) // a colour, "#5ff2b0"
+```
+
+Changing one costs almost nothing. Compare the wrong way:
+
+```jsx
+// Wrong: every change builds a new shader, and the page stutters.
+<T is={MeshBasicNodeMaterial} colorNode={color(tint())} />
+```
+
+## Let it move
+
+`time` counts the seconds. Take it from Tiga:
+
+```js
+import { time } from "solid-tiga/tsl"
+
+const wave = sin(time.mul(2))
+```
+
+The one in `three/tsl` tells nobody that it moves, so a resting canvas stays at rest. Tiga's keeps the
+canvas drawing for as long as something on screen uses it.
+
+## When it goes wrong
+
+| What you see                           | Why                                     | Fix                                               |
+| -------------------------------------- | --------------------------------------- | ------------------------------------------------- |
+| The page stutters when a value changes | A signal is read inside the description | Use `useUniform`. The console names the material. |
+| It stands still                        | `time` came from `three/tsl`            | Import it from `solid-tiga/tsl`.                  |
+| Nothing happens, and there is no error | `colorNode` is on `<meshBasicMaterial>` | Use `<T is={MeshBasicNodeMaterial}>`.             |
+| [`TIGA_E023`](/core/errors/#tiga_e023) | A uniform started without a value       | Give it one, or name its type.                    |

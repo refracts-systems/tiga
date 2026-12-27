@@ -1,0 +1,85 @@
+export const summary = "Drag things in the browser, and the numbers in your file change."
+export const source = "packages/web/src/editor.ts"
+export const next = "/test/"
+
+```js
+import { Editor } from "@solid-tiga/web/editor"
+```
+
+## Turn it on
+
+It works while you develop. In a build it does nothing.
+
+```js
+// vite.config.js
+export default defineConfig({ plugins: [tiga({ editor: true })] })
+```
+
+```jsx
+<Canvas>
+  <Editor hot={import.meta.hot}>
+    <Scene />
+  </Editor>
+</Canvas>
+```
+
+Restart the dev server. Click an object and drag its arrows. When you let go, `position={[0, 1, 0]}` in
+your file has the new numbers.
+
+## Keys
+
+| Key              | What it does                                       |
+| ---------------- | -------------------------------------------------- |
+| W, E, R          | Move, turn, scale.                                 |
+| Escape           | Let go of the object.                              |
+| Ctrl+Z, or Cmd+Z | Undo the last change, on the page and in the file. |
+
+## Props
+
+| Prop           | Type                          | What it does                                                                            |
+| -------------- | ----------------------------- | --------------------------------------------------------------------------------------- |
+| `hot`          | `import.meta.hot`             | The line to the dev server. Without it, things move but no file changes.                |
+| `onSelect`     | `(targets) => void`           | The object you clicked, then its material and geometry. Empty when nothing is selected. |
+| `onChange`     | `(node, prop, value) => void` | A new value is shown: a change, an undo, or one that was put back.                      |
+| `onDragChange` | `(dragging) => void`          | A drag starts or ends. Turn your camera controls off meanwhile.                         |
+| `onError`      | `(message) => void`           | A change could not be written. Without it, the console shows it.                        |
+
+## A panel of your own
+
+Drags write `position`, `rotation` and `scale`. For the rest, make a panel with what `onSelect` gives you:
+
+| On a target            | What it does                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `await read()`         | The props as the file has them: `{ literals: { color: "orange" }, other: ["map"] }`. |
+| `preview(prop, value)` | Shows a value on the page only, while a slider moves.                                |
+| `commit(prop, value)`  | Shows it and writes it to the file. Undo works.                                      |
+| `locked`               | Why nothing here can be written, or `undefined`.                                     |
+
+```jsx
+<Editor
+  hot={import.meta.hot}
+  onSelect={async (targets) => {
+    const material = targets.find((target) => /Material/.test(target.node.tag))
+    const file = await material?.read()
+    if (file?.literals?.color) material.commit("color", "tomato")
+  }}
+>
+```
+
+## What it will not write
+
+| In your file                                                   | Why                                                                           |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `position={place()}`                                           | The value comes from a signal. Only numbers and texts written out can change. |
+| `<mesh {...props} position={…} />` when the spread sets it too | The spread would win.                                                         |
+| A tag inside `<For>`, or a component used twice                | One line of code draws many objects.                                          |
+
+It puts the object back and tells `onError` why.
+
+## When it goes wrong
+
+| What you see                    | Why                                               | Fix                                     |
+| ------------------------------- | ------------------------------------------------- | --------------------------------------- |
+| Things move, the file stays     | `editor: true` is missing, or `hot` is            | Set both, and restart the dev server.   |
+| The camera turns while you drag | Your controls listen too                          | Turn them off in `onDragChange`.        |
+| Nothing can be selected         | It is a build, or the tags are outside `<Editor>` | Use the dev server, and wrap the scene. |

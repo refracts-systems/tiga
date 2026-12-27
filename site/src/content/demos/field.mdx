@@ -1,0 +1,23 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/aurora/"
+
+Move the pointer over the lake.
+
+<Stage
+  example="thousands-of-objects"
+  alt="A field of blue blocks with rings running through it"
+  demo
+/>
+
+## How it works
+
+1. **One order to the graphics card.** All blocks are one `InstancedMesh`. Only their places and colours differ.
+2. **Rings, not a simulation.** A ring is a place and an age. The height of a block is the sum of the rings that pass it, twelve at most.
+3. **Ask one box.** Testing 4,032 blocks at each move would be slow. The pointer meets one flat box that nobody sees.
+
+## What it uses
+
+<Uses id="field" />

@@ -1,0 +1,75 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary =
+  "The tags you can write without importing anything, and the props they all take."
+export const source = "packages/tiga/src/catalogue.ts"
+export const next = "/core/events/"
+
+## See it run
+
+<Stage example="elements" alt="A blue block and a wooden ball" />
+
+## The tags
+
+| Tag                                                    | three.js class                                   |
+| ------------------------------------------------------ | ------------------------------------------------ |
+| `<mesh>`, `<group>`, `<scene>`                         | `Mesh`, `Group`, `Scene`                         |
+| `<boxGeometry>`, `<sphereGeometry>`, `<planeGeometry>` | `BoxGeometry`, `SphereGeometry`, `PlaneGeometry` |
+| `<meshStandardMaterial>`, `<meshBasicMaterial>`        | `MeshStandardMaterial`, `MeshBasicMaterial`      |
+| `<ambientLight>`, `<directionalLight>`                 | `AmbientLight`, `DirectionalLight`               |
+| `<perspectiveCamera>`                                  | `PerspectiveCamera`                              |
+| [`<primitive>`](/core/primitive/)                      | an object you already have                       |
+
+The list is short on purpose: a class you do not use stays out of your bundle. Every other class works
+through [`<T>`](/core/t/), or gets a tag with [`extend`](/core/extend/).
+
+## The props every tag has
+
+| Prop         | Type                        | What it does                                                                    |
+| ------------ | --------------------------- | ------------------------------------------------------------------------------- |
+| `args`       | array                       | The arguments of the constructor. A change builds a new object.                 |
+| `attach`     | `string`                    | The property of the parent it goes into: `"material"`, `"material-0"`, `"map"`. |
+| `attach`     | `(parent, self) => cleanup` | The same, by hand. The function you return takes it out again.                  |
+| `dispose`    | `null`                      | Tiga leaves this object, and what is under it, alone when the tag goes away.    |
+| `ref`        | `(node) => void`            | Called with Tiga's node: `tag`, `object`, `parent` and `children`.              |
+| `onClick`, … | functions                   | On meshes, groups and lights. See [event props](/core/events/).                 |
+
+## How a prop is set
+
+Every other prop is a property of the three.js object. What Tiga does with it depends on what is there:
+
+| The property is       | You can give it                                              | Example                                  |
+| --------------------- | ------------------------------------------------------------ | ---------------------------------------- |
+| a vector or an Euler  | an array with every number, or one number for all axes       | `position={[0, 1, 0]}`, `scale={2}`      |
+| a colour              | a CSS name, `"#2387bc"`, `0x2387bc`, `"rgb(…)"` or a `Color` | `color="orange"`                         |
+| anything else         | the value itself                                             | `castShadow`, `intensity={2}`            |
+| inside another object | a dash, then the inner name                                  | `position-y={1}`, `material-color="red"` |
+
+A prop that turns `undefined` keeps its last value, so give it the value you want: `color={hot() ? "red" : "blue"}`.
+
+## Recipes
+
+Two materials on one mesh:
+
+```jsx
+<mesh>
+  <boxGeometry args={[1, 1, 1]} />
+  <meshStandardMaterial attach="material-0" color="#2387bc" />
+  <meshStandardMaterial attach="material-1" color="#c98d5a" />
+</mesh>
+```
+
+Reach the object once it exists:
+
+```jsx
+let mesh
+return <mesh ref={(node) => (mesh = node.object)} />
+```
+
+## When it goes wrong
+
+| What you see                           | Why                                        | Fix                                                                 |
+| -------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------- |
+| [`TIGA_E001`](/core/errors/#tiga_e001) | The tag is not in the list                 | Use `<T is={Class}>`, or `extend`.                                  |
+| [`TIGA_E008`](/core/errors/#tiga_e008) | `scale={[2]}`, or a colour that is not one | Give every number, or one for all axes.                             |
+| [`TIGA_E018`](/core/errors/#tiga_e018) | `map-offset` while there is no `map`       | Set the map first, or make the texture complete before you pass it. |

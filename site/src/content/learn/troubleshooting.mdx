@@ -1,0 +1,114 @@
+export const summary = "What to do when there is no error code, and still no picture."
+export const edit = "docs/troubleshooting.md"
+export const next = "/core/"
+
+Is there a code such as `TIGA_E009` in the console? Then [Error codes](/core/errors/) has the answer.
+Otherwise, find what you see:
+
+| What you see                                   | Go to                                                                                              |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Nothing, and no error                          | [An empty canvas](#an-empty-canvas)                                                                |
+| The screen froze, or a driver message appeared | [The driver resets](#the-canvas-stays-empty-and-the-gpu-driver-resets-laptops-with-two-gpus)       |
+| `reading 'getSupportedExtensions'`             | [three falls back](#three-falls-back-to-webgl-and-then-fails)                                      |
+| One object is black or missing                 | [A shader on one of the two](#a-shader-draws-on-webgpu-and-not-on-webgl-2-or-the-other-way-around) |
+| It worked, and then stopped                    | [The device is lost](#the-device-is-lost-mid-session)                                              |
+| An old picture, or a busy fan                  | [Old frames, no rest](#a-demand-canvas-shows-an-old-frame-or-never-rests)                          |
+| The page stands still for a second             | [The page freezes](#the-page-freezes-when-the-scene-or-an-object-first-shows)                      |
+| Stutter while you drag a slider                | [Compiled again](#a-shader-compiles-again-and-again)                                               |
+
+## An empty canvas
+
+In this order:
+
+1. **The size.** Is the parent of the canvas 0 pixels high? Give it a `height`.
+2. **The camera.** It sits at `[0, 0, 5]` and looks straight ahead. If you moved it up, it looks over your
+   scene. [Aim it](/learn/camera-and-size/).
+3. **The light.** A `meshStandardMaterial` without a light is black. Try `meshBasicMaterial`.
+4. **The console.** Wrap the canvas in `<Errored>`, so that errors have somewhere to go.
+
+## The canvas stays empty and the GPU driver resets (laptops with two GPUs)
+
+The console says `DXGI_ERROR_DEVICE_HUNG`, or Windows shows "driver timeout". After a few of these, Chrome
+switches the graphics card off until you restart it.
+
+Many laptops have two graphics cards, a small one and a fast one. Browsers use the small one, and some of
+its drivers hang on WebGPU. Even a page with a single block does it, so it is not your scene.
+
+1. In Windows, open **Settings → System → Display → Graphics**, and set your browser to **High
+   performance**.
+2. Close the browser completely, and start it again.
+3. Update the driver of the small graphics card.
+
+An app that shows web pages inside, such as an Electron app, has an entry of its own in that list.
+
+`powerPreference: "high-performance"` does not help. Chrome on Windows
+[ignores it](https://crbug.com/369219127).
+
+After a crash, `<Canvas>` does not try the same graphics card again for one hour. That is
+[`TIGA_E015`](/core/errors/#tiga_e015), and [`clearGpuResets`](/web/clear-gpu-resets/) lets a visitor try
+anyway.
+
+## three falls back to WebGL and then fails
+
+`WebGPURenderer` switches to WebGL without telling you. If the canvas was already used for WebGPU, that
+fails with `Cannot read properties of null (reading 'getSupportedExtensions')`.
+
+`<Canvas>` decides before it touches the canvas, so use that. With a renderer of your own, call
+`navigator.gpu.requestAdapter()` first, and pass `forceWebGL: true` if it returns nothing.
+
+## A shader draws on WebGPU and not on WebGL 2, or the other way around
+
+`wgslFn()` works on WebGPU only, and `glslFn()` on WebGL 2 only. `ShaderMaterial` and `onBeforeCompile` work
+on neither.
+
+Write it in [TSL](/learn/tsl/), which becomes both.
+
+## The device is lost mid-session
+
+The browser took the graphics card back. Phones do this to pages in the background. `<Canvas>` stops and
+throws [`TIGA_E010`](/core/errors/#tiga_e010) to the nearest `<Errored>`. Show a button that calls `reset`,
+and the scene starts again.
+
+## A demand canvas shows an old frame, or never rests
+
+Tiga draws when it sees a change. It does not see a texture from `new TextureLoader().load()`, `time` from
+`three/tsl`, or an object that a timer moves. [Drawing on demand](/learn/drawing-on-demand/) has the fix
+for each.
+
+The other way around, a `useFrame` that is always there keeps the canvas drawing. Pause it with `running`,
+or see [what keeps it awake](/learn/devtools-and-editor/#find-what-keeps-the-canvas-awake).
+
+## The page freezes when the scene or an object first shows
+
+The browser builds a shader for each new kind of material, and the page waits. `<Canvas>` prepares those of
+the first picture on WebGPU. It cannot prepare shadows, or things you add later.
+
+- Use fewer kinds of materials. Ten materials that differ in colour only share one shader.
+- Turn `castShadow` off where nobody sees the shadow.
+- Do not add a light later. Have it from the start, with `intensity={0}`.
+- Prepare a heavy object before you show it:
+  `await renderer.compileAsync(object, camera, scene)`.
+
+## A shader compiles again and again
+
+The console says `got a new TSL node in 5 frames within 2 seconds`. A signal is read inside the shader:
+
+```jsx
+colorNode={mix(cold, hot, heat())} // builds a new shader each time
+```
+
+Pass it as a uniform:
+
+```jsx
+const heat = useUniform(() => props.heat)
+<T is={MeshStandardNodeMaterial} colorNode={mix(cold, hot, heat)} />
+```
+
+## A shader with `time` stands still
+
+Import `time` from `solid-tiga/tsl`, not from `three/tsl`. Tiga's keeps the canvas drawing.
+
+## Still stuck?
+
+[Open an issue](https://github.com/refracts-systems/tiga/issues) with the code, the browser, and what the
+console says. The line under each example on this site tells you if your browser draws with WebGPU.

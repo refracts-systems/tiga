@@ -1,0 +1,12 @@
+---
+// The pages that explain what a demo is made of.
+import { demos } from "./demos.mjs"
+import { pages } from "./library.mjs"
+const { id } = Astro.props
+const links = demos.find((demo) => demo.id === id).uses.map((href) => {
+  const page = pages.find((p) => p.href === href)
+  if (!page) throw new Error(`${id} uses ${href}, which is not a page`)
+  return page
+})
+---
+<ul class="uses">{links.map((page) => <li><a href={page.href}>{page.title}</a></li>)}</ul>

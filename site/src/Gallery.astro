@@ -1,0 +1,57 @@
+---
+// The demos as pictures. The filters hide cards, so all of them are here without JavaScript.
+import Icon from "./Icon.astro"
+import { demos, groups, levels } from "./demos.mjs"
+---
+<div class="filters" role="group" aria-label="Filter the demos" hidden>
+  <button data-level-filter="" aria-pressed="true">All</button>
+  {levels.map((level) => <button data-level-filter={level} aria-pressed="false">{level}</button>)}
+  <label><input type="checkbox" data-webgl-filter /> Runs without WebGPU</label>
+  <output aria-live="polite">{demos.length} demos</output>
+</div>
+<div class="gallery">
+  {groups.map((group) => <section>
+    <h2>{group}</h2>
+    <ul>
+      {demos.filter((demo) => demo.group === group).map((demo) => (
+        <li id={demo.id} data-level={demo.level} data-webgpu={demo.webgpu ? "" : undefined}>
+          <a href={demo.href}>
+            <img src={demo.still} alt="" width="1200" height="500" loading="lazy" />
+            <h3>{demo.title}</h3>
+            <p>{demo.summary}</p>
+            <small>{demo.level}{demo.webgpu && " · Needs WebGPU"}</small>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>)}
+</div>
+<p class="more">More, without explanations: <a href="https://github.com/refracts-systems/tiga/tree/main/examples/demos">the demo app in the repository <Icon name="arrow-up-right" size={15} /></a></p>
+<script>
+  const at = location.hash.slice(1)
+  const card = at && document.getElementById(at)
+  // The demos used to live at /demos/#name.
+  if (card && card.matches(".gallery li")) location.replace(card.querySelector("a")!.href)
+
+  const filters = document.querySelector<HTMLElement>(".filters")!
+  const buttons = [...filters.querySelectorAll<HTMLButtonElement>("button")]
+  const box = filters.querySelector("input")!
+  let level = ""
+  function show() {
+    let count = 0
+    for (const item of document.querySelectorAll<HTMLElement>(".gallery li")) {
+      const fits = (!level || item.dataset.level === level) && !(box.checked && "webgpu" in item.dataset)
+      item.hidden = !fits
+      if (fits) count++
+    }
+    for (const section of document.querySelectorAll<HTMLElement>(".gallery section")) {
+      section.hidden = !section.querySelector("li:not([hidden])")
+    }
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.levelFilter === level))
+    filters.querySelector("output")!.textContent = count === 1 ? "1 demo" : `${count} demos`
+  }
+  for (const button of buttons) button.addEventListener("click", () => { level = button.dataset.levelFilter!; show() })
+  box.addEventListener("change", show)
+  filters.hidden = false
+  show()
+</script>

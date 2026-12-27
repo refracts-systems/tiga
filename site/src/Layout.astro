@@ -2,10 +2,10 @@
 // oxlint-disable-next-line import/no-unassigned-import -- Astro bundles the layout styles.
 import "./site.css"
 import Icon from "./Icon.astro"
-import { pages, release, tabName, tabs } from "./library.mjs"
+import { release, tabName, tabs } from "./library.mjs"
 // `quiet`: a page that is all scene. It gets the short header, without the
 // package tabs and the search box. "/" still opens the search.
-const {title, home=false, quiet=home, tab} = Astro.props
+const {title, summary="Build reactive three.js scenes with Solid 2. Explore Tiga's WebGPU renderer, shader uniforms, pointer events and frame loop.", home=false, quiet=home, tab} = Astro.props
 const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 ---
 <!doctype html>
@@ -14,7 +14,7 @@ const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title} · Tiga</title>
-<meta name="description" content="Build reactive three.js scenes with Solid 2. Explore Tiga's WebGPU renderer, shader uniforms, pointer events and frame loop." />
+<meta name="description" content={summary} />
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
 <link rel="preload" href="/brand/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 <slot name="head" />
@@ -42,36 +42,60 @@ const guides = [["learn", "/learn/", "book-open"], ["demos", "/demos/", "play"]]
 <footer><div class="wrap"><a href="/">solid-tiga</a> <a href="/learn/upgrading/">v{release}</a> <a href={`https://github.com/refracts-systems/tiga/blob/v${release}/LICENSE`}>MIT License</a><a href="https://github.com/refracts-systems/tiga/issues">Report an issue <Icon name="arrow-up-right" size={15}/></a></div></footer>
 <dialog id="search-dialog" aria-label="Search documentation">
   <div class="search-row"><Icon name="magnifying-glass"/><input type="search" placeholder="Search guides, APIs and errors" aria-label="Search guides, APIs and errors" autofocus/><button data-close>Close</button></div>
-  <div class="results">
-    {pages.map(p=><a href={p.href} data-keywords={p.keywords}>{p.title}<small>{tabName(p.tab)}</small></a>)}
-    <p hidden>No matching pages. Try “shader” or “pointer”.</p>
+  <div class="results" aria-live="polite">
+    <p>Loading</p>
   </div>
 </dialog>
 <script>
+  import { find } from "./search.mjs"
+  interface Entry { kind: string; title: string; place: string; href: string; text: string }
   const open = document.querySelector(".search")
   const dialog = document.querySelector<HTMLDialogElement>("#search-dialog")!
   const input = dialog.querySelector("input")!
-  const links = [...dialog.querySelectorAll<HTMLAnchorElement>(".results a")]
+  const results = dialog.querySelector(".results")!
+  let entries: Entry[] | undefined
+  function answer(){
+    if(!entries) return
+    const found = find(entries, input.value)
+    results.replaceChildren(...found.map(({href,title,place})=>{
+      const link = document.createElement("a")
+      const small = document.createElement("small")
+      link.href = href
+      link.textContent = title
+      small.textContent = place
+      link.append(small)
+      return link
+    }))
+    if(!found.length) results.innerHTML = "<p>Nothing found. Try “shader”, “black” or an error code.</p>"
+  }
+  async function show(){
+    dialog.showModal()
+    input.select()
+    if(entries) return
+    try {
+      entries = await (await fetch("/search.json")).json()
+      answer()
+    } catch {
+      results.innerHTML = "<p>The search could not load. Check your connection, and open it again.</p>"
+    }
+  }
   const menu = document.querySelector(".menu")
   function toggle(expanded:boolean){
     menu?.setAttribute("aria-expanded", String(expanded))
     document.querySelector("header")!.classList.toggle("expanded",expanded)
   }
   menu?.addEventListener("click",()=>toggle(menu.getAttribute("aria-expanded")!=="true"))
-  open?.addEventListener("click",()=>{ toggle(false); dialog.showModal(); input.select() })
+  open?.addEventListener("click",()=>{ toggle(false); show() })
   dialog.querySelector("[data-close]")!.addEventListener("click",()=>dialog.close())
-  input.addEventListener("input",()=>{
-    const terms=input.value.toLowerCase().trim().split(/\s+/)
-    for(const link of links)link.hidden=!terms.every(word=>(link.textContent+" "+link.dataset.keywords).toLowerCase().includes(word))
-    dialog.querySelector("p")!.hidden=links.some(link=>!link.hidden)
-  })
+  input.addEventListener("input",answer)
+  // A link to a section of this page leaves the dialog open otherwise.
+  results.addEventListener("click",()=>dialog.close())
   document.addEventListener("keydown",e=>{
     if(e.key==="Escape") toggle(false)
-    if(e.key==="Enter" && e.target===input) links.find(link=>!link.hidden)?.click()
+    if(e.key==="Enter" && e.target===input) results.querySelector("a")?.click()
     if(!document.querySelector("dialog[open]") && !(e.target instanceof HTMLInputElement && e.target.type!=="range") && (e.key==="/"||((e.metaKey||e.ctrlKey)&&e.key==="k"))){
       e.preventDefault()
-      dialog.showModal()
-      input.select()
+      show()
     }
   })
 </script>

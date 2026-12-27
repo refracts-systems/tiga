@@ -1,0 +1,56 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary = "Write a tag here, and let it live there."
+export const next = "/learn/plugins/"
+
+A tag belongs to the tag around it. A ball inside a group moves with the group. Sometimes the two are not
+in the same place in your code: a character in one file picks up a lantern from another. A **portal** puts
+tags into any object you choose.
+
+## See it run
+
+Move the ball to the other stand. In **Full scene**, the sled takes the balloon along.
+
+<Stage example="portals" mark="createPortal(" alt="A wooden ball on the left of two blue stands" />
+
+## How it works
+
+```jsx
+function Ball(props) {
+  createPortal(
+    () => <mesh>…</mesh>, // what
+    () => props.on, // where
+  )
+  return null
+}
+```
+
+The ball is written in `Ball`, and is there as long as `Ball` is. But its parent in the scene is the stand,
+so its `position` counts from the stand, and it moves and turns with it.
+
+When `props.on` changes, the ball moves to the new parent. It is not built again.
+
+## Get hold of the other object
+
+Make the group yourself, and place it with [`<primitive>`](/core/primitive/):
+
+```jsx
+const hand = new Group()
+
+<primitive object={hand} position={[0.4, 1, 0]} />
+```
+
+For a model, take the bone or the mesh from its file: `useGraph(() => model().scene)().nodes.Hand`.
+
+## When you don't need it
+
+If the lantern is always in the hand, write it there. A portal is for things that change hands, and for
+files you cannot put a tag into.
+
+## When it goes wrong
+
+| What you see                              | Why                                       | Fix                                                        |
+| ----------------------------------------- | ----------------------------------------- | ---------------------------------------------------------- |
+| It is in the wrong place                  | `position` now counts from the new parent | Use a position that fits the parent.                       |
+| Solid says `PRIMITIVE_IN_FORBIDDEN_SCOPE` | It was called in an event handler         | Call it in the component body, and let a signal say where. |
+| Nothing shows                             | The parent is not in the scene            | Add it, for example with `<primitive>`.                    |

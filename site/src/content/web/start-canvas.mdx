@@ -1,0 +1,90 @@
+export const signature = "(options)"
+export const summary = "What `<Canvas>` does inside, for a canvas element you already have."
+export const source = "packages/web/src/canvas.ts"
+export const next = "/web/clear-gpu-resets/"
+
+```js
+import { createCanvasSettings, createWebAdapter, startCanvas } from "@solid-tiga/web"
+```
+
+## When you need it
+
+Rarely. [`<Canvas>`](/web/canvas/) makes its own element. If the element comes from somewhere else, such as
+another library or a page that is already drawn, put the same pieces together yourself:
+
+```jsx
+import { onCleanup, onSettled } from "solid-js"
+import { observeRootFor, render, rootOf, withTiga } from "solid-tiga"
+import { createCanvasSettings, createWebAdapter, startCanvas } from "@solid-tiga/web"
+
+function SceneOn(props) {
+  // The scene, the camera and the loop, from the same props as <Canvas>.
+  const settings = createCanvasSettings(props, { deviceDpr: () => devicePixelRatio })
+  const { scene, loop, tiga, camera, createRenderer } = settings
+
+  // Your tags go into the scene, and each change asks for a frame.
+  const root = rootOf(scene)
+  onCleanup(observeRootFor(root, loop))
+  render(
+    withTiga(tiga.state, () => props.children),
+    root,
+  )
+
+  onSettled(() =>
+    startCanvas({
+      canvas: props.canvas,
+      adapter: createWebAdapter(props.canvas),
+      gpu: navigator.gpu,
+      fallback: "webgl2",
+      scene,
+      loop,
+      camera,
+      createRenderer,
+      state: tiga,
+      size: () => ({
+        width: props.canvas.clientWidth,
+        height: props.canvas.clientHeight,
+        dpr: tiga.dpr(),
+      }),
+      onCreated: ({ renderer }) => settings.attach(renderer),
+      onError: (error) => {
+        settings.detach()
+        props.onError(error)
+      },
+    }),
+  )
+  return null
+}
+```
+
+This site's own canvas is made this way.
+
+## Options
+
+| Option                         | Type                           | What it is                                                                           |
+| ------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------ |
+| `canvas`                       | `HTMLCanvasElement`            | Where to draw. Required.                                                             |
+| `adapter`                      | an adapter                     | `createWebAdapter(canvas)`: size, pointer and frames from the browser. Required.     |
+| `gpu`                          | `navigator.gpu` or `undefined` | `undefined` skips WebGPU. Required.                                                  |
+| `scene`, `camera`              | three.js objects               | `camera` may be a function. Required.                                                |
+| `size`                         | `() => { width, height, dpr }` | In CSS pixels. Required.                                                             |
+| `onError`                      | `(error) => void`              | Start-up failed, the GPU was lost, or a frame threw. The loop has stopped. Required. |
+| `loop`, `state`                | from `createCanvasSettings`    | So that `useFrame` and `useThree` work.                                              |
+| `createRenderer`               | `(defaults) => renderer`       | Without it, `new WebGPURenderer(defaults)`.                                          |
+| `fallback`                     | `"webgl2"`                     | As on `<Canvas>`.                                                                    |
+| `powerPreference`              | `"high-performance"`           | What to ask of the browser.                                                          |
+| `onCreated`, `onPointerMissed` | functions                      | As on `<Canvas>`.                                                                    |
+| `disposableCanvas`             | `false`                        | `true` gives the WebGL context back at once. The element cannot be used again.       |
+| `resetLog`                     | in memory                      | Where GPU crashes are noted. `storageGpuResetLog()` keeps them over a reload.        |
+
+It returns a function that stops the loop and frees the renderer.
+
+## The pieces
+
+| Function                               | What it does                                                                                                |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `createCanvasSettings(props, options)` | The scene, camera and loop that follow the props of `<Canvas>`. Call it in a component.                     |
+| `createWebAdapter(canvas)`             | What the browser offers: size, pointer events, frames, files.                                               |
+| `watchDeviceDpr(listener)`             | Calls you when the pixel ratio changes, by zoom or another screen. Then call `settings.deviceDprChanged()`. |
+
+If you do not need `useFrame` or pointer events, [`render`](/core/render/) is much shorter.

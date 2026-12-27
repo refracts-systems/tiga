@@ -1,0 +1,25 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/mixed/"
+
+Move the pointer: the kite follows it, and the birds flee.
+
+<Stage
+  example="typegpu"
+  alt="Blue paper birds around three towers"
+  demo
+  needs="Full"
+  settle={6000}
+/>
+
+## How it works
+
+1. **Three rules.** Keep a distance, fly in the same direction, stay together. Each bird only follows these.
+2. **Look at neighbours only.** Comparing each bird with all others would be far too slow. TypeGPU Kit sorts them into boxes, and a bird looks into the boxes around it.
+3. **Wings in the shader.** All birds are one sheet of paper with four corners. The shader turns it along its flight and beats the wings.
+
+## What it uses
+
+<Uses id="flock" />

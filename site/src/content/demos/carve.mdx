@@ -1,0 +1,19 @@
+import Stage from "../../stage/Stage.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/field/"
+
+Draw with the mouse or a finger. The button smooths the snow again.
+
+<Stage example="pointer-events" alt="Two mountains and a sun, drawn into snow" demo />
+
+## How it works
+
+1. **No gaps.** A mouse moves many times between two pictures. `event.coalesced` has all of these places, so a fast stroke is as smooth as a slow one.
+2. **Two layers of dots.** Each place gets a dark dot and a light one, moved a little. Together they look like a groove with an edge.
+3. **One mesh, 6,000 dots.** The dots are instances. A new dot after the last one takes the place of the oldest.
+
+## What it uses
+
+<Uses id="carve" />

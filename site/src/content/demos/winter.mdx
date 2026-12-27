@@ -1,0 +1,77 @@
+import Files from "../../Files.astro"
+import Icon from "../../Icon.astro"
+import Uses from "../../Uses.astro"
+
+export const wide = true
+export const next = "/demos/lantern/"
+
+<div class="poster">
+  <a href="/">
+    <img src="/winter.webp" alt="Snowy firs and a lit mountain cabin" />
+    <span>
+      Open the scene <Icon name="arrow-right" />
+    </span>
+  </a>
+  <a href="/winter.glb" download>
+    Download the model (.glb) <Icon name="download-simple" />
+  </a>
+</div>
+
+## How it works
+
+1. **The light is one number.** A signal goes into the shader with `useUniform`. The windows, the lanterns and
+   their glow on the snow all read it, so the slider changes them together.
+2. **The model comes from Blender.** Cabin, trees, mountains and ground are one file. The shadows on the snow
+   were calculated once, in Blender, and are a picture that the shader reads.
+3. **The snow and the northern lights are layers of their own.** They keep moving while the 3D scene rests.
+
+## The forest
+
+Branches spiral up each trunk. Near the camera, crossed sprays of needles lie under a curved strip of snow.
+Far away, a tree is a flat picture. The shader fades the sprays you see from the side, and adds blue haze with
+distance.
+
+## Rock and snow
+
+The mountains and their picture come from the same height map. A script leaves steep walls bare and puts snow
+into the gullies. Around each boot print, the ground has more triangles, so the edge stays round when the
+camera moves.
+
+## Small detail
+
+One small picture holds three patterns: ripples of wind in its red channel, ice crystals in green, and wood in
+blue. The shader reads the first two across the snow, and the third along each board. It was made with
+[Lygia](https://lygia.xyz), so read [its licence](https://lygia.xyz/license) before you use this picture in a product.
+
+## The camera
+
+The picture you see first and the live scene use the same view, so nothing jumps when the model arrives. The
+camera follows the mouse on a soft spring. Near trees move more than the mountains. With reduced motion turned
+on, the scene starts paused.
+
+## What it uses
+
+<Uses id="winter" />
+
+## The source
+
+<Files
+  paths={[
+    "src/winter.jsx",
+    "src/camera.mjs",
+    "src/film.mjs",
+    "src/weather.mjs",
+    "src/snow.mjs",
+    "src/snow.worker.mjs",
+    "src/surface.mjs",
+    "scene/winter.mjs",
+    "scene/materials.html",
+    "scene/needles.mjs",
+    "scene/alpine.mjs",
+    "scene/alpine-map.mjs",
+    "scene/ridge-review.mjs",
+    "scene/snow-light.mjs",
+    "scene/pine-review.mjs",
+    "scene/pack.mjs",
+  ]}
+/>

@@ -1,0 +1,14 @@
+---
+// Source files, one after the other, closed until you open them.
+import { readFileSync } from "node:fs"
+import Code from "./Code.astro"
+import Icon from "./Icon.astro"
+import { language } from "./nord.mjs"
+const { paths } = Astro.props
+---
+<div class="sources">
+  {paths.map((path) => <details>
+    <summary>{path}<Icon name="caret-down" size={16} /></summary>
+    <div class="snippet"><Code code={readFileSync(path, "utf8")} lang={language(path)} /><button data-copy>Copy</button></div>
+  </details>)}
+</div>

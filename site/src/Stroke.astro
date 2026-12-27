@@ -1,0 +1,20 @@
+---
+// One stroke of 32 pointer moves, read in three ways. See stroke.mjs.
+import Code from "./Code.astro"
+const modes = [
+  ["old", "0.2 · Every move"],
+  ["last", "0.3 · Last point"],
+  ["all", "0.3 · All points"],
+]
+---
+<div class="moves">
+  <div class="modes">
+    {modes.map(([mode, name]) => <button data-read={mode} aria-pressed={String(mode === "last")}>{name}</button>)}
+  </div>
+  <svg viewBox="0 0 660 145" role="img" aria-label="A dashed stroke, and the points your handler saw">
+    <polyline id="original" /><polyline id="stroke" />
+  </svg>
+  <div data-handler="each"><Code code="stroke.push([e.x, e.y])" lang="js" /></div>
+  <div data-handler="all" hidden><Code code="for (const p of e.coalesced) stroke.push([p.x, p.y])" lang="js" /></div>
+  <output id="summary" aria-live="polite"></output>
+</div>

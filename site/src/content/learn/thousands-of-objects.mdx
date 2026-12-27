@@ -1,0 +1,81 @@
+import Stage from "../../stage/Stage.astro"
+
+export const summary = "One mesh, drawn many times, each in its own place."
+export const next = "/learn/portals/"
+
+Each `<mesh>` is a separate order to the graphics card. A few hundred are fine. With thousands, giving the
+orders takes longer than drawing. An `InstancedMesh` is one order: this shape, a thousand times, here are
+the places.
+
+## See it run
+
+A hundred blocks in one order. In **Full scene** there are 4,032. Move the pointer over the lake.
+
+<Stage
+  example="thousands-of-objects"
+  mark="args={[undefined, undefined, side * side]}"
+  alt="A wave made of a hundred blue blocks"
+/>
+
+## Say how many, then where
+
+```jsx
+<T is={InstancedMesh} args={[undefined, undefined, count]} ref={(node) => place(node.object)}>
+  <boxGeometry />
+  <meshStandardMaterial color="#2387bc" />
+</T>
+```
+
+The first two places in `args` are the geometry and the material. The tags inside bring those, so leave them
+empty.
+
+A place is a **matrix**: position, turn and size in sixteen numbers. You never write them by hand. Set an
+`Object3D`, and copy its matrix:
+
+```js
+const spot = new Object3D()
+for (let i = 0; i < count; i++) {
+  spot.position.set(i, 0, 0)
+  spot.updateMatrix()
+  mesh.setMatrixAt(i, spot.matrix)
+}
+```
+
+## Move them
+
+Change the matrices in a `useFrame`, then tell three.js that they are new:
+
+```js
+useFrame(
+  ({ delta }) => {
+    place(mesh, delta)
+    mesh.instanceMatrix.needsUpdate = true
+  },
+  { running: moving },
+)
+```
+
+`running` lets the canvas rest when nothing moves. The lake stops drawing when its last ring is gone.
+
+## Which one do I need?
+
+| How many                      | What to use                                                         |
+| ----------------------------- | ------------------------------------------------------------------- |
+| Up to a few hundred           | `<For>` and `<mesh>`. Each has its own props and events.            |
+| Thousands                     | `InstancedMesh`. One shape and one material, JavaScript moves them. |
+| Tens of thousands, all moving | [Compute](/learn/compute/). The graphics card moves them.           |
+
+## Point at one of them
+
+A pointer event on an `InstancedMesh` says which one was hit: `event.intersections[0].instanceId`. Testing
+thousands of them at each move is slow. The lake puts one invisible box over all blocks and asks where the
+pointer meets that.
+
+## When it goes wrong
+
+| What you see                           | Why                                     | Fix                                                    |
+| -------------------------------------- | --------------------------------------- | ------------------------------------------------------ |
+| One object, or a flicker in the middle | All matrices are the same               | Call `setMatrixAt` for each.                           |
+| They do not move                       | three.js did not hear of it             | `instanceMatrix.needsUpdate = true`.                   |
+| All vanish at once near the edge       | three.js measured the first places only | `frustumCulled={false}`, or `computeBoundingSphere()`. |
+| It is built again when `count` changes | `args` changed                          | Make room for the most, and set `count` as a prop.     |

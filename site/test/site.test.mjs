@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
-import { readFileSync, existsSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { test } from "node:test"
+import { format } from "oxfmt"
 import { PerspectiveCamera, Vector3 } from "three"
 import {
   cachedView,
@@ -11,10 +13,13 @@ import {
   skyStops,
   softwareRendering,
 } from "../src/camera.mjs"
-import { moved, pages, release } from "../src/library.mjs"
+import { install, moved, pages, release } from "../src/library.mjs"
+import { demos } from "../src/demos.mjs"
+import { find } from "../src/search.mjs"
+import { errorsPage } from "../scripts/make-errors.mjs"
 import { added, excerpt } from "../src/stage/code.mjs"
 import { blueHour } from "../src/nord.mjs"
-import { install, stroke } from "../src/lessons.mjs"
+import { stroke } from "../src/stroke.mjs"
 import { height, mapUV, rangeProfile, texelX, width } from "../scene/alpine.mjs"
 import { winterLut } from "../src/film.mjs"
 import { auroraInset, auroraProfile } from "../src/weather.mjs"
@@ -26,6 +31,43 @@ import {
   snowProfile,
   snowVisibility,
 } from "../src/snow.mjs"
+
+/** Everything the pages under `dir` say. */
+function textOf(dir) {
+  return readdirSync(dir, { recursive: true })
+    .filter((file) => /\.mdx?$/.test(file))
+    .map((file) => readFileSync(join(dir, file), "utf8"))
+    .join("\n")
+}
+
+/** What each package of the installed release exports, from its type files. */
+function released() {
+  const types = {
+    "solid-tiga": "node_modules/solid-tiga/dist/index.d.ts",
+    "solid-tiga/resource": "node_modules/solid-tiga/dist/resource/index.d.ts",
+    "solid-tiga/tsl": "node_modules/solid-tiga/dist/tsl/index.d.ts",
+    "@solid-tiga/web": "node_modules/@solid-tiga/web/dist/index.d.ts",
+    "@solid-tiga/web/editor": "node_modules/@solid-tiga/web/dist/editor.d.ts",
+    "@solid-tiga/vite": "node_modules/@solid-tiga/vite/dist/index.d.ts",
+  }
+  const exported = Object.fromEntries(
+    Object.entries(types).map(([name, file]) => {
+      const code = readFileSync(file, "utf8")
+      const own = [...code.matchAll(/^export declare (?:function|const|class) (\w+)/gm)]
+      const lists = [...code.matchAll(/^export \{([^}]+)\}/gm)].flatMap(([, list]) =>
+        list
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => item && !item.startsWith("type "))
+          .map((item) => item.split(" as ").at(-1)),
+      )
+      return [name, [...new Set([...own.map(([, id]) => id), ...lists])]]
+    }),
+  )
+  // The site does not install this one: its tests use the source.
+  exported["@solid-tiga/test"] = ["renderTest", "createTestAdapter"]
+  return exported
+}
 
 function glBackend(name) {
   return {
@@ -608,16 +650,84 @@ test("the built guides, article anchors and local assets resolve", () => {
       if (target.startsWith("#")) {
         assert.ok(html.includes('id="' + target.slice(1) + '"'), href + target)
       } else {
-        assert.ok(existsSync("dist" + target + (target.endsWith("/") ? "index.html" : "")), target)
+        const [path, anchor] = target.split("#")
+        const file = "dist" + path + (path.endsWith("/") ? "index.html" : "")
+        assert.ok(existsSync(file), href + " links to " + target)
+        if (anchor && !path.startsWith("/demos/")) {
+          assert.ok(readFileSync(file, "utf8").includes(`id="${anchor}"`), href + " to " + target)
+        }
       }
     }
   }
 })
 
+test("every page has a summary and says what comes next", () => {
+  for (const { href } of pages) {
+    const html = readFileSync("dist" + href + "index.html", "utf8")
+    assert.ok(/<p class="lead">[^<]{20,}/.test(html), href)
+    if (href.split("/").length > 3 && !href.startsWith("/demos/"))
+      assert.ok(html.includes(`<a class="next"`), href)
+  }
+})
+
+test("the error page is docs/errors.md, with an anchor for every code", async () => {
+  const page = readFileSync("src/content/core/errors.md", "utf8").replaceAll("\r\n", "\n")
+  const { code } = await format("errors.md", errorsPage(), { printWidth: 100 })
+  assert.equal(page, code, "Run node scripts/make-errors.mjs and pnpm fmt")
+  const html = readFileSync("dist/core/errors/index.html", "utf8")
+  const codes = readFileSync("../packages/tiga/src/errors.ts", "utf8").match(/TIGA_E\d+(?=:)/g)
+  assert.ok(codes.length > 20)
+  for (const name of codes) assert.ok(html.includes(`id="${name.toLowerCase()}"`), name)
+})
+
+// What an app does not need: for other renderers, platforms and tools, or named
+// on the page of what returns or takes it.
+const inside = new Set(
+  `SOURCE_PROP LIST_PROP stats resetStats Instance clearChangeBatch effect memo createComponent
+  createElement createTextNode insertNode insert spread setProp mergeProps applyRef ref
+  describeInstance observeRoot calculateDpr getCurrentViewport createTigaState setDevtoolsHook
+  withDevtools markRetained isRetained sceneSample buildGraph callSite catalogue createEvents
+  createFrameLoop errors eventNames framePhases maxTracedRequests registerTag disposeLoaded
+  loadWithRetry memoryGpuResetLog applyShadows backgroundStyle webglAdapterName readTimeoutMs
+  minScale minScaleRatio reachOfFar lowerT wrapLiveArgs mcpPath mcpTools McpRelay allowedOrigin
+  serveMcp nameBindings tagSources parseSource readLiterals writeSource EditorState
+  applyEditorWrite applyEditorRead`.split(/\s+/),
+)
+
+test("every export has a page, or is listed as one an app does not need", () => {
+  const docs = textOf("src/content")
+  const missing = Object.entries(released())
+    .flatMap(([from, names]) => names.map((name) => [from, name]))
+    .filter(([, name]) => !inside.has(name) && !new RegExp(`\\b${name}\\b`).test(docs))
+  assert.deepEqual(missing, [])
+})
+
+test("the code on every page imports only what the release exports", () => {
+  const exported = released()
+  let seen = 0
+  for (const dir of ["src/content", "src/examples", "src/scenes"]) {
+    for (const file of readdirSync(dir, { recursive: true })) {
+      if (!/\.(mdx?|jsx?|tsx?)$/.test(file)) continue
+      const code = readFileSync(join(dir, file), "utf8")
+      for (const [, names, from] of code.matchAll(
+        /import \{([^}]+)\} from "((?:@solid-tiga|solid-tiga)[^"]*)"/g,
+      )) {
+        assert.ok(exported[from], `${file} imports from ${from}`)
+        for (const name of names.split(",").map((n) => n.trim().split(" ")[0])) {
+          if (!name || name === "type") continue
+          seen++
+          assert.ok(exported[from].includes(name), `${file}: ${name} is not in ${from}`)
+        }
+      }
+    }
+  }
+  assert.ok(seen > 100)
+})
+
 test("old reference addresses lead to their new pages", () => {
   for (const [from, to] of Object.entries(moved)) {
     assert.ok(readFileSync("dist" + from + "index.html", "utf8").includes(to), from)
-    assert.ok(existsSync("dist" + to + "index.html"), to)
+    if (to.startsWith("/")) assert.ok(existsSync("dist" + to + "index.html"), to)
   }
 })
 
@@ -629,8 +739,12 @@ test("a change marks only its new lines, and an excerpt keeps their neighbours",
 })
 
 test("every example has a still to show before it draws", () => {
-  for (const name of ["use-frame-Start", "use-frame-Full"]) {
-    assert.ok(existsSync(`dist/stills/${name}.webp`), name)
+  for (const example of readdirSync("src/examples")) {
+    for (const file of readdirSync(`src/examples/${example}`)) {
+      if (!/^(Start|Full)\.jsx$/.test(file)) continue
+      const name = `${example}-${file.slice(0, -4)}`
+      assert.ok(existsSync(`dist/stills/${name}.webp`), name)
+    }
   }
   for (let step = 1; step <= 8; step++) {
     assert.ok(existsSync(`dist/stills/first-scene-${step}.webp`), String(step))
@@ -640,4 +754,34 @@ test("every example has a still to show before it draws", () => {
 test("package tabs stay off the home page", () => {
   assert.doesNotMatch(readFileSync("dist/index.html", "utf8"), /class="packages"/)
   assert.match(readFileSync("dist/core/use-frame/index.html", "utf8"), /class="packages"/)
+})
+
+test("the search finds pages, error codes and symptoms", () => {
+  const entries = JSON.parse(readFileSync("dist/search.json", "utf8"))
+  const first = (query) => find(entries, query)[0]?.href
+  assert.equal(first("useFrame"), "/core/use-frame/")
+  assert.equal(first("tiga_e009"), "/core/errors/#tiga_e009")
+  assert.equal(first("orbit controls"), "/learn/any-three-class/")
+  assert.equal(first("flock"), "/demos/flock/")
+  assert.ok(find(entries, "ERESOLVE").length > 0)
+  assert.ok(find(entries, "black").some((entry) => entry.kind === "symptom"))
+  assert.deepEqual(find(entries, "xyzzy"), [])
+  const html = new Map()
+  for (const { href, title } of entries) {
+    assert.ok(title, href)
+    const [path, anchor] = href.split("#")
+    if (!html.has(path)) html.set(path, readFileSync(`dist${path}index.html`, "utf8"))
+    if (anchor) assert.ok(html.get(path).includes(`id="${anchor}"`), href)
+  }
+})
+
+test("every demo has a picture and a page that names its parts", () => {
+  for (const { id, href, still, title, webgpu, example } of demos) {
+    assert.ok(existsSync("dist" + still), still)
+    const page = readFileSync(`dist${href}index.html`, "utf8")
+    assert.ok(page.includes(title) && page.includes("What it uses"), href)
+    if (example) assert.equal(/data-needs-gpu="[^"]*Full/.test(page), webgpu, `${id}: WebGPU`)
+  }
+  const gallery = readFileSync("dist/demos/index.html", "utf8")
+  assert.equal(gallery.match(/<li id=/g).length, demos.length)
 })

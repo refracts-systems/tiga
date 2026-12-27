@@ -1,0 +1,102 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary = "Choose where to look from, how wide, and how sharp."
+export const next = "/learn/webgpu-and-webgl/"
+
+## See it run
+
+**Start** changes how wide the camera sees. **Full scene** has three cameras in one scene, and a button
+picks which one draws.
+
+<Stage
+  example="camera-and-size"
+  mark="camera={{ position: [0, 0, 6], fov: fov() }}"
+  alt="A dark blue block seen from the front"
+/>
+
+`fov` is the field of view: the angle from the top of the picture to the bottom. A small one is like a
+long lens, and things look flat. A big one shows more, and bends the edges.
+
+<Three>
+
+```js
+const camera = new PerspectiveCamera(50, width / height, 0.1, 1000)
+camera.position.set(0, 0, 6)
+slider.oninput = () => {
+  camera.fov = Number(slider.value)
+  camera.updateProjectionMatrix()
+  renderer.render(scene, camera)
+}
+```
+
+You also listen for the canvas to change size, and set `aspect` again.
+
+</Three>
+
+## Place the camera
+
+Pass props, and `<Canvas>` makes the camera. It starts at `[0, 0, 5]`, 75 degrees wide, and looks
+straight ahead.
+
+```jsx
+<Canvas camera={{ position: [0, 1, 8], fov: 40 }}>
+```
+
+A new position does **not** turn the camera to the middle of the scene. To look at something, make the
+camera yourself:
+
+```jsx
+const camera = new PerspectiveCamera(40)
+camera.position.set(4, 3, 8)
+camera.lookAt(0, 0, 0)
+
+<Canvas camera={camera}>
+```
+
+You can hand it another camera at any time. Tiga sets its shape to fit the canvas.
+
+## Look without perspective
+
+`orthographic` keeps parallel lines parallel, which suits maps, charts and drawings. `zoom` is then the
+number of pixels per unit:
+
+```jsx
+<Canvas orthographic camera={{ zoom: 80 }}>
+```
+
+## Give it a size
+
+The canvas fills the element around it. Give that element a height in your stylesheet. Inside the
+scene, [`useThree`](/core/use-three/) knows the size in pixels and in units of the scene:
+
+```jsx
+function Backdrop() {
+  const { viewport } = useThree()
+  return (
+    <mesh scale={[viewport().width, viewport().height, 1]}>
+      <planeGeometry />
+      <meshBasicMaterial color="#e3edf4" />
+    </mesh>
+  )
+}
+```
+
+## Choose how sharp
+
+A phone can have three pixels where a laptop has one. Drawing all of them takes nine times the work, so
+`<Canvas>` stops at two:
+
+```jsx
+<Canvas dpr={[1, 2]}>   {/* the default */}
+<Canvas dpr={1}>        {/* fastest */}
+```
+
+## When it goes wrong
+
+| What you see                                 | Why                                         | Fix                                               |
+| -------------------------------------------- | ------------------------------------------- | ------------------------------------------------- |
+| The scene is gone after you moved the camera | It still looks straight ahead               | Use a camera of your own with `lookAt`, as above. |
+| You see nothing at all                       | The camera is inside the object             | Move one of them. The camera starts at `z = 5`.   |
+| The canvas has no height                     | Its parent has none                         | Give the parent a height.                         |
+| Everything is cut off far away               | It is further than the camera's `far`, 1000 | `camera={{ far: 5000 }}`, or build smaller.       |

@@ -1,0 +1,95 @@
+import Stage from "../../stage/Stage.astro"
+import Three from "../../Three.astro"
+
+export const summary =
+  "Move things over time, pause them, and let the canvas rest when they arrive."
+export const next = "/learn/loading-files/"
+
+## See it run
+
+Pause the block, and read the line under the canvas: it rests. In **Full scene**, the sled stops by
+itself at the cabin.
+
+<Stage
+  example="animation"
+  mark="{ running: () => props.playing },"
+  alt="A blue block, turned a little"
+/>
+
+`useFrame` runs your function for every picture the canvas draws. Here it writes a signal, and the
+rotation reads it.
+
+<Three>
+
+```js
+let last
+renderer.setAnimationLoop((now) => {
+  const delta = (now - (last ?? now)) / 1000
+  last = now
+  if (playing) block.rotation.y += delta
+  renderer.render(scene, camera)
+})
+```
+
+This draws sixty pictures a second, playing or not.
+
+</Three>
+
+## Move by time
+
+`delta` is the time since the last frame, in seconds. Multiply by it, and a fast screen and a slow one
+agree:
+
+```jsx
+useFrame(({ delta }) => {
+  setAngle((angle) => angle + delta * 0.5) // half a radian a second
+})
+```
+
+## Stop when you arrive
+
+A mounted `useFrame` keeps the canvas drawing. Tell it when to stop with `running`:
+
+```jsx
+const [way, setWay] = createSignal(0)
+useFrame(
+  ({ delta }) => {
+    setWay((w) => Math.min(1, w + delta))
+  },
+  { running: () => way() < 1 },
+)
+```
+
+## Make it feel right
+
+`way` goes from 0 to 1 at an even speed. Bend it before you use it:
+
+```jsx
+const smooth = () => way() ** 2 * (3 - 2 * way()) // slow, fast, slow
+return <mesh position={[0, 2 * smooth(), 0]} />
+```
+
+To follow something that keeps moving, close part of the gap in each frame. This is the same on every
+screen:
+
+```jsx
+useFrame(({ delta }) => {
+  setX((x) => x + (target() - x) * (1 - Math.exp(-8 * delta)))
+})
+```
+
+## Respect people who want less motion
+
+```jsx
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
+useFrame(spin, { running: () => !calm && playing() })
+```
+
+## When it goes wrong
+
+| What you see                             | Why                                  | Fix                                                                          |
+| ---------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------- |
+| It is faster on some screens             | A fixed step per frame               | Multiply by `delta`.                                                         |
+| The canvas never rests                   | A `useFrame` with no `running`       | Stop it when it arrives. See [Drawing on demand](/learn/drawing-on-demand/). |
+| An "invalid cleanup value" error         | An arrow function returned the value | Use braces: `(v) => { setX(v) }`.                                            |
+| The camera shakes behind a moving object | Both move in the same phase          | Run the camera in `late`: [Pick a phase](/core/use-frame/#pick-a-phase).     |

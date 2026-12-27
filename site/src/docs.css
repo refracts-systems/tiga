@@ -156,49 +156,16 @@ aside a[aria-current]:before {
   letter-spacing: -0.036em;
   font-weight: 635;
 }
-.explain {
-  display: grid;
-  grid-template-columns: 27% minmax(0, 1fr);
-  gap: 4%;
-}
-.explain p {
-  line-height: 1.7;
-  max-width: 66ch;
-}
 .reading section {
   scroll-margin-top: 42px;
 }
 .reading article > section:not(:first-child) {
   margin-top: 76px;
 }
-.lab,
 .moves {
-  margin-top: 28px;
   background: #e8f1f6;
 }
-.lab {
-  display: grid;
-  grid-template-columns: 1.14fr 1fr;
-  position: relative;
-}
-.lab[data-demo="compute"] #viewport {
-  background: #071934;
-}
-#viewport {
-  height: 360px;
-  min-width: 0;
-}
-#viewport canvas {
-  touch-action: pan-y !important;
-}
-.example-code {
-  padding: 36px 0 36px 28px;
-  min-width: 0;
-  align-self: center;
-}
-.lab pre,
 .moves pre {
-  padding: 18px 20px;
   font-size: clamp(13px, 1vw, 16px);
 }
 .readouts,
@@ -213,22 +180,6 @@ aside a[aria-current]:before {
   flex-wrap: wrap;
   overflow-wrap: anywhere;
 }
-.tools,
-.tools label {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  font: 16px var(--mono);
-}
-.tools {
-  margin-bottom: 24px;
-}
-.tools input {
-  accent-color: var(--blue);
-  max-width: 125px;
-}
-.lab button,
 .snippet button,
 .modes button {
   background: var(--blue);
@@ -236,15 +187,10 @@ aside a[aria-current]:before {
   font: 550 15px Geist;
   padding: 11px 17px;
 }
-.lab button:hover,
 .snippet button:hover,
 .modes button:hover {
   background: var(--ink);
   color: white;
-}
-.lab button:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 .snippet {
   margin-top: 22px;
@@ -290,28 +236,162 @@ aside a[aria-current]:before {
   display: block;
   width: 100%;
 }
-.directory {
-  margin-top: 48px;
+.gallery section {
+  margin-top: 52px;
 }
-.directory a {
-  padding: 32px 0;
+.gallery h2 {
+  margin-bottom: 20px;
+}
+.gallery ul {
   display: grid;
-  grid-template-columns: 32% 1fr 35px;
-  align-items: center;
-  border-top: 1px solid var(--edge);
-  gap: 3%;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 32px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gallery a {
+  display: block;
+}
+.gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 12 / 7;
+  object-fit: cover;
+  background: linear-gradient(#071634, #18618b);
+}
+.gallery h3 {
+  margin: 14px 0 0;
+  color: var(--blue);
+  font-size: 20px;
+}
+.gallery a:hover h3 {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.gallery p {
+  margin: 4px 0 6px;
   line-height: 1.6;
 }
-.directory a:hover {
-  color: var(--blue);
-  background: var(--snow);
+.gallery small {
+  font-size: 14px;
+  color: #46657b;
 }
-#source details {
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: 34px;
+  font-size: 15px;
+}
+.filters[hidden] {
+  display: none;
+}
+.filters button {
+  min-height: 40px;
+  padding: 0 4px;
+  color: var(--blue);
+  border-bottom: 2px solid transparent;
+}
+.filters [aria-pressed="true"] {
+  border-color: var(--blue);
+  font-weight: 620;
+}
+.filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.filters output {
+  margin-left: auto;
+  color: #46657b;
+}
+.more {
+  margin-top: 56px;
+}
+.more a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.prose .uses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  padding: 0;
+  list-style: none;
+}
+.prose .uses li {
+  margin: 0;
+}
+.prose > :is(.poster, .sources) {
+  grid-column: 1/-1;
+}
+.prose > h2 + .sources {
   margin-top: 20px;
 }
-#source summary {
+.sources details {
+  border-top: 1px solid var(--edge);
+}
+.sources summary {
+  display: flex;
   justify-content: space-between;
-  font-family: var(--mono);
+  align-items: center;
+  padding: 14px 4px;
+  font: 15px var(--mono);
+  cursor: pointer;
+}
+.view .label {
+  visibility: hidden;
+  padding: 5px 11px;
+  background: white;
+  border: 1px solid #abc9d9;
+  color: var(--blue);
+  font-size: 14px;
+}
+.view.drawn .label {
+  visibility: visible;
+}
+.view .label:is([data-near], :hover, :focus-visible) {
+  background: var(--blue);
+  color: white;
+}
+.directory {
+  margin-top: 40px;
+}
+.directory section {
+  display: grid;
+  grid-template-columns: 27% minmax(0, 1fr);
+  gap: 4%;
+  padding: 30px 0;
+  border-top: 1px solid var(--edge);
+}
+.directory ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.directory a {
+  display: grid;
+  grid-template-columns: minmax(170px, 30%) 1fr;
+  gap: 4px 20px;
+  padding: 10px 12px;
+  margin-left: -12px;
+  line-height: 1.6;
+}
+.directory b {
+  color: var(--blue);
+  font-weight: 620;
+}
+.directory a:hover {
+  background: #e8f1f6;
 }
 .modes {
   display: flex;
@@ -379,6 +459,10 @@ aside a[aria-current]:before {
 }
 .prose > :is(p, ul, table, pre) + :is(p, ul, table, pre, .stage) {
   margin-top: 20px;
+}
+.prose > .moves,
+.prose > .moves + p {
+  margin-top: 24px;
 }
 .prose > .stage + p {
   margin-top: 16px;
@@ -545,13 +629,13 @@ aside a[aria-current]:before {
 .view.drawn canvas {
   opacity: 1;
 }
-.stage[data-level="Full"] .stage-body {
+:is(.stage[data-level="Full"], .stage[data-tall]) .stage-body {
   grid-template-columns: minmax(0, 1fr);
 }
 .stage[data-level="Start"] .view {
   background: #e3edf4;
 }
-.stage[data-level="Full"] .view {
+:is(.stage[data-level="Full"], .stage[data-tall]) .view {
   order: -1;
   height: clamp(300px, 36vw, 520px);
 }
@@ -777,30 +861,13 @@ aside a[aria-current]:before {
   .article-grid {
     margin-top: 22px;
   }
-  .explain,
-  .directory a,
-  .lab {
+  .directory :is(section, a) {
     grid-template-columns: 100%;
-    gap: 14px;
-  }
-  .lab {
-    gap: 0;
   }
   .readouts,
   .moves output {
     font-size: 12px;
     padding: 14px;
-  }
-  .directory a {
-    position: relative;
-  }
-  .directory .icon {
-    position: absolute;
-    top: 34px;
-    right: 0;
-  }
-  .directory h2 {
-    max-width: 90%;
   }
   .crumbs {
     align-items: start;
@@ -810,22 +877,9 @@ aside a[aria-current]:before {
   .crumbs > a {
     font-size: 12px;
   }
-  .example-code {
-    padding: 18px 15px 0;
-  }
-  #viewport {
-    height: 230px;
-  }
-  .tools {
-    margin-bottom: 0;
-  }
-  .tools label {
-    width: 100%;
-  }
   .modes {
     flex-direction: column;
   }
-  .lab pre,
   .snippet pre,
   .moves pre {
     white-space: pre-wrap;
@@ -835,5 +889,64 @@ aside a[aria-current]:before {
   aside {
     font-size: 13px;
     gap: 4px;
+  }
+}
+
+/* Controls an example puts beside its canvas. */
+.view .panel {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  max-height: 45%;
+  overflow: auto;
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid #abc9d9;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.view .panel label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.view .panel button {
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 1px solid var(--blue);
+  color: var(--blue);
+}
+.view .panel button[aria-pressed="true"],
+.view .panel button:hover {
+  background: var(--blue);
+  color: white;
+}
+.view .panel p {
+  margin: 0;
+  line-height: 1.5;
+}
+.view .panel pre {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.stage-bar .count {
+  align-self: center;
+  font: 14px var(--mono);
+}
+@media (max-width: 600px) {
+  :is(.stage[data-level="Full"], .stage[data-tall]) .view {
+    height: 460px;
   }
 }

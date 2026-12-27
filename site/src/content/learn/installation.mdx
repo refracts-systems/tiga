@@ -1,0 +1,118 @@
+import Code from "../../Code.astro"
+import { install } from "../../library.mjs"
+
+export const summary = "From an empty folder to a block you can click, in four small files."
+export const next = "/learn/first-scene/"
+
+You need [Node](https://nodejs.org) 22.12 or newer, and a browser from the last year.
+
+## Install the packages
+
+Make a folder, open a terminal in it, and run:
+
+<div class="snippet">
+  <Code code={`npm init -y\n${install}`} lang="sh" />
+  <button data-copy>Copy</button>
+</div>
+
+| Package             | What it does                                               |
+| ------------------- | ---------------------------------------------------------- |
+| `solid-tiga`        | The renderer: tags, hooks, functions.                      |
+| `@solid-tiga/web`   | `<Canvas>`, for the browser.                               |
+| `@solid-tiga/vite`  | Compiles page tags and scene tags in the same file.        |
+| `solid-js`, `three` | Signals, and the 3D library. You choose their versions.    |
+| `vite`              | Runs the page while you work, and builds it when you ship. |
+
+Keep every `solid-tiga` package on the same version.
+
+## Write four files
+
+`vite.config.js` turns the plugin on:
+
+```js
+import { tiga } from "@solid-tiga/vite"
+import { defineConfig } from "vite"
+
+export default defineConfig({ plugins: [tiga()] })
+```
+
+`index.html` gives the scene a place and a height. A canvas fills its parent, so a parent without a
+height shows nothing:
+
+```html
+<!doctype html>
+<style>
+  body {
+    margin: 0;
+  }
+  #app {
+    height: 100vh;
+  }
+</style>
+<div id="app"></div>
+<script type="module" src="/src/main.jsx"></script>
+```
+
+`src/main.jsx` puts the app on the page:
+
+```jsx
+import { render } from "@solidjs/web"
+import App from "./App.jsx"
+
+render(() => <App />, document.getElementById("app"))
+```
+
+`src/App.jsx` is the scene:
+
+```jsx
+import { createSignal } from "solid-js"
+import { Canvas } from "@solid-tiga/web"
+
+export default function App() {
+  const [warm, setWarm] = createSignal(false)
+  return (
+    <Canvas fallback="webgl2" background="#e3edf4">
+      <mesh rotation={[0.4, 0.6, 0]} onClick={() => setWarm(!warm())}>
+        <boxGeometry args={[2, 2, 2]} />
+        <meshBasicMaterial color={warm() ? "#c98d5a" : "#0d4f7c"} />
+      </mesh>
+    </Canvas>
+  )
+}
+```
+
+## Run it
+
+```sh
+npx vite
+```
+
+Open the address it prints. You see a blue block, and a click turns it to wood.
+
+## TypeScript
+
+Name the files `.tsx` and tell TypeScript to leave the tags alone:
+
+```json
+{
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "solid-tiga",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true
+  }
+}
+```
+
+The tags of one file get their types from one place. With this setting that is the scene. Keep page tags
+in files of their own, and start those with `/** @jsxImportSource @solidjs/web */`.
+
+## When it goes wrong
+
+| What you see                           | Why                                      | Fix                                                                 |
+| -------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------- |
+| An empty page, and no error            | The parent of the canvas has no height   | Give it one, as in `index.html` above.                              |
+| npm stops with `ERESOLVE`              | Two Tiga packages of different versions  | Install all of them in one command.                                 |
+| [`TIGA_E009`](/core/errors/#tiga_e009) | The browser has no WebGPU                | Keep `fallback="webgl2"` on `<Canvas>`.                             |
+| A tag is an unknown element            | The file was compiled without the plugin | Check `vite.config.js`, and that the file ends in `.jsx` or `.tsx`. |

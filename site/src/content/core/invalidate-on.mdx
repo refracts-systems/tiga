@@ -1,0 +1,47 @@
+import Stage from "../../stage/Stage.astro"
+
+export const signature = "(target, type?, name?)"
+export const summary = "Draws a frame each time a three.js object says that it changed."
+export const source = "packages/tiga/src/context.ts"
+export const next = "/core/apply-props/"
+
+```js
+import { invalidateOn } from "solid-tiga"
+```
+
+## See it run
+
+Drag the block. `OrbitControls` moves the camera by itself, which Tiga cannot see. `invalidateOn` listens
+for its `"change"` event. Turn it off, and a drag does nothing.
+
+<Stage example="invalidate-on" mark="if (props.asks) invalidateOn(controls)" alt="A blue block" />
+
+## Parameters
+
+| Name     | Type                             | Default             | What it is                               |
+| -------- | -------------------------------- | ------------------- | ---------------------------------------- |
+| `target` | anything with `addEventListener` |                     | Controls, a texture, an animation mixer. |
+| `type`   | `string`                         | `"change"`          | The event to listen for.                 |
+| `name`   | `string`                         | the class and event | What frame traces call it.               |
+
+It returns a function that stops listening. When the component goes away, it stops by itself.
+
+## Controls that glide
+
+With `enableDamping`, the controls have to be updated in every frame, also after the drag. A `useFrame`
+does that, with `autoInvalidate: false` so that it never asks for a frame itself. While the camera glides,
+each update sends a `"change"`, which asks for the next one. When it stands still, no event comes and the
+canvas rests.
+
+## For everything else
+
+`invalidateOn` is for objects that send events. After a change you make yourself, call
+[`useThree().invalidate()`](/core/use-three/).
+
+## When it goes wrong
+
+| What you see                           | Why                                        | Fix                                                         |
+| -------------------------------------- | ------------------------------------------ | ----------------------------------------------------------- |
+| [`TIGA_E011`](/core/errors/#tiga_e011) | Called outside `<Canvas>`, or in a handler | Call it in the component body.                              |
+| `[CLEANUP_IN_FORBIDDEN_SCOPE]`         | Called in a `ref`                          | Make the controls in the component body, as in the example. |
+| The first drag does nothing            | The controls have no element yet           | Connect them in the first `useFrame`, as in the example.    |
